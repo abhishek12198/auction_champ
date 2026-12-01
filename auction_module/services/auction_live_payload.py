@@ -485,7 +485,7 @@ def build_projector_payload(env, tournament, db_name):
     photo = ''
     photo_url = ''
     if _has_binary(player, 'photo'):
-        photo_url = ctrl._pj_player_photo_url(db_name, player)
+        photo_url = ctrl._pj_player_photo_url(db_name, player, env=env)
         photo = ''
     team_logo = ''
     team_logo_url = ''

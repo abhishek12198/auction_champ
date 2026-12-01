@@ -174,6 +174,33 @@ def _pj_photo_etag(model, record_id, field, write_date, sz):
     ).hexdigest()
 
 
+def _attachment_checksum(env, model, res_id, field):
+    """Checksum of the stored file. Staging a player does not change it.
+
+    ``write_date`` does change when ``is_on_stage`` flips, and using that as
+    the photo cache key forced a fresh encode on every next-player call.
+    """
+    if not env or not res_id:
+        return ''
+    try:
+        env.cr.execute(
+            """
+            SELECT checksum
+              FROM ir_attachment
+             WHERE res_model = %s
+               AND res_id = %s
+               AND res_field = %s
+             ORDER BY id DESC
+             LIMIT 1
+            """,
+            (model, int(res_id), field),
+        )
+        row = env.cr.fetchone()
+    except Exception:
+        return ''
+    return (row[0] or '') if row else ''
+
+
 def _binary_field_to_bytes(binary):
     """Decode an Odoo Binary value to raw image bytes (no resize)."""
     if not binary:
@@ -2393,7 +2420,10 @@ class Auction(http.Controller):
             return players
         # Direct write — avoid notify_success (breaks on auth=none / public env)
         players.write({'state': 'auction'})
-        tournament.sudo().write({'auction_declared_complete': False})
+        tournament.sudo().write({
+            'auction_declared_complete': False,
+            'live_board_active': True,
+        })
         # Put a player on stage so display_auction shows the presentation immediately
         try:
             Player.get_random_player(tournament_id=tournament)
@@ -2470,7 +2500,8 @@ class Auction(http.Controller):
         """Declare auction complete and go to the Thank You screen.
 
         Also clears on-stage / dice so the projector switches to its Thank You
-        ceremony on the next poll (not stuck on a leftover player card).
+        ceremony on the next poll (not stuck on a leftover player card), and
+        stops the public Live Board.
         """
         import json as _json
         display_url = '/%s/auction/display_auction/%s/' % (db_name, tournament_slug)
@@ -2498,6 +2529,7 @@ class Auction(http.Controller):
                         pass
                     tournament.sudo().with_context(saas_skip_freeze=True).write({
                         'auction_declared_complete': True,
+                        'live_board_active': False,
                         'stamp_player_id': False,
                         'stamp_state': False,
                         'stamp_expires_at': False,
@@ -2564,13 +2596,16 @@ class Auction(http.Controller):
         type='http', auth='none', website=False, csrf=False, methods=['POST', 'GET'],
     )
     def display_auction_resume_reopen(self, db_name, tournament_slug, **kw):
-        """Clear declared-complete so Draft/Unsold can be opened again."""
+        """Clear declared-complete and start the public Live Board again."""
         display_url = '/%s/auction/display_auction/%s/' % (db_name, tournament_slug)
         with self._with_db(db_name) as ok:
             if ok:
                 tournament = self._resume_resolve_tournament(db_name, tournament_slug)
                 if tournament:
-                    tournament.sudo().write({'auction_declared_complete': False})
+                    tournament.sudo().write({
+                        'auction_declared_complete': False,
+                        'live_board_active': True,
+                    })
         return werkzeug.utils.redirect(display_url, 303)
 
     @http.route(
@@ -4208,12 +4243,16 @@ class Auction(http.Controller):
                     ) or binary
                 except Exception:
                     _logger.debug('public image sz=%s resize fallback failed', sz, exc_info=True)
-        elif model == 'auction.team.player' and field == 'photo' and binary and sz in ('pj', 'bs', 'hero'):
+        elif model == 'auction.team.player' and field == 'photo' and binary and sz in ('pj', 'bs', 'hero', 'ov'):
             # hero: projector stage. Smaller than the stored 1600×2200 original
             # so the first paint is not a multi-megabyte download, sharper than
             # the 264×300 print card. Cached after the first encode.
+            # ov: OBS overlay photo column (~376px). Sharp enough at 2x, and
+            # much faster to encode and download than the projector hero.
             if sz == 'bs':
                 size, quality = (96, 96), 70
+            elif sz == 'ov':
+                size, quality = (720, 960), 76
             elif sz == 'hero':
                 size, quality = (1200, 1650), 82
             else:
@@ -4255,7 +4294,7 @@ class Auction(http.Controller):
         except (TypeError, ValueError):
             return request.not_found()
         sz = (kw.get('sz') or '').lower()
-        if sz not in ('pj', 'bs', 'reg', 'rt', 'sq', 'hero'):
+        if sz not in ('pj', 'bs', 'reg', 'rt', 'sq', 'hero', 'ov'):
             sz = ''
 
         Model = request.env[model].sudo().with_context(active_test=False)
@@ -4267,7 +4306,12 @@ class Auction(http.Controller):
         row = request.env.cr.fetchone()
         if not row:
             return request.not_found()
-        etag = _pj_photo_etag(model, record_id, field, row[0], sz)
+        ver_src = row[0]
+        if model == 'auction.team.player' and field == 'photo':
+            checksum = _attachment_checksum(request.env, model, record_id, field)
+            if checksum:
+                ver_src = checksum
+        etag = _pj_photo_etag(model, record_id, field, ver_src, sz)
         inm = (request.httprequest.headers.get('If-None-Match') or '')
         inm = inm.replace('W/', '').replace('"', '').strip()
         immutable = bool(kw.get('v') or sz)
@@ -4284,7 +4328,7 @@ class Auction(http.Controller):
             return resp
 
         cache_key = None
-        if sz in ('pj', 'bs', 'reg', 'rt', 'sq', 'hero'):
+        if sz in ('pj', 'bs', 'reg', 'rt', 'sq', 'hero', 'ov'):
             cache_key = (request.env.cr.dbname, model, record_id, field, sz, etag)
             hit = _public_img_cache_get(cache_key)
             if not hit and sz == 'sq':
@@ -8558,8 +8602,12 @@ def _pj_has_binary(record, field_name):
         return False
 
 
-def _pj_player_photo_url(db_name, player, projector_size=False):
-    """Public photo URL with write_date cache-buster.
+def _pj_player_photo_url(db_name, player, projector_size=False, env=None):
+    """Public photo URL. Version is the file checksum, not ``write_date``.
+
+    Putting a player on stage rewrites the row and used to change ``v=``, so
+    the overlay threw away the photo it had already prefetched and encoded a
+    new hero JPEG while the card showed the name initial.
 
     Stage photos use ``sz=hero``: a cached JPEG capped at 1200×1650. The raw
     1600×2200 original is what made the first projector photo slow, and
@@ -8569,14 +8617,16 @@ def _pj_player_photo_url(db_name, player, projector_size=False):
     """
     if not player or not _pj_has_binary(player, 'photo'):
         return ''
-    ver = ''
-    if player.write_date:
-        try:
-            ver = str(int(fields.Datetime.from_string(player.write_date).timestamp()))
-        except Exception:
-            ver = str(player.write_date).replace(' ', 'T')
-    else:
-        ver = str(player.id)
+    env = env or getattr(request, 'env', None)
+    ver = _attachment_checksum(env, 'auction.team.player', player.id, 'photo') if env else ''
+    if not ver:
+        if player.write_date:
+            try:
+                ver = str(int(fields.Datetime.from_string(player.write_date).timestamp()))
+            except Exception:
+                ver = str(player.write_date).replace(' ', 'T')
+        else:
+            ver = str(player.id)
     url = '/%s/auction/public/image/auction.team.player/%d/photo?v=%s' % (
         db_name, player.id, ver,
     )
@@ -8596,12 +8646,13 @@ def _pj_next_photo_urls(tournament, db_name, current_player=None, env=None):
     ]
     if current_player:
         domain.append(('id', '!=', current_player.id))
+    limit = 4 if getattr(tournament, 'player_appearance_algorithm', '') == 'random' else 2
     nxt = env['auction.team.player'].sudo().search(
-        domain, order='sl_no asc, name asc', limit=2,
+        domain, order='sl_no asc, name asc', limit=limit,
     )
     urls = []
     for player in nxt:
-        url = _pj_player_photo_url(db_name, player, projector_size=False)
+        url = _pj_player_photo_url(db_name, player, projector_size=False, env=env)
         if url:
             urls.append(url)
     return urls

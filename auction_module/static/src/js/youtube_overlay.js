@@ -308,7 +308,39 @@
         return bits.slice(0, 5).join('');
     }
 
+    function stagePhotoUrl(url) {
+        if (!url || url.indexOf('data:') === 0 || url.indexOf('default_icon') !== -1) {
+            return url || '';
+        }
+        if (url.indexOf('sz=hero') !== -1) {
+            return url.replace('sz=hero', 'sz=ov');
+        }
+        if (url.indexOf('/photo') !== -1 && url.indexOf('sz=') === -1) {
+            return url + (url.indexOf('?') === -1 ? '?sz=ov' : '&sz=ov');
+        }
+        return url;
+    }
+
+    function rememberReady(url) {
+        if (!url) {
+            return;
+        }
+        photoReady[url] = true;
+        var key = photoKey(url);
+        if (key) {
+            photoReady[key] = true;
+        }
+    }
+
+    function isPhotoReady(url) {
+        if (!url) {
+            return false;
+        }
+        return !!(photoReady[url] || photoReady[photoKey(url)]);
+    }
+
     function preload(url) {
+        url = stagePhotoUrl(url);
         if (!url || preloaded[url]) {
             return;
         }
@@ -316,11 +348,11 @@
         try {
             var im = new Image();
             im.onload = function () {
-                photoReady[url] = true;
+                rememberReady(url);
             };
             im.src = url;
             if (im.complete && im.naturalWidth) {
-                photoReady[url] = true;
+                rememberReady(url);
             }
         } catch (e) { /* ignore */ }
     }
@@ -356,7 +388,7 @@
                 return im.currentSrc || im.src || '';
             }
         }
-        if (photoReady[url]) {
+        if (isPhotoReady(url)) {
             return url;
         }
         return '';
@@ -366,6 +398,7 @@
         if (!img) {
             return;
         }
+        url = stagePhotoUrl(url);
         if (!url) {
             img.onload = null;
             img.onerror = null;
@@ -386,64 +419,63 @@
             show(placeholder, false);
             return;
         }
-        var hot = hotSrc(url);
-        var want = url;
         function showInitial() {
             if (placeholder && label != null) {
                 placeholder.textContent = label;
             }
             show(placeholder, true);
         }
-        function reveal() {
-            if (img.getAttribute('data-src-set') !== want || !img.complete || !img.naturalWidth) {
-                return;
+        function revealNow() {
+            img.onload = null;
+            img.onerror = null;
+            img.setAttribute('data-src-set', url);
+            if ((img.currentSrc || img.src) !== url) {
+                img.src = url;
             }
-            if (pixelKey(img) !== key) {
-                return;
-            }
-            photoReady[want] = true;
+            rememberReady(url);
             img.classList.add('is-on');
             img.removeAttribute('hidden');
             show(placeholder, false);
         }
-        img.onload = function () {
-            photoReady[want] = true;
-            reveal();
+        if (isPhotoReady(url) || hotSrc(url)) {
+            revealNow();
+            return;
+        }
+        // Keep the letter off while the JPEG downloads. A dark frame is
+        // quieter than flashing the new player's initial, and a prefetched
+        // photo swaps in as soon as it decodes.
+        if (pixels && pixels !== key) {
+            img.classList.remove('is-on');
+            img.removeAttribute('src');
+        }
+        show(placeholder, false);
+        img.setAttribute('data-src-set', url);
+        var loader = new Image();
+        loader.onload = function () {
+            rememberReady(url);
+            if (img.getAttribute('data-src-set') !== url) {
+                return;
+            }
+            revealNow();
         };
-        img.onerror = function () {
-            if (img.getAttribute('data-src-set') !== want) {
+        loader.onerror = function () {
+            if (img.getAttribute('data-src-set') !== url) {
                 return;
             }
             img.classList.remove('is-on');
             showInitial();
         };
-        img.setAttribute('data-src-set', want);
-        if (hot) {
-            if ((img.currentSrc || img.src) !== hot) {
-                img.src = hot;
-            }
-            reveal();
-            if (!img.classList.contains('is-on')) {
-                show(placeholder, false);
-            }
-            return;
+        loader.src = url;
+        if (loader.complete && loader.naturalWidth) {
+            rememberReady(url);
+            revealNow();
         }
-        img.classList.remove('is-on');
-        showInitial();
-        if (pixels && pixels !== key) {
-            img.removeAttribute('src');
-        }
-        if (!photoReady[want]) {
-            preload(want);
-        }
-        img.src = want;
-        reveal();
     }
 
     function warmPhotos(result) {
         var player = result && result.player;
         if (player && player.photo_url) {
-            preload(player.photo_url);
+            preload(stagePhotoUrl(player.photo_url));
         }
         if (player && player.team_logo_url) {
             preload(player.team_logo_url);
@@ -454,7 +486,7 @@
         }
         var upcoming = (result && result.next_photo_urls) || [];
         for (var i = 0; i < upcoming.length; i++) {
-            preload(upcoming[i]);
+            preload(stagePhotoUrl(upcoming[i]));
         }
     }
 

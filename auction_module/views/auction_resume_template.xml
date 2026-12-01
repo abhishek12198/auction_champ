@@ -1563,7 +1563,7 @@
     arConfirm({
       icon: '🏁',
       title: 'Declare auction complete?',
-      message: 'This shows the <strong>Thank You</strong> screen with the final squads. Draft and Unsold players can still be opened later from the backend.',
+      message: 'This shows the <strong>Thank You</strong> screen with the final squads and stops the public Live Board. Draft and Unsold players can still be opened later from the backend.',
       confirmLabel: 'Yes, complete',
       danger: true,
     }).then(function (ok) {

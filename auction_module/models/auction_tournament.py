@@ -719,8 +719,9 @@ class AuctionTournament(models.Model):
         default=False,
         copy=False,
         help='When set, the display auction page shows the Thank You screen even if '
-             'Draft or Unsold players remain. Cleared automatically when players are '
-             'opened back into auction from the resume screen.',
+             'Draft or Unsold players remain, and the public Live Board is stopped. '
+             'Opening remaining players from the resume screen clears this and '
+             'starts the Live Board again.',
     )
     advertiser_ids = fields.One2many(
         'auction.advertiser', 'tournament_id', string='Advertisers / Sponsors',
@@ -1913,6 +1914,11 @@ class AuctionTournament(models.Model):
                     _("You do not have permission to modify: %s")
                     % ', '.join(sorted(disallowed))
                 )
+        # Declare Complete stops the public live board. Organisers otherwise
+        # have to click the tournament Live button after the Thank You screen.
+        if vals.get('auction_declared_complete'):
+            vals = dict(vals)
+            vals['live_board_active'] = False
         # Capture old slugs before write when name/slug may change.
         old_slugs = {}
         if 'name' in vals or 'slug' in vals:
