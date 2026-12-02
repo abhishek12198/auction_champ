@@ -102,6 +102,7 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
 .auctionchamp-live-overlay [hidden] { display: none !important; }
 
 .auctionchamp-live-overlay {
+    --ytov-foot: 112px;
     position: fixed;
     top: 0;
     left: 0;
@@ -113,6 +114,9 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
     color: #fff;
     background: transparent;
     font-family: 'Exo 2', sans-serif;
+}
+.auctionchamp-live-overlay.has-marquee {
+    --ytov-foot: 146px;
 }
 
 .ytov-clock {
@@ -163,7 +167,7 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
     position: absolute;
     top: 0;
     right: 0;
-    bottom: 112px;
+    bottom: var(--ytov-foot, 112px);
     width: 400px;
     display: flex;
     align-items: flex-start;
@@ -542,10 +546,11 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
     text-transform: uppercase;
 }
 .ipl-name {
-    font-family: 'Bebas Neue', sans-serif;
-    font-size: 52px;
-    line-height: .88;
-    letter-spacing: .03em;
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 42px;
+    line-height: .95;
+    letter-spacing: .02em;
     text-transform: uppercase;
     color: #fff;
 }
@@ -603,39 +608,50 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
 }
 
 .bc-bid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     border-radius: 14px;
-    padding: 8px 12px 10px;
+    padding: 10px 12px 12px;
     background: rgba(255, 255, 255, .04);
 }
 .bc-bid-label {
+    margin: 0;
     font-size: 12px;
     font-weight: 800;
+    line-height: 1;
     letter-spacing: .16em;
     text-transform: uppercase;
     color: #d9a441;
 }
 .bc-bid-row {
     display: flex;
-    align-items: baseline;
+    align-items: flex-end;
     justify-content: space-between;
     gap: 12px;
+    min-height: 54px;
 }
 .bc-bid-val {
     font-family: 'Bebas Neue', sans-serif;
     font-size: 54px;
-    line-height: .86;
+    line-height: 1;
     letter-spacing: .02em;
     color: #fff;
 }
 .ac-inc {
+    margin-bottom: 6px;
     font-size: 18px;
     font-weight: 800;
+    line-height: 1;
     letter-spacing: .04em;
     color: #ffd777;
 }
 .bc-base {
+    margin: 0;
     font-size: 13px;
     font-weight: 700;
+    line-height: 1.2;
     letter-spacing: .1em;
     color: rgba(255, 255, 255, .62);
 }
@@ -697,9 +713,10 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
 .bc-team-name {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: .04em;
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: .03em;
     line-height: 1;
     text-transform: uppercase;
     white-space: nowrap;
@@ -713,14 +730,160 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
     right: 0;
     bottom: 0;
     display: flex;
-    align-items: center;
-    gap: 28px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
     width: 1920px;
-    min-height: 112px;
-    padding: 16px 36px;
+    min-height: 96px;
+    padding: 0;
     border-radius: 0;
     background: linear-gradient(180deg, rgba(7, 20, 46, .92), rgba(7, 20, 46, .96));
     border-top: 1px solid rgba(217, 164, 65, .7);
+}
+.bc-ticker-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 20px;
+    min-height: 108px;
+    padding: 6px 28px 8px;
+}
+.bc-ticker-stats {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+    justify-self: start;
+}
+.bc-ticker-sponsors {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+.bc-results-bar {
+    height: 34px;
+    overflow: hidden;
+    border-top: 1px solid rgba(217, 164, 65, .4);
+    mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+.bc-results-bar .bc-recent-track { height: 34px; }
+.bc-results-bar .bc-deal { gap: 6px; padding-right: 18px; }
+.bc-results-bar .bc-deal-photo,
+.bc-results-bar .bc-deal-ph { width: 24px; height: 24px; border-radius: 4px; font-size: 11px; }
+.bc-results-bar .bc-deal-name { font-size: 13px; }
+.bc-results-bar .bc-deal-team { font-size: 12px; }
+.bc-results-bar .bc-deal-tag { font-size: 10px; }
+.bc-results-bar .bc-deal-logo,
+.bc-results-bar .bc-deal-logo-ph { width: 16px; height: 16px; font-size: 9px; }
+.bc-results-bar .bc-deal-unsold { font-size: 10px; padding: 1px 6px; }
+.bc-sponsor-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+}
+.bc-highest {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-self: center;
+    max-width: 520px;
+    min-width: 0;
+}
+.bc-highest.is-empty {
+    width: 0;
+    max-width: 0;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+.bc-highest-photo,
+.bc-highest-ph {
+    width: 64px;
+    height: 80px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #123a78;
+    border: 1px solid rgba(217, 164, 65, .75);
+    flex: 0 0 auto;
+}
+.bc-highest-ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffd777;
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-size: 28px;
+    font-weight: 600;
+}
+.bc-highest-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.bc-highest-kicker,
+.bc-highest-sold {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    color: #d9a441;
+    line-height: 1;
+}
+.bc-highest-name,
+.bc-highest-team {
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bc-highest-name {
+    max-width: 280px;
+    font-size: 20px;
+}
+.bc-highest-points {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 34px;
+    font-weight: 400;
+    line-height: 1;
+    color: #ffd777;
+}
+.bc-highest-deal {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.bc-highest-logo,
+.bc-highest-logo-ph {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    object-fit: contain;
+    background: #fff;
+    flex: 0 0 auto;
+}
+.bc-highest-logo-ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #123a78;
+    color: #ffd777;
+    font-size: 11px;
+    font-weight: 800;
+}
+.bc-highest-team {
+    max-width: 220px;
+    font-size: 16px;
+    color: rgba(255, 255, 255, .92);
 }
 .bc-stat {
     display: flex;
@@ -740,44 +903,238 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
     font-weight: 400;
     line-height: .88;
 }
-.bc-stat-spend { margin-left: auto; text-align: right; }
-.bc-recent { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.bc-stat-spend { text-align: left; }
+.bc-recent { display: flex; align-items: center; gap: 18px; min-width: 0; flex: 1; }
 .bc-recent-label {
+    flex: 0 0 auto;
     font-size: 13px;
     font-weight: 800;
-    letter-spacing: .14em;
-    color: rgba(255, 255, 255, .55);
+    letter-spacing: .12em;
+    color: #ffd777;
+    white-space: nowrap;
 }
-.bc-recent-track { display: flex; gap: 18px; min-width: 0; }
-.bc-sale {
+.bc-recent-scroll {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+.bc-recent-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    animation: ytovMarquee 42s linear infinite;
+    will-change: transform;
+}
+.bc-deal {
     display: flex;
     align-items: center;
     gap: 8px;
+    padding-right: 26px;
+    white-space: nowrap;
 }
-.bc-sale img,
-.bc-sale-ph {
-    width: 42px;
-    height: 42px;
-    border-radius: 6px;
+.bc-deal::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #d9a441;
+    flex: 0 0 auto;
+}
+.bc-deal-photo,
+.bc-deal-ph {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
     object-fit: cover;
     background: #123a78;
+    flex: 0 0 auto;
 }
-.bc-sale-ph {
+.bc-deal-ph {
     display: flex;
     align-items: center;
     justify-content: center;
     color: #ffd777;
-    font-size: 12px;
+    font-size: 16px;
+    font-weight: 800;
 }
-.bc-sale-name,
-.bc-sale-team,
-.bc-sale-pts { display: block; line-height: 1.1; }
-.bc-sale-name { font-size: 15px; font-weight: 800; letter-spacing: .04em; }
-.bc-sale-team { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: rgba(255, 255, 255, .72); }
-.bc-sale-pts { font-size: 13px; color: #ffd777; }
-.sponsor-display { margin-left: auto; }
-.sponsor-track { display: flex; gap: 8px; }
-.sponsor-logo { height: 28px; width: auto; object-fit: contain; }
+.bc-deal-name,
+.bc-deal-team,
+.bc-marquee-name,
+.ytov-crest-name {
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+.bc-deal-name {
+    font-size: 18px;
+    letter-spacing: .03em;
+}
+.bc-deal-tag {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    color: #ffd777;
+}
+.bc-deal-logo,
+.bc-deal-logo-ph {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    object-fit: contain;
+    background: #fff;
+    flex: 0 0 auto;
+}
+.bc-deal-logo-ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #123a78;
+    color: #ffd777;
+    font-size: 11px;
+    font-weight: 800;
+}
+.bc-deal-team {
+    font-size: 16px;
+    letter-spacing: .03em;
+    color: rgba(255, 255, 255, .88);
+}
+.bc-deal-unsold {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    color: #ffb4b4;
+    border: 1px solid rgba(255, 160, 160, .75);
+    border-radius: 999px;
+    padding: 3px 8px;
+}
+.sponsor-scroll {
+    width: 100%;
+    min-width: 0;
+    height: 64px;
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+.sponsor-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    min-width: max-content;
+    height: 64px;
+    animation: ytovMarquee 32s linear infinite;
+    will-change: transform;
+}
+.sponsor-track.is-still {
+    animation: none;
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-end;
+}
+.sponsor-track .bc-marquee-seq { flex: 0 0 auto; height: 64px; }
+.sponsor-logo {
+    height: 56px;
+    width: auto;
+    max-width: 200px;
+    max-height: 56px;
+    margin-right: 16px;
+    object-fit: contain;
+    object-position: center;
+    background: #fff;
+    border-radius: 8px;
+    padding: 4px 10px;
+    flex: 0 0 auto;
+}
+.bc-ticker-sponsors .bc-recent-label {
+    align-self: flex-end;
+    font-size: 11px;
+    letter-spacing: .14em;
+}
+
+.bc-marquee {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--ytov-ticker, 112px);
+    z-index: 5;
+    height: 34px;
+    overflow: hidden;
+    background: linear-gradient(90deg, rgba(7, 20, 46, .94), rgba(7, 20, 46, .82) 12%, rgba(7, 20, 46, .82) 88%, rgba(7, 20, 46, .94));
+    border-top: 1px solid rgba(217, 164, 65, .45);
+}
+.bc-marquee-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    height: 100%;
+    animation: ytovMarquee 48s linear infinite;
+    will-change: transform;
+}
+.bc-marquee-seq {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-right: 28px;
+}
+.bc-marquee-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 28px;
+    white-space: nowrap;
+}
+.bc-marquee-item::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #d9a441;
+    flex: 0 0 auto;
+}
+.bc-marquee-logo,
+.bc-marquee-logo-ph {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, .92);
+    flex: 0 0 auto;
+}
+.bc-marquee-logo-ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #123a78;
+    color: #ffd777;
+    font-size: 11px;
+    font-weight: 800;
+}
+.bc-marquee-name {
+    font-size: 15px;
+    letter-spacing: .04em;
+}
+.bc-marquee-pts {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    color: #ffd777;
+}
+.bc-marquee-squad {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    color: rgba(255, 255, 255, .82);
+}
+.bc-marquee-squad i {
+    margin-left: 4px;
+    font-style: normal;
+    font-size: 10px;
+    letter-spacing: .08em;
+    color: rgba(255, 255, 255, .5);
+}
+@keyframes ytovMarquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+}
 
 .bc-punch { display: none !important; }
 
@@ -829,7 +1186,7 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
     left: 0;
     right: 0;
     top: 0;
-    bottom: 112px;
+    bottom: var(--ytov-foot, 112px);
     z-index: 6;
     display: flex;
     align-items: center;
@@ -956,9 +1313,10 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
 }
 .ytov-card-first,
 .ytov-card-last {
-    font-family: 'Bebas Neue', sans-serif;
-    line-height: .86;
-    letter-spacing: .06em;
+    font-family: 'Oswald', 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    line-height: .92;
+    letter-spacing: .03em;
     text-transform: uppercase;
 }
 .ytov-card-first {
@@ -966,7 +1324,7 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
     color: #ffd66b;
 }
 .ytov-card-last {
-    font-size: 64px;
+    font-size: 52px;
     color: #fff;
     text-shadow: 0 2px 0 rgba(0, 0, 0, .35);
 }
@@ -1105,12 +1463,10 @@ html[data-page="watch"] .ytov-watch-landscape { display: none; bottom: 64px; }
 }
 .ytov-crest-name {
     max-width: 170px;
-    font-size: 22px;
-    font-weight: 800;
-    letter-spacing: .06em;
+    font-size: 20px;
+    letter-spacing: .04em;
     line-height: 1.05;
     text-align: left;
-    text-transform: uppercase;
     color: #ffd66b;
 }
 .ytov-card-pills { display: none; }

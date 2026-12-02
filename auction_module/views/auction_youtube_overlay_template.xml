@@ -21,8 +21,8 @@
   <t t-call="auction_module.page_head_favicon"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="1"/>
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Exo+2:wght@500;600;700;800;900&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" t-att-href="'/auction_module/static/src/css/youtube_overlay.css?v=2.3.9obs'"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Exo+2:wght@500;600;700;800;900&amp;family=Oswald:wght@500;600;700&amp;family=Barlow+Condensed:wght@600;700&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" t-att-href="'/auction_module/static/src/css/youtube_overlay.css?v=2.5.3obs'"/>
 </head>
 <body>
   <t t-if="page == 'watch'">
@@ -204,17 +204,43 @@
       </div>
     </section>
 
+    <div class="bc-marquee" id="ytovMarquee" hidden="hidden">
+      <div class="bc-marquee-track" id="ytovMarqueeTrack"></div>
+    </div>
     <footer class="bc-ticker" id="ytovTicker" hidden="hidden">
-      <div class="bc-stat"><span>IN AUCTION</span><b id="ytovInAuction">0</b></div>
-      <div class="bc-stat"><span>SOLD</span><b id="ytovSold">0</b></div>
-      <div class="bc-stat"><span>UNSOLD</span><b id="ytovUnsold">0</b></div>
-      <div class="bc-recent">
-        <span class="bc-recent-label">RECENT SALES</span>
-        <div class="bc-recent-track" id="ytovRecent"></div>
+      <div class="bc-ticker-main">
+        <div class="bc-ticker-stats">
+          <div class="bc-stat"><span>IN AUCTION</span><b id="ytovInAuction">0</b></div>
+          <div class="bc-stat"><span>SOLD</span><b id="ytovSold">0</b></div>
+          <div class="bc-stat"><span>UNSOLD</span><b id="ytovUnsold">0</b></div>
+          <div class="bc-stat bc-stat-spend"><span>TOTAL SPEND</span><b id="ytovSpend">0</b></div>
+        </div>
+        <div class="bc-highest is-empty" id="ytovHighest">
+          <img class="bc-highest-photo" id="ytovHighestPhoto" alt="" hidden="hidden"/>
+          <span class="bc-highest-ph" id="ytovHighestPh" hidden="hidden"></span>
+          <div class="bc-highest-copy">
+            <span class="bc-highest-kicker">HIGHEST BID</span>
+            <span class="bc-highest-name" id="ytovHighestName"></span>
+            <b class="bc-highest-points" id="ytovHighestPts"></b>
+            <div class="bc-highest-deal">
+              <span class="bc-highest-sold">SOLD TO</span>
+              <img class="bc-highest-logo" id="ytovHighestLogo" alt="" hidden="hidden"/>
+              <span class="bc-highest-logo-ph" id="ytovHighestLogoPh" hidden="hidden"></span>
+              <span class="bc-highest-team" id="ytovHighestTeam"></span>
+            </div>
+          </div>
+        </div>
+        <div class="bc-ticker-sponsors">
+          <div class="bc-sponsor-bar" id="ytovSponsor" hidden="hidden">
+            <span class="bc-recent-label" id="ytovRecentLabel">OUR VALUABLE SPONSORS</span>
+            <div class="sponsor-scroll">
+              <div class="sponsor-track" id="ytovSponsorTrack"></div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="bc-stat bc-stat-spend"><span>TOTAL SPEND</span><b id="ytovSpend">0</b></div>
-      <div class="sponsor-display" id="ytovSponsor" hidden="hidden">
-        <div class="sponsor-track" id="ytovSponsorTrack"></div>
+      <div class="bc-results-bar" id="ytovRecent" hidden="hidden">
+        <div class="bc-recent-track" id="ytovRecentTrack"></div>
       </div>
     </footer>
   </div>
@@ -232,7 +258,7 @@
     <t t-set="pu_tournament" t-value="tournament"/>
   </t>
   <script src="/auction_module/static/src/js/auction_sse_client.js"/>
-  <script src="/auction_module/static/src/js/youtube_overlay.js?v=2.4.1obs"/>
+  <script src="/auction_module/static/src/js/youtube_overlay.js?v=2.5.3obs"/>
 </body>
 </html>
 </template>

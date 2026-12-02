@@ -48,8 +48,20 @@
     var unsoldCountEl = document.getElementById('ytovUnsold');
     var spendEl = document.getElementById('ytovSpend');
     var recentEl = document.getElementById('ytovRecent');
+    var recentTrackEl = document.getElementById('ytovRecentTrack');
+    var recentWrapEl = document.getElementById('ytovRecentWrap');
     var sponsorEl = document.getElementById('ytovSponsor');
     var sponsorTrackEl = document.getElementById('ytovSponsorTrack');
+    var highestEl = document.getElementById('ytovHighest');
+    var highestPhotoEl = document.getElementById('ytovHighestPhoto');
+    var highestPhEl = document.getElementById('ytovHighestPh');
+    var highestNameEl = document.getElementById('ytovHighestName');
+    var highestPtsEl = document.getElementById('ytovHighestPts');
+    var highestLogoEl = document.getElementById('ytovHighestLogo');
+    var highestLogoPhEl = document.getElementById('ytovHighestLogoPh');
+    var highestTeamEl = document.getElementById('ytovHighestTeam');
+    var marqueeEl = document.getElementById('ytovMarquee');
+    var marqueeTrackEl = document.getElementById('ytovMarqueeTrack');
     var timerEl = document.getElementById('ytovTimer');
     var timerValEl = document.getElementById('ytovTimerVal');
     var teamRowEl = document.getElementById('ytovTeamRow');
@@ -86,6 +98,8 @@
     var photoReady = {};
     var sponsorKey = '';
     var recentKey = '';
+    var marqueeKey = '';
+    var highestKey = '';
     var connState = 'CONNECTING';
     var overlayStatus = (document.documentElement.getAttribute('data-overlay-status') || 'ok');
     var clock = {enabled: false, running: false, held: false, frozen: false, remainUntil: 0, heldLeft: 0, epoch: 0};
@@ -592,13 +606,13 @@
             return;
         }
         var len = String(el.textContent || '').length;
-        var size = 32;
-        if (len > 12) size = 28;
-        if (len > 16) size = 24;
-        if (len > 20) size = 20;
-        if (len > 26) size = 17;
-        if (len > 32) size = 14;
-        el.style.letterSpacing = size >= 28 ? '.04em' : '0';
+        var size = 26;
+        if (len > 12) size = 22;
+        if (len > 16) size = 19;
+        if (len > 20) size = 17;
+        if (len > 26) size = 15;
+        if (len > 32) size = 13;
+        el.style.letterSpacing = size >= 22 ? '.03em' : '0';
         el.style.fontSize = size + 'px';
         var guard = 0;
         while (guard < 22 && size > 11 && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
@@ -906,32 +920,66 @@
         return true;
     }
 
+    function dealChip(row) {
+        var sold = row.kind !== 'unsold';
+        var photo = row.player_photo_url
+            ? '<img class="bc-deal-photo" alt="" src="' + esc(row.player_photo_url) + '"/>'
+            : '<span class="bc-deal-ph">' + esc(String(row.player_name || '?').charAt(0).toUpperCase()) + '</span>';
+        var team = '';
+        if (sold) {
+            var logo = row.team_logo_url
+                ? '<img class="bc-deal-logo" alt="" src="' + esc(row.team_logo_url) + '"/>'
+                : '<span class="bc-deal-logo-ph">' + esc(String(row.team_name || '?').charAt(0).toUpperCase()) + '</span>';
+            team = '<span class="bc-deal-tag">SOLD TO</span>' + logo +
+                '<span class="bc-deal-team">' + esc(String(row.team_name || '').toUpperCase()) + '</span>';
+        } else {
+            team = '<span class="bc-deal-unsold">UNSOLD</span>';
+        }
+        return '<span class="bc-deal">' + photo +
+            '<span class="bc-deal-name">' + esc(String(row.player_name || '').toUpperCase()) + '</span>' +
+            team + '</span>';
+    }
+
     function paintRecent(list) {
-        var rows = (list || []).filter(function (row) { return row && row.kind !== 'unsold'; }).slice(0, 5);
+        var rows = (list || []).filter(function (row) { return row && row.player_name; }).slice(0, 10);
+        var on = rows.length > 0;
+        show(recentEl, on);
+        if (!recentTrackEl || !on) {
+            return;
+        }
         var key = rows.map(function (row) {
-            return (row.player_name || '') + '|' + (row.points || 0);
+            return [row.id, row.kind, row.player_name, row.team_name, row.player_photo_url, row.team_logo_url].join('|');
         }).join(',');
-        if (!recentEl || key === recentKey) {
+        if (key === recentKey) {
             return;
         }
         recentKey = key;
-        recentEl.innerHTML = '';
+        var html = '';
         for (var i = 0; i < rows.length; i++) {
-            var row = rows[i];
-            var el = document.createElement('div');
-            el.className = 'bc-sale';
-            var photo = row.player_photo_url
-                ? '<img alt="" src="' + esc(row.player_photo_url) + '"/>'
-                : '<span class="bc-sale-ph">&#9733;</span>';
-            el.innerHTML = photo +
-                '<span class="bc-sale-copy"><span class="bc-sale-name">' + esc(String(row.player_name || '').toUpperCase()) + '</span>' +
-                '<span class="bc-sale-team">' + esc(String(row.team_name || '').toUpperCase()) + '</span>' +
-                '<span class="bc-sale-pts">' + esc(pts(row.points)) + '</span></span>';
-            recentEl.appendChild(el);
-            if (row.player_photo_url) {
-                preload(row.player_photo_url);
+            html += dealChip(rows[i]);
+            if (rows[i].player_photo_url) {
+                preload(rows[i].player_photo_url);
+            }
+            if (rows[i].team_logo_url) {
+                preload(rows[i].team_logo_url);
             }
         }
+        var copies = 1;
+        var approx = 0;
+        for (var j = 0; j < rows.length; j++) {
+            approx += 220 + String(rows[j].player_name || '').length * 9 + String(rows[j].team_name || '').length * 8;
+        }
+        while (approx * copies < 1800) {
+            copies += 1;
+        }
+        var seq = '';
+        for (var c = 0; c < copies; c++) {
+            seq += html;
+        }
+        recentTrackEl.innerHTML =
+            '<div class="bc-marquee-seq">' + seq + '</div>' +
+            '<div class="bc-marquee-seq" aria-hidden="true">' + seq + '</div>';
+        recentTrackEl.style.animationDuration = Math.max(28, rows.length * copies * 5) + 's';
     }
 
     function paintTicker(result) {
@@ -961,8 +1009,16 @@
         if (spendEl) {
             spendEl.textContent = pts(spend);
         }
-        paintRecent(result && result.recent_bids);
-        show(tickerEl, total > 0 || sold > 0);
+        var results = (result && result.recent_results) || [];
+        if (!results.length) {
+            results = (result && result.recent_bids) || [];
+        }
+        paintRecent(results);
+        paintHighest(result && result.highest_sale);
+        var tickerOn = total > 0 || sold > 0;
+        paintMarquee(result && result.teams, tickerOn);
+        show(tickerEl, tickerOn);
+        syncChrome();
         if (completeStatsEl) {
             completeStatsEl.textContent = inAuction + ' IN AUCTION  ·  ' + sold + ' SOLD  ·  ' + unsold + ' UNSOLD  ·  SPEND ' + pts(spend);
         }
@@ -990,32 +1046,229 @@
         show(orderEl, true);
     }
 
+    function squadLine(team) {
+        var maxP = Number(team.max_players || 0);
+        var slotsLeft = Number(team.remaining_players_count || 0);
+        var recruited = maxP > 0 ? Math.max(0, maxP - slotsLeft) : 0;
+        if (maxP > 0) {
+            return recruited + '/' + maxP;
+        }
+        return String(recruited);
+    }
+
+    function marqueeItem(team) {
+        var id = String(team.id || team.name || '');
+        var logo = team.logo_url
+            ? '<img class="bc-marquee-logo" alt="" src="' + esc(team.logo_url) + '"/>'
+            : '<span class="bc-marquee-logo-ph">' + esc(String(team.name || '?').charAt(0).toUpperCase()) + '</span>';
+        return '<span class="bc-marquee-item" data-team="' + esc(id) + '">' + logo +
+            '<span class="bc-marquee-name">' + esc(String(team.name || '').toUpperCase()) + '</span>' +
+            '<span class="bc-marquee-pts" data-pts="' + esc(id) + '">' + esc(pts(team.remaining_points) + ' LEFT') + '</span>' +
+            '<span class="bc-marquee-squad" data-squad="' + esc(id) + '">' + esc(squadLine(team)) + '<i>SQUAD</i></span>' +
+            '</span>';
+    }
+
+    function paintMarquee(teams, withTicker) {
+        var rows = (teams || []).filter(function (team) { return team && team.name; });
+        rows.sort(function (a, b) {
+            return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+        var on = !!withTicker && rows.length > 0;
+        if (root) {
+            root.classList.toggle('has-marquee', on);
+        }
+        show(marqueeEl, on);
+        if (!marqueeTrackEl || !on) {
+            return;
+        }
+        var structKey = rows.map(function (team) {
+            return [team.id, team.name, team.logo_url, team.max_players].join('|');
+        }).join(',');
+        if (structKey !== marqueeKey) {
+            marqueeKey = structKey;
+            var html = '';
+            for (var i = 0; i < rows.length; i++) {
+                html += marqueeItem(rows[i]);
+            }
+            var copies = 1;
+            var approx = 0;
+            for (var j = 0; j < rows.length; j++) {
+                approx += 160 + String(rows[j].name || '').length * 9;
+            }
+            while (approx * copies < 2400) {
+                copies += 1;
+            }
+            var seq = '';
+            for (var c = 0; c < copies; c++) {
+                seq += html;
+            }
+            marqueeTrackEl.innerHTML =
+                '<div class="bc-marquee-seq">' + seq + '</div>' +
+                '<div class="bc-marquee-seq" aria-hidden="true">' + seq + '</div>';
+            marqueeTrackEl.style.animationDuration = Math.max(36, rows.length * copies * 6) + 's';
+        }
+        for (var k = 0; k < rows.length; k++) {
+            var team = rows[k];
+            var id = String(team.id || team.name || '');
+            var pointsText = pts(team.remaining_points) + ' LEFT';
+            var squadText = squadLine(team);
+            var pointNodes = marqueeTrackEl.querySelectorAll('[data-pts="' + id.replace(/"/g, '') + '"]');
+            var squadNodes = marqueeTrackEl.querySelectorAll('[data-squad="' + id.replace(/"/g, '') + '"]');
+            for (var p = 0; p < pointNodes.length; p++) {
+                if (pointNodes[p].textContent !== pointsText) {
+                    pointNodes[p].textContent = pointsText;
+                }
+            }
+            for (var s = 0; s < squadNodes.length; s++) {
+                var label = squadNodes[s].querySelector('i');
+                var current = label ? squadNodes[s].childNodes[0].textContent : squadNodes[s].textContent;
+                if (current !== squadText) {
+                    if (label) {
+                        squadNodes[s].childNodes[0].textContent = squadText;
+                    } else {
+                        squadNodes[s].textContent = squadText;
+                    }
+                }
+            }
+        }
+    }
+
+    function paintHighest(sale) {
+        if (!highestEl) {
+            return;
+        }
+        sale = sale || {};
+        var on = !!(sale.player_name && Number(sale.points || 0) > 0);
+        highestEl.classList.toggle('is-empty', !on);
+        if (!on) {
+            highestKey = '';
+            return;
+        }
+        var key = [
+            sale.player_name, sale.player_photo_url, sale.team_name,
+            sale.team_logo_url, sale.points
+        ].join('|');
+        if (key === highestKey) {
+            return;
+        }
+        highestKey = key;
+        if (highestNameEl) {
+            highestNameEl.textContent = String(sale.player_name || '').toUpperCase();
+        }
+        if (highestPtsEl) {
+            highestPtsEl.textContent = pts(sale.points);
+        }
+        if (highestTeamEl) {
+            highestTeamEl.textContent = String(sale.team_name || '').toUpperCase();
+        }
+        var photo = sale.player_photo_url || '';
+        if (highestPhotoEl) {
+            if (photo) {
+                if (highestPhotoEl.getAttribute('src') !== photo) {
+                    highestPhotoEl.src = photo;
+                }
+                highestPhotoEl.removeAttribute('hidden');
+                show(highestPhEl, false);
+                preload(photo);
+            } else {
+                highestPhotoEl.setAttribute('hidden', 'hidden');
+                if (highestPhEl) {
+                    highestPhEl.textContent = String(sale.player_name || '?').charAt(0).toUpperCase();
+                }
+                show(highestPhEl, true);
+            }
+        }
+        var logo = sale.team_logo_url || '';
+        if (highestLogoEl) {
+            if (logo) {
+                if (highestLogoEl.getAttribute('src') !== logo) {
+                    highestLogoEl.src = logo;
+                }
+                highestLogoEl.removeAttribute('hidden');
+                show(highestLogoPhEl, false);
+                preload(logo);
+            } else {
+                highestLogoEl.setAttribute('hidden', 'hidden');
+                if (highestLogoPhEl) {
+                    highestLogoPhEl.textContent = String(sale.team_name || '?').charAt(0).toUpperCase();
+                }
+                show(highestLogoPhEl, !!sale.team_name);
+            }
+        }
+    }
+
+    function syncChrome() {
+        if (!root) {
+            return;
+        }
+        var tickerH = 0;
+        if (tickerEl && !tickerEl.hasAttribute('hidden')) {
+            tickerH = tickerEl.offsetHeight || 96;
+        }
+        var marqueeOn = marqueeEl && !marqueeEl.hasAttribute('hidden');
+        root.style.setProperty('--ytov-ticker', tickerH + 'px');
+        root.style.setProperty('--ytov-foot', (tickerH + (marqueeOn ? 34 : 0)) + 'px');
+    }
+
+    function fitSponsorScroll() {
+        if (!sponsorTrackEl || sponsorTrackEl.classList.contains('is-still')) {
+            return;
+        }
+        var half = sponsorTrackEl.scrollWidth / 2;
+        if (!half) {
+            return;
+        }
+        sponsorTrackEl.style.animationDuration = Math.max(12, Math.round(half / 90)) + 's';
+    }
+
     function rotateSponsors(list) {
-        var ads = list || [];
+        var ads = (list || []).filter(function (ad) { return ad && ad.image_url; });
         if (!sponsorEl || !sponsorTrackEl) {
             return;
         }
         var key = ads.map(function (ad) { return ad.id || ad.image_url || ''; }).join(',');
         if (key === sponsorKey) {
+            syncChrome();
             return;
         }
         sponsorKey = key;
-        sponsorTrackEl.innerHTML = '';
-        var shown = 0;
-        for (var i = 0; i < ads.length && shown < 3; i++) {
+        var html = '';
+        for (var i = 0; i < ads.length; i++) {
             var ad = ads[i];
-            if (!ad || !ad.image_url) {
-                continue;
-            }
-            var img = document.createElement('img');
-            img.className = 'sponsor-logo';
-            img.src = ad.image_url;
-            img.alt = ad.name || '';
-            sponsorTrackEl.appendChild(img);
+            html += '<img class="sponsor-logo" alt="' + esc(ad.name || '') + '" src="' + esc(ad.image_url) + '"/>';
             preload(ad.image_url);
-            shown += 1;
         }
-        show(sponsorEl, shown > 0);
+        var hasSponsors = ads.length > 0;
+        if (recentWrapEl) {
+            recentWrapEl.classList.toggle('is-sponsors', hasSponsors);
+        }
+        show(sponsorEl, hasSponsors);
+        if (ads.length < 2) {
+            sponsorTrackEl.classList.add('is-still');
+            sponsorTrackEl.style.animationDuration = '';
+            sponsorTrackEl.innerHTML = html;
+        } else {
+            sponsorTrackEl.classList.remove('is-still');
+            sponsorTrackEl.innerHTML = '<div class="bc-marquee-seq">' + html + '</div>';
+            var seqEl = sponsorTrackEl.firstChild;
+            var view = (sponsorTrackEl.parentElement && sponsorTrackEl.parentElement.clientWidth) || 520;
+            var guard = 0;
+            while (seqEl && seqEl.scrollWidth < view + 24 && guard < 8) {
+                seqEl.insertAdjacentHTML('beforeend', html);
+                guard += 1;
+            }
+            var seqHtml = seqEl ? seqEl.innerHTML : html;
+            sponsorTrackEl.innerHTML =
+                '<div class="bc-marquee-seq">' + seqHtml + '</div>' +
+                '<div class="bc-marquee-seq" aria-hidden="true">' + seqHtml + '</div>';
+            sponsorTrackEl.style.animationDuration = Math.max(16, ads.length * 6) + 's';
+        }
+        var logos = sponsorTrackEl.querySelectorAll('.sponsor-logo');
+        for (var n = 0; n < logos.length; n++) {
+            logos[n].addEventListener('load', fitSponsorScroll);
+        }
+        fitSponsorScroll();
+        syncChrome();
     }
 
     function pulseBid() {
@@ -1645,8 +1898,32 @@
             player: player,
             progress: {total: 80, sold: 14, unsold: 6, in_auction: 60, remaining: 66, current: 15},
             wait_phase: kind === 'idle' ? {phase: 'about_to_begin', idle_headline: 'COMING UP NEXT'} : {},
-            recent_bids: [{player_name: 'Neeraj Kumar', team_name: 'Team ASR', points: 80000, kind: 'sold'}],
-            advertisers: [],
+            highest_sale: {
+                player_name: 'Rahul Nair',
+                player_photo_url: photo,
+                team_name: 'Harbour Kings',
+                team_logo_url: 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><rect width='64' height='64' fill='#123a78'/><text x='32' y='42' text-anchor='middle' font-family='sans-serif' font-size='28' font-weight='700' fill='#ffd777'>HK</text></svg>"),
+                points: 250000
+            },
+            recent_results: [
+                {id: 1, player_name: 'Neeraj Kumar', team_name: 'Team ASR', kind: 'sold'},
+                {id: 2, player_name: 'Vimal Das', team_name: '', kind: 'unsold'},
+                {id: 3, player_name: 'Afsal A', team_name: 'Harbour Kings', kind: 'sold'},
+                {id: 4, player_name: 'Shanfi', team_name: '', kind: 'unsold'},
+                {id: 5, player_name: 'Arjun Menon', team_name: 'KCB Capitals', kind: 'sold'}
+            ],
+            teams: [
+                {id: 1, name: 'KCB Capitals', remaining_points: 420000, max_players: 15, remaining_players_count: 7},
+                {id: 2, name: 'Team ASR', remaining_points: 180000, max_players: 15, remaining_players_count: 4},
+                {id: 3, name: 'Harbour Kings', remaining_points: 510000, max_players: 15, remaining_players_count: 11},
+                {id: 4, name: 'North Stars', remaining_points: 260000, max_players: 15, remaining_players_count: 6}
+            ],
+            advertisers: /(?:^|[?&])sales=1(?:&|$)/.test(String(location.search || '')) ? [] : [
+                {id: 1, name: 'Acme', image_url: 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80'><rect width='240' height='80' fill='#fff'/><text x='120' y='48' text-anchor='middle' font-family='sans-serif' font-size='28' font-weight='700' fill='#123a78'>ACME</text></svg>")},
+                {id: 2, name: 'Nova', image_url: 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80'><rect width='240' height='80' fill='#fff'/><text x='120' y='48' text-anchor='middle' font-family='sans-serif' font-size='28' font-weight='700' fill='#c91e32'>NOVA</text></svg>")},
+                {id: 3, name: 'Peak', image_url: 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80'><rect width='240' height='80' fill='#fff'/><text x='120' y='48' text-anchor='middle' font-family='sans-serif' font-size='28' font-weight='700' fill='#0b6b3a'>PEAK</text></svg>")},
+                {id: 4, name: 'Orbit', image_url: 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='80'><rect width='240' height='80' fill='#fff'/><text x='120' y='48' text-anchor='middle' font-family='sans-serif' font-size='28' font-weight='700' fill='#7a3e00'>ORBIT</text></svg>")}
+            ],
             auction_meta: {sold_display_seconds: 8},
             celebration_until: (kind === 'sold' || kind === 'unsold' || kind === 'withdrawn') ? soonStamp : ''
         };

@@ -9342,6 +9342,132 @@ def _pj_recent_bids(tournament, db_name, player=None, env=None):
     return out
 
 
+def _pj_recent_results(tournament, db_name, env=None, limit=10):
+    """Last sold and unsold results for the overlay footer scroller.
+
+    History order, so an unsold call sits between sales. Squad edits and
+    point corrections are left out. The projector rail still uses
+    ``_pj_recent_bids``.
+    """
+    env = env or request.env
+    limit = max(1, int(limit or 10))
+    if not tournament:
+        return []
+    History = env['auction.history'].sudo()
+    rows = History.search(
+        [('tournament_id', '=', tournament.id)],
+        order='create_date desc, id desc',
+        limit=max(limit * 4, 40),
+    )
+    picked = []
+    for rec in rows:
+        kind = History._classify_history_event(rec.team_id, rec.message or '')
+        if kind not in ('sold', 'unsold'):
+            continue
+        picked.append((rec, kind))
+        if len(picked) >= limit:
+            break
+    points_map = {}
+    player_ids = [
+        rec.player_id.id for rec, kind in picked
+        if kind == 'sold' and rec.player_id
+    ]
+    if player_ids:
+        for line in env['auction.auction.player'].sudo().search(
+            [('player_id', 'in', player_ids)], order='id desc',
+        ):
+            pid = line.player_id.id
+            if pid not in points_map:
+                points_map[pid] = int(line.points or 0)
+
+    def _photo(record, player, masked):
+        if masked:
+            return '/auction_module/static/img/default_icon.png'
+        if player and _pj_has_binary(player, 'photo'):
+            return '/%s/auction/public/image/auction.team.player/%d/photo?sz=bs' % (
+                db_name, player.id,
+            )
+        if _pj_has_binary(record, 'player_photo'):
+            return '/%s/auction/public/image/auction.history/%d/player_photo?sz=bs' % (
+                db_name, record.id,
+            )
+        return ''
+
+    out = []
+    for rec, kind in picked:
+        player = rec.player_id
+        team = rec.team_id if kind == 'sold' else False
+        masked = bool(
+            player and player.tier_id and player.tier_id.mystery
+            and not player.mystery_revealed
+        )
+        name = (player.name or '') if player else History._name_from_message(rec.message)
+        if masked:
+            name = '???'
+        logo = ''
+        if team and _pj_has_binary(team, 'logo'):
+            logo = '/%s/auction/public/image/auction.team/%d/logo' % (db_name, team.id)
+        out.append({
+            'id': rec.id,
+            'player_name': name or '—',
+            'player_photo_url': _photo(rec, player, masked),
+            'team_name': (team.name if team else '') or '',
+            'team_logo_url': logo,
+            'points': points_map.get(player.id, 0) if player and kind == 'sold' else 0,
+            'kind': kind,
+        })
+    return out
+
+
+def _pj_highest_sale(tournament, db_name, env=None):
+    """Overlay card for the top sale on the existing top-bid sheet.
+
+    Ranking comes from ``auction.tournament._top_bid_lines``: sold players,
+    highest points first, icon tier left out. This only turns that first
+    row into photo, points, and sold-to team for the footer.
+    """
+    empty = {
+        'player_name': '',
+        'player_photo_url': '',
+        'team_name': '',
+        'team_logo_url': '',
+        'points': 0,
+    }
+    if not tournament:
+        return empty
+    env = env or request.env
+    line = tournament.with_env(env).sudo()._top_bid_lines()[:1]
+    if not line:
+        return empty
+    player = line.player_id
+    if not player:
+        return empty
+    team = line.auction_id.team_id or player.assigned_team_id
+    masked = bool(
+        player.tier_id and player.tier_id.mystery and not player.mystery_revealed
+    )
+    if masked:
+        name = '???'
+        photo = '/auction_module/static/img/default_icon.png'
+    else:
+        name = player.name or ''
+        photo = ''
+        if _pj_has_binary(player, 'photo'):
+            photo = '/%s/auction/public/image/auction.team.player/%d/photo?sz=bs' % (
+                db_name, player.id,
+            )
+    logo = ''
+    if team and _pj_has_binary(team, 'logo'):
+        logo = '/%s/auction/public/image/auction.team/%d/logo' % (db_name, team.id)
+    return {
+        'player_name': name or '—',
+        'player_photo_url': photo,
+        'team_name': (team.name if team else '') or '',
+        'team_logo_url': logo,
+        'points': int(line.points or 0),
+    }
+
+
 def _football_display_payload(player):
     """Return JSON-serializable sport attributes for projector / selector JS.
 
