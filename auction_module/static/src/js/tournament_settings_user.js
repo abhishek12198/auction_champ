@@ -702,6 +702,7 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                         ? this._btn('Download Auction Rules', {action: 'action_download_auction_rules', icon: 'fa-download'})
                         : '',
                     this._btn('Top 5 Bid Posters', {action: 'action_download_top_bid_posters', icon: 'fa-file-archive-o'}),
+                    this._btn('Generate Icon Player Posters', {action: 'action_download_icon_player_posters', icon: 'fa-star', cls: 'tsu-btn-gold'}),
                     this._btn('Upload teams', {action: 'action_upload_teams', icon: 'fa-upload', cls: 'tsu-btn-green'}),
                     this._btn('Add Team', {action: 'action_user_settings_add_team', icon: 'fa-users'}),
                     this._btn('Squad Modification', {action: 'action_open_squad_view', icon: 'fa-users', cls: 'tsu-btn-blue'}),

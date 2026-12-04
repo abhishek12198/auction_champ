@@ -42,6 +42,7 @@ from . import auction_live_snapshot_mixin
 from . import auction_point_unit
 from . import auction_location
 from . import auction_tournament
+from . import icon_player_poster
 from . import auction_tournament_date
 from . import auction_tournament_point_split
 from . import auction_advertiser

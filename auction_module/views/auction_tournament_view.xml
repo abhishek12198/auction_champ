@@ -472,6 +472,12 @@
                                             icon="fa-file-archive-o"
                                             class="o_at_upload_btn o_at_view_rules"
                                             attrs="{'invisible': [('active', '=', False)]}"/>
+                                    <button name="action_download_icon_player_posters"
+                                            type="object"
+                                            string="Generate Icon Player Posters"
+                                            icon="fa-star"
+                                            class="o_at_upload_btn o_at_icon_posters"
+                                            attrs="{'invisible': [('active', '=', False)]}"/>
                                     <button name="action_upload_teams"
                                             type="object"
                                             string="Upload Teams &amp; Tiers"

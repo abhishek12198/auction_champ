@@ -4344,6 +4344,7 @@ class AuctionTournament(models.Model):
         'action_view_auction_rules',
         'action_download_top_bid_posters',
         'action_download_auction_rules',
+        'action_download_icon_player_posters',
         'action_upload_teams',
         'action_open_expose_contact_privacy_wizard',
         'action_remask_player_contact',

@@ -273,6 +273,16 @@
         linear-gradient(135deg, #082d5c 0%, #0d4a96 48%, #2563eb 100%) !important;
 }
 
+.o_form_view .o_at_icon_posters {
+    background:
+        linear-gradient(135deg, #6b4a0e 0%, #c4962a 46%, #f0d78c 100%) !important;
+    color: #1a1408 !important;
+}
+.o_form_view .o_at_icon_posters:hover {
+    background:
+        linear-gradient(135deg, #5c3f0c 0%, #b8860b 46%, #e6c56a 100%) !important;
+}
+
 .o_form_view .o_at_player_categorization {
     background:
         linear-gradient(135deg, #0f5c4c 0%, #148f75 48%, #1db894 100%) !important;
