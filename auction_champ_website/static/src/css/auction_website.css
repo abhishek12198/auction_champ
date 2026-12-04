@@ -1011,9 +1011,20 @@ body.ac-video-modal-open { overflow: hidden; }
     .ac-nav-toggle          { display: flex; }
 
     .ac-hero                { padding: calc(var(--ac-nav-h) + 30px) 16px 48px; }
-    .ac-hero-visual img,
-    .ac-hero-visual video   { width: 168%; opacity: .40; transform: translateY(-72px); }
-    .ac-hero-visual video   { opacity: .68; }
+    .ac-hero-visual img     { width: 168%; opacity: .40; transform: translateY(-72px); }
+    .ac-hero-visual video   {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        object-fit: cover;
+        object-position: center 28%;
+        transform: none;
+        opacity: .72;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
     .ac-hero-stats          { grid-template-columns: repeat(2, 1fr); }
     .ac-stat-item           { border-right: none; border-bottom: 1px solid rgba(255,255,255,.12); }
     .ac-stat-item:nth-child(2n)   { border-right: none; }

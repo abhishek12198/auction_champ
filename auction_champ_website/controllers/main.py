@@ -37,7 +37,6 @@
 ##############################################################################
 
 import base64
-import io
 import json
 import logging
 import mimetypes
@@ -679,9 +678,112 @@ class AuctionChampHomepage(Website):
             ),
         }
 
+    def _hero_video_span(self, size):
+        """Byte range for the hero MP4. Phones will not start playback without it."""
+        header = (request.httprequest.headers.get('Range') or '').strip()
+        if not header:
+            return 0, size - 1, 200
+        if not header.lower().startswith('bytes=') or ',' in header:
+            return 0, size - 1, 200
+        spec = header.split('=', 1)[1].strip()
+        if '-' not in spec:
+            return 0, -1, 416
+        start_s, end_s = spec.split('-', 1)
+        try:
+            if start_s == '':
+                tail = int(end_s)
+                if tail <= 0:
+                    return 0, -1, 416
+                start = max(size - tail, 0)
+                end = size - 1
+            else:
+                start = int(start_s)
+                end = int(end_s) if end_s else size - 1
+        except ValueError:
+            return 0, -1, 416
+        if start < 0 or start >= size:
+            return 0, -1, 416
+        end = min(end, size - 1)
+        if end < start:
+            return 0, -1, 416
+        return start, end, 206
+
+    def _hero_video_response(self, payload, filename, size=None):
+        """Send an MP4 with Content-Length and Accept-Ranges so phones can play it."""
+        from werkzeug.wsgi import wrap_file
+
+        if isinstance(payload, (bytes, bytearray)):
+            data = bytes(payload)
+            size = len(data)
+            if size <= 0:
+                return request.not_found()
+            start, end, status = self._hero_video_span(size)
+            if status == 416:
+                return self._hero_video_unsatisfiable(size)
+            body = data[start:end + 1]
+            stream = None
+        else:
+            size = os.path.getsize(payload) if size is None else size
+            if size <= 0:
+                return request.not_found()
+            start, end, status = self._hero_video_span(size)
+            if status == 416:
+                return self._hero_video_unsatisfiable(size)
+            handle = open(payload, 'rb')
+            handle.seek(start)
+            length = end - start + 1
+
+            class _Limited(object):
+                def __init__(self, src, remaining):
+                    self.src = src
+                    self.remaining = remaining
+
+                def read(self, amt=-1):
+                    if self.remaining <= 0:
+                        return b''
+                    if amt is None or amt < 0 or amt > self.remaining:
+                        amt = self.remaining
+                    chunk = self.src.read(amt)
+                    self.remaining -= len(chunk)
+                    return chunk
+
+                def close(self):
+                    self.src.close()
+
+            body = None
+            stream = wrap_file(request.httprequest.environ, _Limited(handle, length))
+
+        length = (end - start + 1)
+        headers = [
+            ('Content-Type', 'video/mp4'),
+            ('Content-Length', str(length)),
+            ('Accept-Ranges', 'bytes'),
+            ('Cache-Control', 'public, max-age=604800'),
+            ('Content-Disposition', http.content_disposition(filename).replace(
+                'attachment;', 'inline;', 1
+            )),
+        ]
+        if status == 206:
+            headers.append(('Content-Range', 'bytes %d-%d/%d' % (start, end, size)))
+        if stream is not None:
+            return http.Response(
+                stream, status=status, headers=headers, direct_passthrough=True,
+            )
+        response = request.make_response(body, headers=headers)
+        response.status_code = status
+        return response
+
+    def _hero_video_unsatisfiable(self, size):
+        response = request.make_response('', headers=[
+            ('Content-Range', 'bytes */%d' % size),
+            ('Accept-Ranges', 'bytes'),
+        ])
+        response.status_code = 416
+        return response
+
     @http.route(
         '/auction/website/hero-video',
-        type='http', auth='public', website=False, sitemap=False,
+        type='http', auth='public', website=False, sitemap=False, methods=['GET', 'HEAD'],
     )
     def website_hero_video(self, **kwargs):
         """Stream the homepage hero MP4. Missing file falls back to the still image."""
@@ -697,22 +799,11 @@ class AuctionChampHomepage(Website):
         if attachment and attachment.store_fname:
             path = attachment._full_path(attachment.store_fname)
             if path and os.path.isfile(path):
-                return http.send_file(
-                    path,
-                    mimetype='video/mp4',
-                    filename=filename,
-                    as_attachment=False,
-                )
+                return self._hero_video_response(path, filename)
         raw = config.with_context(bin_size=False).hero_video
         if not raw:
             return request.not_found()
-        stream = io.BytesIO(base64.b64decode(raw))
-        return http.send_file(
-            stream,
-            mimetype='video/mp4',
-            filename=filename,
-            as_attachment=False,
-        )
+        return self._hero_video_response(base64.b64decode(raw), filename)
 
     @http.route('/', type='http', auth='public', website=True, sitemap=True)
     def index(self, **kw):
