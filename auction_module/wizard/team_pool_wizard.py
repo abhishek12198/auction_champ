@@ -494,7 +494,7 @@ class TeamPoolWizard(models.TransientModel):
         return [n] * pool_count
 
     def _match_count_list(self, pools):
-        raw = getattr(self, '_match_counts', None)
+        raw = self.env.context.get('match_counts')
         n = self._league_matches_n(pools)
         if not raw:
             return [n] * len(pools or [])
@@ -1483,7 +1483,7 @@ class TeamPoolWizard(models.TransientModel):
                 for i in range(1, len(structure) + 1)
             ],
         })
-        wiz._match_counts = counts
+        wiz = wiz.with_context(match_counts=counts)
         pools = wiz._load_pools()
         matches = wiz._generate_matches(pools)
         if not matches:

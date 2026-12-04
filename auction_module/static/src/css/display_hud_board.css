@@ -366,9 +366,18 @@ html.hud-light[data-theme="standard"] #ac-mobile-ctrl-bar > .hud-next-btn {
     border: 0 !important;
 }
 
-/* Team tiles: keep the whole name, and put the status under it. */
-.hud-info-col #acLiveBidPad .ac-livebid-grid {
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+/* Team tiles: keep the whole name, and put the status under it.
+   Phones and tablets are always two teams per row. A 168px minimum
+   was dropping narrow phones to one column. Laptops and larger stay fluid. */
+@media (max-width: 1399px) {
+    .hud-info-col #acLiveBidPad .ac-livebid-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+@media (min-width: 1400px) {
+    .hud-info-col #acLiveBidPad .ac-livebid-grid {
+        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+    }
 }
 .hud-info-col .ac-livebid-head {
     grid-template-columns: 28px minmax(0, 1fr) !important;

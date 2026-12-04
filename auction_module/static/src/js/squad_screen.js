@@ -1,14 +1,30 @@
-/* Squad View — paints the balance Redis snapshot and patches one team on sale. */
+/* Squad View — paged board over the balance Redis snapshot. */
 (function () {
   'use strict';
 
+  var PAGE = 12;
+  var AUTO_MS = 12000;
+  var HOLD_MS = 8000;
+  var GAP = 8;
   var ACCENTS = ['#7c3aed', '#f59e0b', '#ef4444', '#22c55e', '#3b82f6', '#06b6d4', '#eab308', '#a855f7', '#14b8a6', '#f97316'];
   var root = document.documentElement;
   var app = document.getElementById('sqApp');
   var rowsEl = document.getElementById('sqRows');
   var jsonUrl = root.getAttribute('data-json-url') || '';
   var pollTimer = null;
-  var state = { order: '', slots: 0, sigs: {} };
+  var state = {
+    teams: [],
+    byTeam: {},
+    page: 0,
+    pageKey: '',
+    visible: 5,
+    saleId: 0,
+    flashUntil: 0,
+    holdUntil: 0,
+    primed: false,
+    autoTimer: null,
+    flashTimer: null
+  };
 
   function fmt(n) {
     n = Math.round(Number(n) || 0);
@@ -38,8 +54,11 @@
     if (parts.length === 1) return parts[0].toUpperCase();
     return (parts[0].charAt(0) + '. ' + parts[parts.length - 1]).toUpperCase();
   }
-  function displayName(name) {
-    return String(name || '').trim().toUpperCase();
+  function cardName(name) {
+    var full = String(name || '').trim();
+    if (!full) return '';
+    if (full.length <= 12) return full.toUpperCase();
+    return shortName(full);
   }
   function roleLabel(role) {
     return String(role || '').trim();
@@ -56,6 +75,25 @@
     if (kind === 'wait') { text = 'RECONNECTING'; pill.classList.add('is-wait'); }
     else if (kind === 'down') { text = 'CONNECTION LOST'; pill.classList.add('is-down'); }
     setText(label, text);
+  }
+
+  function ensureChrome() {
+    var head = document.querySelector('.sq-head');
+    if (!head || document.getElementById('sqPager')) return;
+    var pager = document.createElement('div');
+    pager.className = 'sq-pager';
+    pager.id = 'sqPager';
+    pager.hidden = true;
+    var label = document.createElement('span');
+    label.className = 'sq-page-label';
+    label.id = 'sqPageLabel';
+    var pages = document.createElement('div');
+    pages.className = 'sq-pages';
+    pages.id = 'sqPages';
+    pager.appendChild(label);
+    pager.appendChild(pages);
+    var live = document.getElementById('sqLive');
+    head.insertBefore(pager, live || null);
   }
 
   function indexSold(payload) {
@@ -80,17 +118,40 @@
     return map;
   }
 
-  function teamSig(team, players) {
-    var parts = [
-      team.remaining_points, team.remaining_players_count,
-      team.total_point, team.max_players, team.name, team.logo_url
-    ];
+  function newestSale(byTeam, teams) {
+    var best = null;
     var i;
-    for (i = 0; i < players.length; i++) {
-      var p = players[i];
-      parts.push(p.id, p.points, p.role, p.name, p.photo_url);
+    for (i = 0; i < teams.length; i++) {
+      var list = byTeam[Number(teams[i].team_id) || 0] || [];
+      if (!list.length) continue;
+      var player = list[0];
+      var seq = Number(player.sold_seq) || 0;
+      var id = Number(player.id) || 0;
+      if (!best || seq > best.seq || (seq === best.seq && id > best.id)) {
+        best = { seq: seq, id: id, auctionId: teams[i].id, index: i };
+      }
     }
-    return parts.join('|');
+    return best;
+  }
+
+  function pageSize() {
+    var n = state.teams.length;
+    if (n <= PAGE) return n || 1;
+    return PAGE;
+  }
+  function pageCount() {
+    var n = state.teams.length;
+    if (n <= PAGE) return 1;
+    return Math.ceil(n / PAGE);
+  }
+  function geometry(count) {
+    if (count <= 6) return { cols: 1, rows: Math.max(count, 1) };
+    return { cols: 2, rows: Math.ceil(count / 2) };
+  }
+  function pageSlice() {
+    var size = state.teams.length > PAGE ? PAGE : state.teams.length;
+    var start = state.teams.length > PAGE ? state.page * PAGE : 0;
+    return { start: start, teams: state.teams.slice(start, start + size) };
   }
 
   function photoNode(url, label) {
@@ -108,6 +169,12 @@
     return ph;
   }
 
+  function markCard(card, player) {
+    var hot = Number(player.id) === state.saleId && state.saleId;
+    card.classList.toggle('is-new', !!hot);
+    card.classList.toggle('is-hot', !!(hot && Date.now() < state.flashUntil));
+  }
+
   function buildCard(player) {
     var card = document.createElement('article');
     card.className = 'sq-card';
@@ -121,7 +188,7 @@
     meta.className = 'sq-meta';
     var name = document.createElement('div');
     name.className = 'sq-name';
-    name.textContent = displayName(player.name);
+    name.textContent = cardName(player.name);
     var role = document.createElement('div');
     role.className = 'sq-role';
     role.textContent = roleLabel(player.role);
@@ -132,18 +199,16 @@
     meta.appendChild(role);
     meta.appendChild(pts);
     card.appendChild(meta);
+    markCard(card, player);
     return card;
   }
 
   function updateCard(card, player) {
-    var name = displayName(player.name);
-    var nameEl = card.querySelector('.sq-name');
-    setText(nameEl, name);
+    var name = cardName(player.name);
+    setText(card.querySelector('.sq-name'), name);
     if (card.title !== (player.name || '')) card.title = player.name || '';
-    var pts = card.querySelector('.sq-pts');
-    setText(pts, fmt(player.points));
-    var role = card.querySelector('.sq-role');
-    setText(role, roleLabel(player.role));
+    setText(card.querySelector('.sq-pts'), fmt(player.points));
+    setText(card.querySelector('.sq-role'), roleLabel(player.role));
     var want = facePhoto(player.photo_url);
     var frame = card.querySelector('.sq-frame') || card;
     var img = frame.querySelector('.sq-photo');
@@ -159,20 +224,21 @@
       if (img) img.remove();
       frame.insertBefore(photoNode('', player.name), frame.firstChild);
     }
+    markCard(card, player);
   }
 
-  function reconcile(strip, players, slots) {
+  function reconcile(strip, players) {
+    if (!strip) return;
+    var shown = players.slice(0, Math.max(0, state.visible));
+    var extra = Math.max(0, players.length - shown.length);
     var byId = {};
-    var child = strip.firstChild;
-    while (child) {
-      if (child.getAttribute) byId[child.getAttribute('data-pid')] = child;
-      child = child.nextSibling;
-    }
+    var cards = strip.querySelectorAll('.sq-card');
+    var i;
+    for (i = 0; i < cards.length; i++) byId[cards[i].getAttribute('data-pid')] = cards[i];
     var frag = document.createDocumentFragment();
     var keep = {};
-    var i;
-    for (i = 0; i < players.length; i++) {
-      var player = players[i];
+    for (i = 0; i < shown.length; i++) {
+      var player = shown[i];
       var id = String(player.id);
       keep[id] = 1;
       var node = byId[id];
@@ -180,26 +246,45 @@
       else updateCard(node, player);
       frag.appendChild(node);
     }
-    var old = strip.firstChild;
-    while (old) {
-      var next = old.nextSibling;
-      if (!keep[old.getAttribute('data-pid')]) strip.removeChild(old);
-      old = next;
+    for (i = 0; i < cards.length; i++) {
+      if (!keep[cards[i].getAttribute('data-pid')]) cards[i].remove();
     }
-    strip.appendChild(frag);
+    var chip = strip.querySelector('.sq-more');
+    strip.insertBefore(frag, chip);
+    if (extra > 0) {
+      if (!chip) {
+        chip = document.createElement('div');
+        chip.className = 'sq-more';
+        strip.appendChild(chip);
+      }
+      setText(chip, '+' + extra);
+      chip.title = extra === 1 ? '1 more player' : (extra + ' more players');
+    } else if (chip) {
+      chip.remove();
+    }
   }
 
   function fillStats(row, team) {
     var maxPlayers = Math.max(0, Math.round(Number(team.max_players) || 0));
     var remaining = Math.max(0, Math.round(Number(team.remaining_players_count) || 0));
     var added = Math.max(0, maxPlayers - remaining);
-    setText(row.querySelector('[data-k="pts"]'), fmt(team.remaining_points) + ' / ' + fmt(team.total_point));
+    setText(row.querySelector('[data-k="pts"]'), fmt(team.remaining_points));
     setText(row.querySelector('[data-k="left"]'), added + ' / ' + maxPlayers);
   }
 
-  function buildRow(team, players, index, slots) {
+  function rowIsSale(players) {
+    if (!state.saleId || Date.now() >= state.flashUntil) return false;
+    var i;
+    for (i = 0; i < players.length; i++) {
+      if (Number(players[i].id) === state.saleId) return true;
+    }
+    return false;
+  }
+
+  function buildRow(team, players, index) {
     var row = document.createElement('section');
     row.className = 'sq-row';
+    if (rowIsSale(players)) row.classList.add('is-sale');
     row.setAttribute('data-auction', String(team.id || ''));
     row.style.setProperty('--accent', ACCENTS[index % ACCENTS.length]);
     var teamBox = document.createElement('div');
@@ -227,7 +312,7 @@
     name.textContent = String(team.name || 'Team').toUpperCase();
     var pts = document.createElement('div');
     pts.className = 'sq-statline';
-    pts.innerHTML = '<span>Pts</span><b data-k="pts"></b>';
+    pts.innerHTML = '<b data-k="pts"></b><span>left</span>';
     var left = document.createElement('div');
     left.className = 'sq-statline';
     left.innerHTML = '<span>Squad</span><b data-k="left"></b>';
@@ -241,7 +326,7 @@
     row.appendChild(teamBox);
     row.appendChild(strip);
     fillStats(row, team);
-    reconcile(strip, players, slots);
+    reconcile(strip, players);
     return row;
   }
 
@@ -268,6 +353,178 @@
     if (name) document.title = name + ' — Squad View';
   }
 
+  function estimateVisible(cols, roomy) {
+    var colW = (window.innerWidth || 1280) / Math.max(1, cols);
+    var team = window.innerWidth < 720 ? 140 : 210;
+    var strip = Math.max(80, colW - team - 36);
+    var card = roomy ? 116 : 86;
+    var chip = 56;
+    var n = Math.floor((strip - chip) / card);
+    if (n < 1) n = 1;
+    return n;
+  }
+
+  function measuredVisible(playerCount) {
+    var strip = rowsEl && rowsEl.querySelector('.sq-players');
+    var width = strip ? strip.clientWidth : 0;
+    if (!playerCount || !width) return state.visible || 4;
+    var card = rowsEl.querySelector('.sq-card');
+    var cardW = card ? card.getBoundingClientRect().width : (rowsEl.classList.contains('is-roomy') ? 108 : 78);
+    var step = (cardW || 78) + GAP;
+    var fitAll = Math.floor((width + GAP) / step);
+    if (playerCount <= fitAll) return playerCount;
+    var chip = 56;
+    var fit = Math.floor((width - chip) / step);
+    if (fit < 1) fit = 1;
+    return fit;
+  }
+
+  function maxRoster(teams) {
+    var max = 0;
+    var i;
+    for (i = 0; i < teams.length; i++) {
+      var list = state.byTeam[Number(teams[i].team_id) || 0] || [];
+      if (list.length > max) max = list.length;
+    }
+    return max;
+  }
+
+  function paintPager() {
+    var pager = document.getElementById('sqPager');
+    var label = document.getElementById('sqPageLabel');
+    var box = document.getElementById('sqPages');
+    if (!pager || !box) return;
+    var pages = pageCount();
+    pager.hidden = pages < 2;
+    setText(label, (state.page + 1) + ' / ' + pages);
+    var size = state.teams.length > PAGE ? PAGE : state.teams.length;
+    var labels = [];
+    var i;
+    for (i = 0; i < pages; i++) {
+      var from = i * size + 1;
+      var to = Math.min(state.teams.length, from + size - 1);
+      labels.push(from === to ? String(from) : (from + '\u2013' + to));
+    }
+    var buttons = box.querySelectorAll('.sq-page');
+    if (buttons.length !== labels.length) {
+      box.innerHTML = '';
+      for (i = 0; i < labels.length; i++) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sq-page';
+        btn.textContent = labels[i];
+        btn.setAttribute('data-page', String(i));
+        btn.addEventListener('click', function (ev) {
+          goTo(Number(ev.currentTarget.getAttribute('data-page')) || 0);
+        });
+        box.appendChild(btn);
+      }
+      buttons = box.querySelectorAll('.sq-page');
+    } else {
+      for (i = 0; i < buttons.length; i++) setText(buttons[i], labels[i]);
+    }
+    for (i = 0; i < buttons.length; i++) {
+      var on = i === state.page;
+      buttons[i].classList.toggle('is-on', on);
+      buttons[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function applyRows(slice, rebuild) {
+    var geo = geometry(slice.teams.length);
+    rowsEl.classList.toggle('is-cols-2', geo.cols === 2);
+    rowsEl.classList.toggle('is-roomy', geo.rows > 0 && geo.rows <= 4);
+    rowsEl.classList.toggle('is-solo', geo.rows > 0 && geo.rows <= 2);
+    rowsEl.style.setProperty('--rows', String(geo.rows || 1));
+    if (!slice.teams.length) {
+      rowsEl.innerHTML = '<div class="sq-empty">No teams on this tournament yet</div>';
+      state.pageKey = '';
+      return;
+    }
+    var key = slice.teams.map(function (team) { return team.id; }).join(',');
+    var i;
+    if (rebuild || key !== state.pageKey) {
+      var frag = document.createDocumentFragment();
+      for (i = 0; i < slice.teams.length; i++) {
+        var built = state.byTeam[Number(slice.teams[i].team_id) || 0] || [];
+        frag.appendChild(buildRow(slice.teams[i], built, slice.start + i));
+      }
+      rowsEl.innerHTML = '';
+      rowsEl.appendChild(frag);
+      state.pageKey = key;
+      return;
+    }
+    for (i = 0; i < slice.teams.length; i++) {
+      var team = slice.teams[i];
+      var players = state.byTeam[Number(team.team_id) || 0] || [];
+      var row = rowsEl.querySelector('[data-auction="' + String(team.id) + '"]');
+      if (!row) continue;
+      fillStats(row, team);
+      setText(row.querySelector('.sq-tname'), String(team.name || 'Team').toUpperCase());
+      row.classList.toggle('is-sale', rowIsSale(players));
+      reconcile(row.querySelector('.sq-players'), players);
+    }
+  }
+
+  function paintBoard() {
+    if (!rowsEl || !state.primed) return;
+    var slice = pageSlice();
+    var geo = geometry(slice.teams.length);
+    var key = slice.teams.map(function (team) { return team.id; }).join(',');
+    if (key !== state.pageKey) {
+      state.visible = estimateVisible(geo.cols, geo.rows > 0 && geo.rows <= 4);
+    }
+    paintPager();
+    applyRows(slice, false);
+    var next = measuredVisible(maxRoster(slice.teams));
+    if (next !== state.visible) {
+      state.visible = next;
+      applyRows(slice, false);
+    }
+  }
+
+  function armFlash() {
+    if (state.flashTimer) clearTimeout(state.flashTimer);
+    state.flashTimer = null;
+    var wait = state.flashUntil - Date.now();
+    if (wait <= 0) return;
+    state.flashTimer = setTimeout(function () {
+      state.flashTimer = null;
+      var hot = rowsEl ? rowsEl.querySelectorAll('.sq-card.is-hot, .sq-row.is-sale') : [];
+      var i;
+      for (i = 0; i < hot.length; i++) hot[i].classList.remove('is-hot', 'is-sale');
+    }, wait + 40);
+  }
+
+  function scheduleAuto(delay) {
+    if (state.autoTimer) {
+      clearTimeout(state.autoTimer);
+      state.autoTimer = null;
+    }
+    if (pageCount() < 2) return;
+    state.autoTimer = setTimeout(function () {
+      state.autoTimer = null;
+      if (Date.now() < state.holdUntil) {
+        scheduleAuto(Math.max(200, state.holdUntil - Date.now()));
+        return;
+      }
+      state.page = (state.page + 1) % pageCount();
+      paintBoard();
+      scheduleAuto(AUTO_MS);
+    }, delay);
+  }
+
+  function goTo(page) {
+    var pages = pageCount();
+    if (pages < 2) return;
+    var next = ((page % pages) + pages) % pages;
+    if (next === state.page) return;
+    state.page = next;
+    state.holdUntil = 0;
+    paintBoard();
+    scheduleAuto(AUTO_MS);
+  }
+
   function applySquad(payload) {
     if (!payload || !Array.isArray(payload.teams) || !rowsEl) return;
     paintHeader(payload.squad_meta || {});
@@ -275,78 +532,75 @@
     var teams = payload.teams.slice().sort(function (a, b) {
       return (Number(a.id) || 0) - (Number(b.id) || 0);
     });
-    var slots = 1;
+    var sale = newestSale(byTeam, teams);
+    state.byTeam = byTeam;
+    state.teams = teams;
+    if (state.page >= pageCount()) state.page = 0;
+    if (state.primed && sale && sale.id !== state.saleId) {
+      state.flashUntil = Date.now() + HOLD_MS;
+      state.holdUntil = state.flashUntil;
+      var size = teams.length > PAGE ? PAGE : teams.length || 1;
+      state.page = Math.floor(sale.index / size);
+      scheduleAuto(HOLD_MS);
+      armFlash();
+    }
+    if (sale) state.saleId = sale.id;
+    state.primed = true;
+    paintBoard();
+    var purse = 0;
+    var squad = 0;
     var i;
     for (i = 0; i < teams.length; i++) {
-      var roster = byTeam[Number(teams[i].team_id) || 0] || [];
-      slots = Math.max(slots, roster.length);
-    }
-    var order = teams.map(function (t) { return t.id; }).join(',');
-    if (slots !== state.slots) {
-      app.style.setProperty('--slots', String(slots));
-      rowsEl.style.setProperty('--slots', String(slots));
-      state.slots = slots;
-      state.sigs = {};
-    }
-    if (!teams.length) {
-      rowsEl.style.setProperty('--teams', '1');
-      rowsEl.innerHTML = '<div class="sq-empty">No teams on this tournament yet</div>';
-      state.order = '';
-      state.sigs = {};
-    } else if (order !== state.order) {
-      var frag = document.createDocumentFragment();
-      for (i = 0; i < teams.length; i++) {
-        var players = byTeam[Number(teams[i].team_id) || 0] || [];
-        frag.appendChild(buildRow(teams[i], players, i, slots));
-        state.sigs[teams[i].id] = teamSig(teams[i], players);
-      }
-      rowsEl.innerHTML = '';
-      rowsEl.appendChild(frag);
-      rowsEl.style.setProperty('--teams', String(teams.length));
-      state.order = order;
-    } else {
-      for (i = 0; i < teams.length; i++) {
-        var team = teams[i];
-        var list = byTeam[Number(team.team_id) || 0] || [];
-        var sig = teamSig(team, list);
-        if (state.sigs[team.id] === sig) continue;
-        var row = rowsEl.querySelector('[data-auction="' + team.id + '"]');
-        if (!row) continue;
-        fillStats(row, team);
-        var nameEl = row.querySelector('.sq-tname');
-        setText(nameEl, String(team.name || 'Team').toUpperCase());
-        reconcile(row.querySelector('.sq-players'), list, slots);
-        state.sigs[team.id] = sig;
-      }
-    }
-    var purse = 0;
-    var size = 0;
-    for (i = 0; i < teams.length; i++) {
       purse = Math.max(purse, Number(teams[i].total_point) || 0);
-      size = Math.max(size, Number(teams[i].max_players) || 0);
+      squad = Math.max(squad, Number(teams[i].max_players) || 0);
     }
-    setText(document.getElementById('sqTeams'), 'Total teams  ' + teams.length);
-    setText(document.getElementById('sqSize'), 'Squad size  ' + (size || slots));
+    setText(document.getElementById('sqTeams'), teams.length + ' teams');
+    setText(document.getElementById('sqSize'), 'Squad  ' + squad);
     setText(document.getElementById('sqPurse'), 'Max points  ' + fmt(purse));
-    fitBoard();
+    if (pageCount() < 2) {
+      if (state.autoTimer) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+      }
+    } else if (!state.autoTimer) {
+      scheduleAuto(AUTO_MS);
+    }
   }
 
-  function fitBoard() {
-    if (!app) return;
-    var slots = Math.max(1, state.slots || 1);
-    var designW = Math.max(window.innerWidth, 190 + slots * 128);
-    var scale = window.innerWidth / designW;
-    if (scale > 0.995) {
-      app.style.width = '';
-      app.style.height = '';
-      app.style.transform = '';
-      return;
-    }
-    app.style.width = designW + 'px';
-    app.style.height = (window.innerHeight / scale) + 'px';
-    app.style.transformOrigin = '0 0';
-    app.style.transform = 'scale(' + scale + ')';
+  ensureChrome();
+  paintHeader({});
+  var fs = document.getElementById('sqFs');
+  function syncFs() {
+    document.body.classList.toggle('is-fs', !!document.fullscreenElement);
   }
+  if (fs) {
+    fs.addEventListener('click', function () {
+      if (document.fullscreenElement) {
+        if (document.exitFullscreen) document.exitFullscreen();
+      } else if (root.requestFullscreen) {
+        root.requestFullscreen();
+      }
+    });
+  }
+  document.addEventListener('fullscreenchange', syncFs);
+  if (app) {
+    app.addEventListener('dblclick', function () {
+      if (fs) fs.click();
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown' || ev.key === 'PageDown') {
+      ev.preventDefault();
+      goTo(state.page + 1);
+    } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' || ev.key === 'PageUp') {
+      ev.preventDefault();
+      goTo(state.page - 1);
+    }
+  });
+  window.addEventListener('resize', function () { paintBoard(); });
+  window.addEventListener('offline', function () { setLive('down'); });
+  window.addEventListener('online', function () { setLive('wait'); refresh(); });
 
   function refresh() {
     if (!jsonUrl) return Promise.resolve();
@@ -374,30 +628,6 @@
     refresh();
     pollTimer = setInterval(refresh, 8000);
   }
-
-  paintHeader({});
-  var fs = document.getElementById('sqFs');
-  function syncFs() {
-    document.body.classList.toggle('is-fs', !!document.fullscreenElement);
-  }
-  if (fs) {
-    fs.addEventListener('click', function () {
-      if (document.fullscreenElement) {
-        if (document.exitFullscreen) document.exitFullscreen();
-      } else if (root.requestFullscreen) {
-        root.requestFullscreen();
-      }
-    });
-  }
-  document.addEventListener('fullscreenchange', syncFs);
-  if (app) {
-    app.addEventListener('dblclick', function () {
-      if (fs) fs.click();
-    });
-  }
-  window.addEventListener('resize', function () { fitBoard(); });
-  window.addEventListener('offline', function () { setLive('down'); });
-  window.addEventListener('online', function () { setLive('wait'); refresh(); });
 
   if (window.AuctionChampSSE && window.AuctionChampSSE.enabled(root)) {
     window.AuctionChampSSE.bind({
