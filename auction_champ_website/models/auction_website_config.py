@@ -39,6 +39,7 @@
 import re
 
 from odoo import api, models, fields
+from odoo.exceptions import ValidationError
 
 _YOUTUBE_ID_RE = re.compile(
     r'(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|live/|shorts/))'
@@ -79,6 +80,12 @@ class AuctionWebsiteConfig(models.Model):
         default='/auction/showcase',
         help='URL for the "Watch Live Auction" button.',
     )
+    hero_video = fields.Binary(
+        string='Hero background video',
+        attachment=True,
+        help='MP4 played behind the homepage headline. Leave empty to keep the default image.',
+    )
+    hero_video_filename = fields.Char(string='Hero video filename')
 
     # ── Statistics (labels only — values are computed live from the DB) ──
     stat_1_label = fields.Char(string='Stat 1 — Label', default='Tournaments Managed')
@@ -170,6 +177,26 @@ class AuctionWebsiteConfig(models.Model):
                     vals[fname] = new
             if vals:
                 rec.write(vals)
+
+    @api.constrains('hero_video', 'hero_video_filename')
+    def _check_hero_video_mp4(self):
+        for rec in self:
+            if not rec.with_context(bin_size=True).hero_video:
+                continue
+            name = (rec.hero_video_filename or '').strip().lower()
+            if name and not name.endswith('.mp4'):
+                raise ValidationError(
+                    'The homepage background must be an MP4 file.'
+                )
+
+    def hero_video_url(self):
+        """Public URL for the homepage background video."""
+        self.ensure_one()
+        stamp = ''
+        if self.write_date:
+            stamp = fields.Datetime.to_string(self.write_date)
+            stamp = stamp.replace('-', '').replace(':', '').replace(' ', '')
+        return '/auction/website/hero-video?v=%s' % (stamp or self.id)
 
     def how_to_start_embed_id(self):
         """11-character YouTube id for the homepage How to Start modal."""

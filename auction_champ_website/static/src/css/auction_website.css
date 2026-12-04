@@ -370,7 +370,8 @@ ul   { list-style: none; }
     justify-content: center;
     pointer-events: none;
 }
-.ac-hero-visual img {
+.ac-hero-visual img,
+.ac-hero-visual video {
     width: min(1500px, 132%);
     max-width: none;
     height: auto;
@@ -378,6 +379,13 @@ ul   { list-style: none; }
     opacity: .48;
     -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 42%, #000 0%, transparent 72%);
     mask-image: radial-gradient(ellipse 62% 58% at 50% 42%, #000 0%, transparent 72%);
+}
+.ac-hero-visual video {
+    object-fit: cover;
+    pointer-events: none;
+    opacity: .78;
+    -webkit-mask-image: radial-gradient(ellipse 68% 64% at 50% 42%, #000 28%, transparent 82%);
+    mask-image: radial-gradient(ellipse 68% 64% at 50% 42%, #000 28%, transparent 82%);
 }
 .ac-hero-badge {
     display: inline-flex;
@@ -394,12 +402,12 @@ ul   { list-style: none; }
     margin-bottom: 28px;
 }
 .ac-hero h1 {
-    font-size: clamp(1.9rem, 5vw, 3.4rem);
-    font-weight: 900;
+    font-size: clamp(1.35rem, 2.2vw, 2rem);
+    font-weight: 800;
     color: #fff;
-    line-height: 1.18;
-    margin-bottom: 22px;
-    letter-spacing: -.5px;
+    line-height: 1.22;
+    margin-bottom: 16px;
+    letter-spacing: -.2px;
 }
 .ac-hero h1 .highlight { color: var(--ac-gold); }
 .ac-hero-sub {
@@ -1003,7 +1011,9 @@ body.ac-video-modal-open { overflow: hidden; }
     .ac-nav-toggle          { display: flex; }
 
     .ac-hero                { padding: calc(var(--ac-nav-h) + 30px) 16px 48px; }
-    .ac-hero-visual img     { width: 168%; opacity: .40; transform: translateY(-72px); }
+    .ac-hero-visual img,
+    .ac-hero-visual video   { width: 168%; opacity: .40; transform: translateY(-72px); }
+    .ac-hero-visual video   { opacity: .68; }
     .ac-hero-stats          { grid-template-columns: repeat(2, 1fr); }
     .ac-stat-item           { border-right: none; border-bottom: 1px solid rgba(255,255,255,.12); }
     .ac-stat-item:nth-child(2n)   { border-right: none; }
@@ -1035,7 +1045,7 @@ body.ac-video-modal-open { overflow: hidden; }
 
 /* ── ≤360px: very small phones ──────────────────────────────── */
 @media (max-width: 360px) {
-    .ac-hero h1             { font-size: 1.65rem; }
+    .ac-hero h1             { font-size: 1.28rem; }
     .ac-hero-stats          { grid-template-columns: repeat(2, 1fr); }
     .ac-step-num            { width: 56px; height: 56px; font-size: 1.1rem; }
     .ac-steps               { grid-template-columns: 1fr 1fr; gap: 12px; }

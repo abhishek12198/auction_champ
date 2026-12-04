@@ -24,6 +24,13 @@
                                 <field name="hero_headline" placeholder="The Ultimate Global Platform for Sports Auctions &amp; Tournament Management"/>
                                 <field name="hero_subheading" placeholder="Manage Player Registrations..."/>
                             </group>
+                            <group string="Background video">
+                                <field name="hero_video_filename" invisible="1"/>
+                                <field name="hero_video" filename="hero_video_filename" widget="binary"/>
+                            </group>
+                            <div class="text-muted" style="margin: 0 16px 8px;">
+                                Attach an MP4 to play behind the headline. Leave it empty to keep the current hero image.
+                            </div>
                             <group string="CTA Button URLs">
                                 <field name="demo_url" placeholder="#contact  or  /contact"/>
                                 <field name="watch_auction_url" placeholder="/auction/showcase"/>

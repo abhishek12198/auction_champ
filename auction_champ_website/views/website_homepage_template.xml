@@ -24,7 +24,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Poppins:wght@400;500;600;700;800&amp;display=swap"
           rel="stylesheet"/>
     <!-- AuctionChamp custom styles -->
-    <link rel="stylesheet" href="/auction_champ_website/static/src/css/auction_website.css?v=1.0.68"/>
+    <link rel="stylesheet" href="/auction_champ_website/static/src/css/auction_website.css?v=1.0.71"/>
 </head>
 <body>
 
@@ -89,7 +89,17 @@
      ================================================================ -->
 <section class="ac-hero" id="home">
     <figure class="ac-hero-visual">
-        <img src="/auction_champ_website/static/src/img/hero_demo_premier_league.webp?v=2"
+        <video t-if="config.hero_video"
+               class="ac-hero-video"
+               autoplay="autoplay"
+               muted="muted"
+               loop="loop"
+               playsinline="playsinline"
+               preload="auto"
+               aria-hidden="true"
+               t-att-src="config.hero_video_url()"/>
+        <img t-else=""
+             src="/auction_champ_website/static/src/img/hero_demo_premier_league.webp?v=2"
              alt=""
              width="1400" height="788"/>
     </figure>

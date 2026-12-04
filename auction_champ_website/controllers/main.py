@@ -36,6 +36,8 @@
 #
 ##############################################################################
 
+import base64
+import io
 import json
 import logging
 import mimetypes
@@ -676,6 +678,41 @@ class AuctionChampHomepage(Website):
                 'All districts',
             ),
         }
+
+    @http.route(
+        '/auction/website/hero-video',
+        type='http', auth='public', website=False, sitemap=False,
+    )
+    def website_hero_video(self, **kwargs):
+        """Stream the homepage hero MP4. Missing file falls back to the still image."""
+        config = request.env['auction.website.config'].sudo().search([], limit=1)
+        if not config:
+            return request.not_found()
+        attachment = request.env['ir.attachment'].sudo().search([
+            ('res_model', '=', 'auction.website.config'),
+            ('res_id', '=', config.id),
+            ('res_field', '=', 'hero_video'),
+        ], limit=1)
+        filename = (config.hero_video_filename or 'hero.mp4')
+        if attachment and attachment.store_fname:
+            path = attachment._full_path(attachment.store_fname)
+            if path and os.path.isfile(path):
+                return http.send_file(
+                    path,
+                    mimetype='video/mp4',
+                    filename=filename,
+                    as_attachment=False,
+                )
+        raw = config.with_context(bin_size=False).hero_video
+        if not raw:
+            return request.not_found()
+        stream = io.BytesIO(base64.b64decode(raw))
+        return http.send_file(
+            stream,
+            mimetype='video/mp4',
+            filename=filename,
+            as_attachment=False,
+        )
 
     @http.route('/', type='http', auth='public', website=True, sitemap=True)
     def index(self, **kw):
