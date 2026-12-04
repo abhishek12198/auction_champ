@@ -56,20 +56,34 @@
 
                         <!-- Tab 3 — Testimonials -->
                         <page string="Testimonials" name="testimonials">
+                            <div class="alert alert-info" role="alert">
+                                The quote is always shown. A video is optional and is not
+                                downloaded until a visitor presses play. Use an MP4 of about
+                                20–40 seconds, under 12 MB, plus a small photo for the still.
+                            </div>
                             <group string="Testimonial 1">
                                 <field name="testimonial_1_text"/>
                                 <field name="testimonial_1_author" placeholder="Name"/>
                                 <field name="testimonial_1_role" placeholder="Role / Title"/>
+                                <field name="testimonial_1_video_filename" invisible="1"/>
+                                <field name="testimonial_1_video" filename="testimonial_1_video_filename" widget="binary"/>
+                                <field name="testimonial_1_poster" widget="image"/>
                             </group>
                             <group string="Testimonial 2">
                                 <field name="testimonial_2_text"/>
                                 <field name="testimonial_2_author" placeholder="Name"/>
                                 <field name="testimonial_2_role" placeholder="Role / Title"/>
+                                <field name="testimonial_2_video_filename" invisible="1"/>
+                                <field name="testimonial_2_video" filename="testimonial_2_video_filename" widget="binary"/>
+                                <field name="testimonial_2_poster" widget="image"/>
                             </group>
                             <group string="Testimonial 3">
                                 <field name="testimonial_3_text"/>
                                 <field name="testimonial_3_author" placeholder="Name"/>
                                 <field name="testimonial_3_role" placeholder="Role / Title"/>
+                                <field name="testimonial_3_video_filename" invisible="1"/>
+                                <field name="testimonial_3_video" filename="testimonial_3_video_filename" widget="binary"/>
+                                <field name="testimonial_3_poster" widget="image"/>
                             </group>
                         </page>
 

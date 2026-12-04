@@ -24,7 +24,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Poppins:wght@400;500;600;700;800&amp;display=swap"
           rel="stylesheet"/>
     <!-- AuctionChamp custom styles -->
-    <link rel="stylesheet" href="/auction_champ_website/static/src/css/auction_website.css?v=1.0.72"/>
+    <link rel="stylesheet" href="/auction_champ_website/static/src/css/auction_website.css?v=1.0.73"/>
 </head>
 <body>
 
@@ -701,55 +701,36 @@
             <div class="ac-divider"></div>
         </div>
         <div class="ac-testimonials-grid">
-
-            <div class="ac-testimonial-card">
-                <div class="ac-quote-icon">"</div>
-                <p class="ac-testimonial-text">
-                    <t t-esc="config.testimonial_1_text or 'Managing our auction became effortless with AuctionChamp. The live bidding dashboard is incredibly smooth.'"/>
-                </p>
-                <div class="ac-testimonial-author">
-                    <div class="ac-author-avatar">
-                        <t t-esc="(config.testimonial_1_author or 'R')[0].upper()"/>
+            <t t-foreach="config.testimonial_cards()" t-as="card">
+                <article class="ac-testimonial-card">
+                    <div t-if="card['video_url']" class="ac-testimonial-media">
+                        <img t-if="card['poster_url']"
+                             t-att-src="card['poster_url']"
+                             alt="" loading="lazy" width="640" height="360"/>
+                        <div t-else="" class="ac-testimonial-fallback" t-esc="card['initial']"/>
+                        <button type="button"
+                                class="ac-testimonial-play"
+                                t-att-data-src="card['video_url']"
+                                t-att-aria-label="'Play testimonial from %s' % card['author']">
+                            <span class="ac-testimonial-play-icon" aria-hidden="true"/>
+                        </button>
+                        <video class="ac-testimonial-video"
+                               playsinline="playsinline"
+                               preload="none"
+                               controls="controls"
+                               hidden="hidden"/>
                     </div>
-                    <div>
-                        <div class="ac-author-name"><t t-esc="config.testimonial_1_author or 'Rajesh Kumar'"/></div>
-                        <div class="ac-author-role"><t t-esc="config.testimonial_1_role or 'Tournament Organizer'"/></div>
+                    <div class="ac-quote-icon">"</div>
+                    <p class="ac-testimonial-text"><t t-esc="card['text']"/></p>
+                    <div class="ac-testimonial-author">
+                        <div class="ac-author-avatar"><t t-esc="card['initial']"/></div>
+                        <div>
+                            <div class="ac-author-name"><t t-esc="card['author']"/></div>
+                            <div class="ac-author-role"><t t-esc="card['role']"/></div>
+                        </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="ac-testimonial-card">
-                <div class="ac-quote-icon">"</div>
-                <p class="ac-testimonial-text">
-                    <t t-esc="config.testimonial_2_text or 'Player registration and auction management saved us countless hours. Highly recommended for every league.'"/>
-                </p>
-                <div class="ac-testimonial-author">
-                    <div class="ac-author-avatar">
-                        <t t-esc="(config.testimonial_2_author or 'S')[0].upper()"/>
-                    </div>
-                    <div>
-                        <div class="ac-author-name"><t t-esc="config.testimonial_2_author or 'Suresh Patel'"/></div>
-                        <div class="ac-author-role"><t t-esc="config.testimonial_2_role or 'League Manager'"/></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="ac-testimonial-card">
-                <div class="ac-quote-icon">"</div>
-                <p class="ac-testimonial-text">
-                    <t t-esc="config.testimonial_3_text or 'Professional auction experience for players and team owners. The live display screen is outstanding.'"/>
-                </p>
-                <div class="ac-testimonial-author">
-                    <div class="ac-author-avatar">
-                        <t t-esc="(config.testimonial_3_author or 'A')[0].upper()"/>
-                    </div>
-                    <div>
-                        <div class="ac-author-name"><t t-esc="config.testimonial_3_author or 'Anil Sharma'"/></div>
-                        <div class="ac-author-role"><t t-esc="config.testimonial_3_role or 'Team Owner'"/></div>
-                    </div>
-                </div>
-            </div>
-
+                </article>
+            </t>
         </div>
     </div>
 </section>
@@ -1084,7 +1065,7 @@
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
-<script src="/auction_champ_website/static/src/js/auction_website.js?v=1.0.60"></script>
+<script src="/auction_champ_website/static/src/js/auction_website.js?v=1.0.61"></script>
 
 </body>
 </html>

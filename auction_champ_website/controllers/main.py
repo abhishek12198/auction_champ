@@ -41,6 +41,7 @@ import json
 import logging
 import mimetypes
 import os
+import re
 from collections import defaultdict
 from datetime import date, timedelta
 from urllib.parse import urlencode
@@ -708,7 +709,7 @@ class AuctionChampHomepage(Website):
             return 0, -1, 416
         return start, end, 206
 
-    def _hero_video_response(self, payload, filename, size=None):
+    def _hero_video_response(self, payload, filename, size=None, mimetype='video/mp4'):
         """Send an MP4 with Content-Length and Accept-Ranges so phones can play it."""
         from werkzeug.wsgi import wrap_file
 
@@ -755,7 +756,7 @@ class AuctionChampHomepage(Website):
 
         length = (end - start + 1)
         headers = [
-            ('Content-Type', 'video/mp4'),
+            ('Content-Type', mimetype),
             ('Content-Length', str(length)),
             ('Accept-Ranges', 'bytes'),
             ('Cache-Control', 'public, max-age=604800'),
@@ -804,6 +805,43 @@ class AuctionChampHomepage(Website):
         if not raw:
             return request.not_found()
         return self._hero_video_response(base64.b64decode(raw), filename)
+
+    @http.route(
+        '/media/testimonials/<string:filename>',
+        type='http', auth='public', website=False, sitemap=False, methods=['GET', 'HEAD'],
+    )
+    def testimonial_media(self, filename, **kwargs):
+        """Serve one testimonial clip or photo. Nginx serves the disk copy when it exists."""
+        match = re.fullmatch(r'([123])\.(mp4|jpg|png|webp)', filename or '')
+        if not match:
+            return request.not_found()
+        slot, ext = match.group(1), match.group(2)
+        safe_name = '%s.%s' % (slot, ext)
+        config = request.env['auction.website.config'].sudo().search([], limit=1)
+        if not config:
+            return request.not_found()
+        path = os.path.join(config._testimonial_media_dir(), safe_name)
+        mimetype = {
+            'mp4': 'video/mp4',
+            'jpg': 'image/jpeg',
+            'png': 'image/png',
+            'webp': 'image/webp',
+        }[ext]
+        if os.path.isfile(path):
+            return self._hero_video_response(path, safe_name, mimetype=mimetype)
+        if ext == 'mp4':
+            if not config.with_context(bin_size=True)['testimonial_%s_video' % slot]:
+                return request.not_found()
+            raw = config.with_context(bin_size=False)['testimonial_%s_video' % slot]
+        else:
+            if (config['testimonial_%s_poster_ext' % slot] or '') != ext:
+                return request.not_found()
+            raw = config.with_context(bin_size=False)['testimonial_%s_poster' % slot]
+        if not raw:
+            return request.not_found()
+        return self._hero_video_response(
+            base64.b64decode(raw), safe_name, mimetype=mimetype,
+        )
 
     @http.route('/', type='http', auth='public', website=True, sitemap=True)
     def index(self, **kw):

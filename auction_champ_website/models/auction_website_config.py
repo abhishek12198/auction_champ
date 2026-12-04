@@ -36,10 +36,45 @@
 #
 ##############################################################################
 
+import base64
+import logging
+import os
 import re
 
 from odoo import api, models, fields
 from odoo.exceptions import ValidationError
+
+_logger = logging.getLogger(__name__)
+
+TESTIMONIAL_MEDIA_DIR = '/var/www/auctionchamp/media/testimonials'
+TESTIMONIAL_VIDEO_MAX = 12 * 1024 * 1024
+TESTIMONIAL_POSTER_MAX = 1024 * 1024
+_TESTIMONIAL_DEFAULTS = (
+    {
+        'text': (
+            'Managing our auction became effortless with AuctionChamp. '
+            'The live bidding dashboard is incredibly smooth.'
+        ),
+        'author': 'Rajesh Kumar',
+        'role': 'Tournament Organizer',
+    },
+    {
+        'text': (
+            'Player registration and auction management saved us countless hours. '
+            'Highly recommended for every league.'
+        ),
+        'author': 'Suresh Patel',
+        'role': 'League Manager',
+    },
+    {
+        'text': (
+            'Professional auction experience for players and team owners. '
+            'The live display screen is outstanding.'
+        ),
+        'author': 'Anil Sharma',
+        'role': 'Team Owner',
+    },
+)
 
 _YOUTUBE_ID_RE = re.compile(
     r'(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|live/|shorts/))'
@@ -114,6 +149,21 @@ class AuctionWebsiteConfig(models.Model):
     )
     testimonial_3_author = fields.Char(string='Testimonial 3 — Author', default='Anil Sharma')
     testimonial_3_role = fields.Char(string='Testimonial 3 — Role', default='Team Owner')
+
+    testimonial_1_video = fields.Binary(string='Testimonial 1 — Video', attachment=True)
+    testimonial_1_video_filename = fields.Char(string='Testimonial 1 — Video filename')
+    testimonial_1_poster = fields.Binary(string='Testimonial 1 — Photo', attachment=True)
+    testimonial_1_poster_ext = fields.Char(string='Testimonial 1 — Photo type')
+
+    testimonial_2_video = fields.Binary(string='Testimonial 2 — Video', attachment=True)
+    testimonial_2_video_filename = fields.Char(string='Testimonial 2 — Video filename')
+    testimonial_2_poster = fields.Binary(string='Testimonial 2 — Photo', attachment=True)
+    testimonial_2_poster_ext = fields.Char(string='Testimonial 2 — Photo type')
+
+    testimonial_3_video = fields.Binary(string='Testimonial 3 — Video', attachment=True)
+    testimonial_3_video_filename = fields.Char(string='Testimonial 3 — Video filename')
+    testimonial_3_poster = fields.Binary(string='Testimonial 3 — Photo', attachment=True)
+    testimonial_3_poster_ext = fields.Char(string='Testimonial 3 — Photo type')
 
     # ── Final CTA ─────────────────────────────────────────────────────────
     book_demo_url = fields.Char(
@@ -192,11 +242,144 @@ class AuctionWebsiteConfig(models.Model):
     def hero_video_url(self):
         """Public URL for the homepage background video."""
         self.ensure_one()
-        stamp = ''
-        if self.write_date:
-            stamp = fields.Datetime.to_string(self.write_date)
-            stamp = stamp.replace('-', '').replace(':', '').replace(' ', '')
-        return '/auction/website/hero-video?v=%s' % (stamp or self.id)
+        return '/auction/website/hero-video?v=%s' % self._media_stamp()
+
+    def _media_stamp(self):
+        self.ensure_one()
+        if not self.write_date:
+            return str(self.id)
+        stamp = fields.Datetime.to_string(self.write_date)
+        return stamp.replace('-', '').replace(':', '').replace(' ', '')
+
+    def _testimonial_media_dir(self):
+        configured = self.env['ir.config_parameter'].sudo().get_param(
+            'auction_champ_website.testimonial_media_dir'
+        )
+        return configured or TESTIMONIAL_MEDIA_DIR
+
+    @staticmethod
+    def _image_ext(data):
+        if data.startswith(b'\x89PNG\r\n\x1a\n'):
+            return 'png'
+        if data.startswith(b'\xff\xd8\xff'):
+            return 'jpg'
+        if len(data) >= 12 and data.startswith(b'RIFF') and data[8:12] == b'WEBP':
+            return 'webp'
+        return ''
+
+    def _prepare_testimonial_vals(self, vals):
+        """Reject oversized or unexpected uploads before they are stored."""
+        for slot in (1, 2, 3):
+            video_key = 'testimonial_%s_video' % slot
+            if vals.get(video_key):
+                name = (vals.get('testimonial_%s_video_filename' % slot) or '').strip().lower()
+                data = base64.b64decode(vals[video_key])
+                if name and not name.endswith('.mp4'):
+                    raise ValidationError('Testimonial videos must be MP4 files.')
+                if not name and data[4:8] != b'ftyp':
+                    raise ValidationError('Testimonial videos must be MP4 files.')
+                if len(data) > TESTIMONIAL_VIDEO_MAX:
+                    raise ValidationError(
+                        'Keep each testimonial video under 12 MB. '
+                        'A 20–40 second clip at 720p is enough.'
+                    )
+            poster_key = 'testimonial_%s_poster' % slot
+            if poster_key not in vals:
+                continue
+            if not vals[poster_key]:
+                vals['testimonial_%s_poster_ext' % slot] = False
+                continue
+            data = base64.b64decode(vals[poster_key])
+            if len(data) > TESTIMONIAL_POSTER_MAX:
+                raise ValidationError(
+                    'The testimonial photo must be under 1 MB. A small JPG or WebP is enough.'
+                )
+            ext = self._image_ext(data)
+            if not ext:
+                raise ValidationError(
+                    'The testimonial photo must be a JPG, PNG, or WebP image.'
+                )
+            vals['testimonial_%s_poster_ext' % slot] = ext
+
+    def _publish_testimonial_media(self):
+        """Copy clips and photos to disk so nginx can serve them without Odoo."""
+        directory = self._testimonial_media_dir()
+        try:
+            os.makedirs(directory, exist_ok=True)
+        except OSError:
+            _logger.warning(
+                'Testimonial media directory is not writable: %s', directory, exc_info=True,
+            )
+            return
+        for rec in self:
+            src = rec.with_context(bin_size=False)
+            for slot in (1, 2, 3):
+                video_path = os.path.join(directory, '%s.mp4' % slot)
+                video = src['testimonial_%s_video' % slot]
+                if video:
+                    self._write_media_file(video_path, base64.b64decode(video))
+                elif os.path.isfile(video_path):
+                    os.remove(video_path)
+                keep = src['testimonial_%s_poster_ext' % slot] or ''
+                poster = src['testimonial_%s_poster' % slot]
+                for ext in ('jpg', 'png', 'webp'):
+                    path = os.path.join(directory, '%s.%s' % (slot, ext))
+                    if ext == keep and poster:
+                        self._write_media_file(path, base64.b64decode(poster))
+                    elif os.path.isfile(path):
+                        os.remove(path)
+
+    @staticmethod
+    def _write_media_file(path, data):
+        temporary = path + '.tmp'
+        with open(temporary, 'wb') as handle:
+            handle.write(data)
+        os.replace(temporary, path)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            self._prepare_testimonial_vals(vals)
+        records = super().create(vals_list)
+        records._publish_testimonial_media()
+        return records
+
+    def write(self, vals):
+        self._prepare_testimonial_vals(vals)
+        result = super().write(vals)
+        if any(
+            key.startswith('testimonial_') and (
+                key.endswith('_video') or key.endswith('_poster')
+            )
+            for key in vals
+        ):
+            self._publish_testimonial_media()
+        return result
+
+    def testimonial_cards(self):
+        """Homepage cards. Video URLs are empty until a clip is attached."""
+        self.ensure_one()
+        rec = self.with_context(bin_size=True)
+        stamp = self._media_stamp()
+        cards = []
+        for slot, default in enumerate(_TESTIMONIAL_DEFAULTS, start=1):
+            author = rec['testimonial_%s_author' % slot] or default['author']
+            video_url = ''
+            poster_url = ''
+            if rec['testimonial_%s_video' % slot]:
+                video_url = '/media/testimonials/%s.mp4?v=%s' % (slot, stamp)
+            poster_ext = rec['testimonial_%s_poster_ext' % slot] or ''
+            if rec['testimonial_%s_poster' % slot] and poster_ext:
+                poster_url = '/media/testimonials/%s.%s?v=%s' % (slot, poster_ext, stamp)
+            cards.append({
+                'text': rec['testimonial_%s_text' % slot] or default['text'],
+                'author': author,
+                'role': rec['testimonial_%s_role' % slot] or default['role'],
+                'initial': (author[:1] or 'A').upper(),
+                'video_url': video_url,
+                'poster_url': poster_url,
+            })
+        return cards
 
     def how_to_start_embed_id(self):
         """11-character YouTube id for the homepage How to Start modal."""
