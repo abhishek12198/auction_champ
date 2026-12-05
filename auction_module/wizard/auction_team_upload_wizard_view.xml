@@ -13,7 +13,7 @@
                     <group string="1. Download Template">
                         <div colspan="2" class="text-muted">
                             Excel has <b>Teams</b> and <b>Tiers</b> sheets (plus Instructions).
-                            Tiers support: Tier Name, Description, Color (label or hex), Icon Tier, Mystery (Yes/No).
+                            Tiers support: Tier Name, Description, Color (label or hex), Reserved Tier, Mystery (Yes/No).
                             Logos ZIP optional: 1.jpg, 2.png … matching Teams Sl.No / row order.
                         </div>
                         <button name="action_download_template"

@@ -657,7 +657,7 @@ class AuctionPlayerUploadWizard(models.TransientModel):
         ])
         row = write_table(
             row,
-            ['Tier Name (enter this)', 'Description', 'Icon Tier'],
+            ['Tier Name (enter this)', 'Description', 'Reserved Tier'],
             [
                 [
                     t.name or '',

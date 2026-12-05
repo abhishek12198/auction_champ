@@ -40,6 +40,15 @@
                                options="{'no_open': True, 'no_create': True}"/>
                     </div>
 
+                    <field name="icon_tier_count" invisible="1"/>
+                    <field name="icon_tier_id" invisible="1" force_save="1"/>
+                    <div class="skp-section" attrs="{'invisible': [('icon_tier_count', '&lt;=', 1)]}">
+                        <div class="skp-section-label">
+                            <i class="fa fa-star" title="Reserved Tier"/> Reserved Tier
+                        </div>
+                        <field name="icon_tier_selection" widget="selection_badge"/>
+                    </div>
+
                     <!-- Assignment preview card — appears once a team is selected -->
                     <div class="skp-assign-card" attrs="{'invisible': [('team_logo', '=', False)]}">
 

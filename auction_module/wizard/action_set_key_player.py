@@ -59,6 +59,28 @@ class SetKeyPlayer(models.TransientModel):
     tournament_id = fields.Many2one('auction.tournament', string='Tournament', readonly=True)
     player_photo = fields.Binary()
     team_logo = fields.Binary()
+    icon_tier_id = fields.Many2one('auction.player.tier', string='Reserved Tier Record')
+    icon_tier_selection = fields.Selection(
+        selection='_get_icon_tier_selection', string='Reserved Tier',
+    )
+    icon_tier_count = fields.Integer()
+
+    def _icon_tiers(self, player=None):
+        """Icon tiers of this player's tournament, in board order."""
+        player = player if player is not None else self._player_from_context()
+        domain = [('is_an_icon_tier', '=', True)]
+        tournament = player.tournament_id if player else False
+        if not tournament and self.env.context.get('default_tournament_id'):
+            tournament = self.env['auction.tournament'].browse(
+                self.env.context['default_tournament_id']
+            ).exists()
+        if tournament:
+            domain.append(('tournament_id', '=', tournament.id))
+        else:
+            domain.append(('id', '=', False))
+        return self.env['auction.player.tier'].search(
+            domain, order='sequence asc, name asc, id asc',
+        )
 
     def _player_from_context(self):
         """Resolve the player being assigned (wizard active record)."""
@@ -91,12 +113,17 @@ class SetKeyPlayer(models.TransientModel):
         teams = self.env['auction.team'].search(domain, order='name asc')
         return [(str(t.id), t.name) for t in teams]
 
+    def _get_icon_tier_selection(self):
+        return [(str(tier.id), tier.name) for tier in self._icon_tiers()]
+
     @api.model
     def fields_get(self, allfields=None, attributes=None):
         # Ensure selection badges are rebuilt with the active player's tournament
         res = super().fields_get(allfields, attributes)
         if 'team_selection' in res:
             res['team_selection']['selection'] = self._get_team_selection()
+        if 'icon_tier_selection' in res:
+            res['icon_tier_selection']['selection'] = self._get_icon_tier_selection()
         return res
 
     @api.model
@@ -106,11 +133,16 @@ class SetKeyPlayer(models.TransientModel):
         if active_id:
             player = self.env['auction.team.player'].browse(active_id)
             if player.exists():
+                icon_tiers = self._icon_tiers(player)
                 defaults.update({
                     'player_photo': player.photo,
                     'player_id': player.id,
                     'tournament_id': player.tournament_id.id if player.tournament_id else False,
+                    'icon_tier_count': len(icon_tiers),
                 })
+                if len(icon_tiers) == 1:
+                    defaults['icon_tier_id'] = icon_tiers.id
+                    defaults['icon_tier_selection'] = str(icon_tiers.id)
         return defaults
 
     @api.onchange('team_selection')
@@ -121,6 +153,13 @@ class SetKeyPlayer(models.TransientModel):
         else:
             self.team_id = False
             self.team_logo = False
+
+    @api.onchange('icon_tier_selection')
+    def onchange_icon_tier_selection(self):
+        if self.icon_tier_selection:
+            self.icon_tier_id = int(self.icon_tier_selection)
+        elif self.icon_tier_count > 1:
+            self.icon_tier_id = False
 
     @api.onchange('team_id')
     def onchange_team(self):
@@ -147,15 +186,24 @@ class SetKeyPlayer(models.TransientModel):
                     % (team.name, player.tournament_id.display_name)
                 )
 
-            # Find the icon tier for this player's tournament
-            tier_domain = [('is_an_icon_tier', '=', True)]
-            if player.tournament_id:
-                tier_domain.append(('tournament_id', '=', player.tournament_id.id))
-            icon_tier = self.env['auction.player.tier'].search(tier_domain, limit=1)
+            icon_tier = self.icon_tier_id
+            if not icon_tier and self.icon_tier_selection:
+                icon_tier = self.env['auction.player.tier'].browse(
+                    int(self.icon_tier_selection)
+                ).exists()
+            icon_tiers = self._icon_tiers(player)
+            if not icon_tier and len(icon_tiers) == 1:
+                icon_tier = icon_tiers
             if not icon_tier:
+                if icon_tiers:
+                    raise UserError('Select a Reserved Tier before confirming.')
                 raise UserError(
-                    'No Icon Tier is configured for this tournament. '
-                    'Please mark one tier as "Icon Tier" in Player Tiers before promoting a player.'
+                    'No Reserved Tier is configured for this tournament. '
+                    'Please mark one tier as "Reserved Tier" in Player Tiers before promoting a player.'
+                )
+            if icon_tier not in icon_tiers:
+                raise UserError(
+                    '"%s" is not a Reserved Tier of this tournament.' % icon_tier.name
                 )
 
             player.write({

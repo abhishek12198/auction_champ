@@ -87,7 +87,7 @@ class AuctionPlayerTier(models.Model):
         ('#7f8c8d', 'Gray'),
         ('#ffffff', 'White'),
     ], string='Color', default='#3498db')
-    is_an_icon_tier = fields.Boolean(string='Icon Tier', default=False)
+    is_an_icon_tier = fields.Boolean(string='Reserved Tier', default=False)
     mystery = fields.Boolean(
         string='Mystery',
         default=False,
@@ -341,24 +341,6 @@ class AuctionPlayerTier(models.Model):
     def action_migrate_tier(self):
         self.ensure_one()
         return self.env['auction.migrate.tier'].with_context(active_id=self.id).action_open_wizard()
-
-    @api.constrains('is_an_icon_tier', 'tournament_id')
-    def _check_single_icon_tier(self):
-        for record in self:
-            if record.is_an_icon_tier:
-                domain = [
-                    ('is_an_icon_tier', '=', True),
-                    ('id', '!=', record.id),
-                ]
-                if record.tournament_id:
-                    domain.append(('tournament_id', '=', record.tournament_id.id))
-                existing = self.search(domain, limit=1)
-                if existing:
-                    raise ValidationError(
-                        'Only one tier can be marked as the Icon Tier per tournament. '
-                        '"%s" is already set as the Icon Tier. '
-                        'Please unmark it first before setting a new one.' % existing.name
-                    )
 
     @api.constrains('registration_slug', 'tournament_id')
     def _check_registration_slug(self):

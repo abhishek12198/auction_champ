@@ -135,6 +135,8 @@ def build_live_board_payload(env, tournament, db_name):
         ('is_on_stage', '=', True),
         ('tournament_id', '=', tournament.id),
     ], limit=1)
+    if on_stage and on_stage._kept_out_of_auction():
+        on_stage = on_stage.browse()
     # Match projector: a new auction player on stage wins over a stale SOLD/UNSOLD
     # stamp from the previous player. Otherwise the live board stays on the sold
     # face until the next sale even after the operator calls the next player.
@@ -688,9 +690,8 @@ def player_bucket_counts(env, tournament):
     groups = Player.read_group(
         [
             ('tournament_id', '=', tournament.id),
-            ('icon_player', '=', False),
             ('state', 'in', ['sold', 'unsold', 'auction']),
-        ],
+        ] + Player._auction_candidate_domain(),
         ['state'],
         ['state'],
     )
@@ -773,9 +774,8 @@ def build_balance_player_buckets(env, tournament, db_name=None):
     players = Player.search(
         [
             ('tournament_id', '=', tournament.id),
-            ('icon_player', '=', False),
             ('state', 'in', ['sold', 'unsold', 'auction']),
-        ],
+        ] + Player._auction_candidate_domain(),
         order='write_date desc, sl_no asc, id desc',
     )
     players.mapped('tier_id')

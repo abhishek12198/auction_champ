@@ -39,6 +39,8 @@ _MODULE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _FONT_DIR = os.path.join(_MODULE, 'static', 'src', 'assets', 'fonts')
 _STADIUM = os.path.join(_MODULE, 'static', 'img', 'top5_stadium_night.jpg')
 _LOGO_SVG = os.path.join(_MODULE, 'static', 'src', 'assets', 'images', 'logo.svg')
+# Navy lockup used on light footers (player cards, payment marker, PDF reports).
+_LOGO_NAVY_SVG = os.path.join(_MODULE, 'static', 'img', 'logo_navy.svg')
 
 _RESAMPLE = getattr(getattr(Image, 'Resampling', Image), 'LANCZOS', Image.LANCZOS)
 _FONT_CACHE = {}
@@ -64,17 +66,23 @@ def decode_stored_image(value):
     return decoded
 
 
-def poster_jpg_name(index, team_name):
-    """01_TEAM_NAME_ICON_PLAYER.jpg"""
-    base = re.sub(r'[^A-Za-z0-9]+', '_', (team_name or 'TEAM').strip()).strip('_') or 'TEAM'
-    return '%02d_%s_ICON_PLAYER.jpg' % (int(index), base.upper())
+def poster_jpg_name(index, team_name, player_name=''):
+    """01_TEAM_NAME_PLAYER_NAME.jpg"""
+    def _slug(value, fallback):
+        base = re.sub(r'[^A-Za-z0-9]+', '_', (value or '').strip()).strip('_')
+        return (base or fallback).upper()
+
+    parts = ['%02d' % int(index), _slug(team_name, 'TEAM')]
+    if (player_name or '').strip():
+        parts.append(_slug(player_name, 'PLAYER'))
+    return '_'.join(parts) + '.jpg'
 
 
 def zip_archive_name(tournament_name):
     base = re.sub(
         r'[^A-Za-z0-9]+', '_', (tournament_name or 'Tournament').strip()
     ).strip('_') or 'Tournament'
-    return 'AuctionChamp_Icon_Player_Posters_%s.zip' % base
+    return 'AuctionChamp_Reserved_Player_Posters_%s.zip' % base
 
 
 def header_copy(description):
@@ -504,17 +512,25 @@ def _raster_svg(svg_text, height):
             return None
 
 
-def _brand_logo(fill, height):
-    key = (fill, height)
+def _brand_logo(fill, height, path=None):
+    """The AuctionChamp lockup, the same SVG the other pages and posters use.
+
+    ``path`` selects the navy file for a light footer. Otherwise the white
+    file is recolored, which is how the dark posters ink the mark.
+    """
+    source = path or _LOGO_SVG
+    key = (source, fill, height)
     cached = _BRAND_CACHE.get(key)
     if cached is not None:
         return cached.copy()
     image = None
-    if os.path.isfile(_LOGO_SVG):
+    if os.path.isfile(source):
         try:
-            with open(_LOGO_SVG, 'r', encoding='utf-8') as handle:
-                svg = handle.read().replace('fill="white"', 'fill="%s"' % fill)
-            image = _raster_svg(svg, height * 3)
+            with open(source, 'r', encoding='utf-8') as handle:
+                svg = handle.read()
+            if source == _LOGO_SVG:
+                svg = svg.replace('fill="white"', 'fill="%s"' % fill)
+            image = _raster_svg(svg, height * 4)
             if image is not None:
                 image = _contain(image, int(height * 7.2), height)
         except Exception:
@@ -1257,15 +1273,13 @@ def _paint_footer(canvas, theme):
     label = 'POWERED BY'
     lw, lh = _text_wh(label_font, label)
     draw.text((36, FOOTER_Y + (FOOTER_H - lh) // 2), label, font=label_font, fill=(90, 104, 128))
-    logo = _brand_logo('#0C2340', 42)
+    logo = _brand_logo('#0d1e3a', 56, path=_LOGO_NAVY_SVG)
     logo_x = 36 + lw + 16
     if logo is not None:
         canvas.alpha_composite(logo, (logo_x, FOOTER_Y + (FOOTER_H - logo.size[1]) // 2))
         rule_x = logo_x + logo.size[0] + 22
     else:
-        word = _font('Oswald-Bold.ttf', 28)
-        draw.text((logo_x, FOOTER_Y + 36), 'AUCTIONCHAMP', font=word, fill=ink)
-        rule_x = logo_x + _text_wh(word, 'AUCTIONCHAMP')[0] + 22
+        rule_x = logo_x
     draw.line((rule_x, FOOTER_Y + 28, rule_x, FOOTER_Y + FOOTER_H - 28), fill=theme['gold_deep'] + (255,), width=2)
     tag_font = _font('Montserrat-Bold.ttf', 15)
     tag_x = rule_x + 22

@@ -474,7 +474,7 @@
                                             attrs="{'invisible': [('active', '=', False)]}"/>
                                     <button name="action_download_icon_player_posters"
                                             type="object"
-                                            string="Generate Icon Player Posters"
+                                            string="Generate Reserved Player Posters"
                                             icon="fa-star"
                                             class="o_at_upload_btn o_at_icon_posters"
                                             attrs="{'invisible': [('active', '=', False)]}"/>
@@ -562,7 +562,7 @@
                                                 attrs="{'invisible': ['|', ('is_an_icon_tier', '=', True), ('mystery', '=', True)]}"/>
                                         <field name="color" widget="selection_badge"/>
                                         <field name="description" optional="hide"/>
-                                        <field name="is_an_icon_tier" string="Icon"/>
+                                        <field name="is_an_icon_tier" string="Reserved"/>
                                         <field name="mystery"/>
                                         <field name="registration_slug" string="Slug" optional="hide"
                                                 attrs="{'invisible': ['|', ('is_an_icon_tier', '=', True), ('mystery', '=', True)]}"/>

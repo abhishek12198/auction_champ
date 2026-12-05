@@ -640,10 +640,8 @@ odoo.define('auction_module.PlayerCategorization', function (require) {
             });
             html += '</select></label>';
             html += '<div class="pcat-tier-flags">';
-            if (!(t && t.has_icon_tier)) {
-                html += '<label class="pcat-tier-icon-lbl">' +
-                    '<input type="checkbox" class="pcat-tier-icon"/> Icon Tier</label>';
-            }
+            html += '<label class="pcat-tier-icon-lbl">' +
+                '<input type="checkbox" class="pcat-tier-icon"/> Reserved Tier</label>';
             html += '<label class="pcat-tier-icon-lbl">' +
                 '<input type="checkbox" class="pcat-tier-mystery"/> Mystery</label>';
             html += '</div>';

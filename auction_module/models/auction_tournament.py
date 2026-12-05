@@ -943,6 +943,32 @@ class AuctionTournament(models.Model):
                 c['sold_non_icon'] += g['__count']
             if is_icon:
                 c['icon'] += g['__count']
+        # A reserved-tier player who was never flagged as an icon is still
+        # kept out of the auction, the same as an icon player.
+        held = self.env['auction.team.player'].sudo().with_context(active_test=False).read_group(
+            [
+                ('tournament_id', 'in', self.ids),
+                ('icon_player', '=', False),
+                ('tier_id.is_an_icon_tier', '=', True),
+                ('state', 'in', ('auction', 'sold', 'unsold')),
+            ],
+            ['tournament_id', 'state'],
+            ['tournament_id', 'state'],
+            lazy=False,
+        )
+        for g in held:
+            tid = g['tournament_id'][0] if g.get('tournament_id') else False
+            c = counts.get(tid)
+            if not c:
+                continue
+            n = g.get('__count') or 0
+            state = g.get('state')
+            if state == 'auction':
+                c['auction'] = max(0, c['auction'] - n)
+            elif state == 'unsold':
+                c['unsold'] = max(0, c['unsold'] - n)
+            elif state == 'sold':
+                c['sold_non_icon'] = max(0, c['sold_non_icon'] - n)
         for rec in self:
             c = counts.get(rec.id, {})
             rec.registered_player_count = c.get('draft', 0)
@@ -2027,7 +2053,12 @@ class AuctionTournament(models.Model):
         return self._player_state_action('draft', 'Registered Players')
 
     def action_view_auction_players(self):
-        return self._player_state_action('auction', 'In Auction Players')
+        action = self._player_state_action('auction', 'In Auction Players')
+        action['domain'] = action['domain'] + [
+            '|', ('tier_id', '=', False),
+            ('tier_id.is_an_icon_tier', '=', False),
+        ]
+        return action
 
     def action_view_sold_players(self):
         self.ensure_one()
@@ -2047,8 +2078,7 @@ class AuctionTournament(models.Model):
             'domain': [
                 ('tournament_id', '=', self.id),
                 ('state', '=', 'sold'),
-                ('icon_player', '=', False),
-            ],
+            ] + self.env['auction.team.player']._auction_candidate_domain(),
             'context': ctx,
         }
 
@@ -2126,11 +2156,11 @@ class AuctionTournament(models.Model):
                 'players': players,
             })
         unsold_rows = []
-        unsold_players = self.env['auction.team.player'].search([
+        Player = self.env['auction.team.player']
+        unsold_players = Player.search([
             ('tournament_id', '=', self.id),
             ('state', '=', 'unsold'),
-            ('icon_player', '=', False),
-        ], order='sl_no asc, name asc')
+        ] + Player._auction_candidate_domain(), order='sl_no asc, name asc')
         for player in unsold_players:
             role = (player.role or '').strip()
             unsold_rows.append({
@@ -2182,7 +2212,12 @@ class AuctionTournament(models.Model):
         }
 
     def action_view_unsold_players(self):
-        return self._player_state_action('unsold', 'Unsold Players')
+        action = self._player_state_action('unsold', 'Unsold Players')
+        action['domain'] = action['domain'] + [
+            '|', ('tier_id', '=', False),
+            ('tier_id.is_an_icon_tier', '=', False),
+        ]
+        return action
 
     def action_view_auction_history(self):
         """Open the custom auction-history board for this tournament."""
@@ -4049,7 +4084,7 @@ class AuctionTournament(models.Model):
                     for p in players
                 )
                 if not all_ok:
-                    raise UserError(_('Select a team when moving players into the Icon Tier.'))
+                    raise UserError(_('Select a team when moving players into the Reserved Tier.'))
             else:
                 for player in players:
                     self._categorization_set_icon(player, team, target_tier)
@@ -4151,15 +4186,6 @@ class AuctionTournament(models.Model):
         if not name:
             raise UserError(_('Tier name is required.'))
         Tier = self.env['auction.player.tier'].sudo()
-        if is_an_icon_tier:
-            existing = Tier.search([
-                ('tournament_id', '=', tournament.id),
-                ('is_an_icon_tier', '=', True),
-            ], limit=1)
-            if existing:
-                raise UserError(_(
-                    '"%s" is already the Icon Tier. Unmark it first or create a normal tier.'
-                ) % existing.name)
         allowed = {c[0] for c in Tier._fields['color'].selection}
         if not color or color not in allowed:
             color = '#3498db'

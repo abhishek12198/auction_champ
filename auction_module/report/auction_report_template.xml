@@ -1,216 +1,308 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
 
-    <!-- ─────────────────────────────────────────────────────────────
-         Theme-aware roster PDF (Vanilla, Butterscotch, Strawberry, …)
-         Compact layout: one team per A4 page (≤20 players).
-         ───────────────────────────────────────────────────────────── -->
+    <!--
+        Premium squad PDF shared by Print Roster and Print Template.
+        Primary colours come from the tournament theme palette; the gold
+        highlight and the premium styling (gradients, rounded badges, icons)
+        are shared. Player rows keep a fixed height and break across pages -
+        they are never scaled down to force a squad onto one sheet.
+    -->
 
-    <!-- ─────────────────────────────────────────────────────────────
-         SHARED PAGE HEADER  (called by both Roster and Template)
-         ───────────────────────────────────────────────────────────── -->
-    <template id="report_auction_page_header" name="Auction Roster Page Header">
-        <t t-name="auction_module.report_auction_page_header">
-            <t t-set="pal" t-value="env['auction.point.unit'].report_roster_theme_palette(doc.tournament_id.player_display_template)"/>
-            <!-- Themed masthead — larger logos & title for print visibility -->
-            <table t-attf-style="width:100%; border-collapse:collapse; background-color:{{ pal['primary'] }};">
-                <tr>
-                    <td style="width:96px; padding:14px 14px; vertical-align:middle;">
-                        <img t-att-src="image_data_uri(doc.tournament_id.logo)"
-                             alt="Tournament Logo"
-                             style="height:72px; width:72px; display:block;"/>
-                    </td>
-                    <td style="text-align:center; padding:12px 10px; vertical-align:middle;">
-                        <div t-attf-style="color:{{ pal['on_primary'] }}; font-size:22px; font-weight:bold;
-                                    letter-spacing:2px; font-family:Georgia,'Times New Roman',serif;
-                                    text-transform:uppercase; line-height:1.15;">
-                            <t t-esc="doc.tournament_id.name"/>
-                        </div>
-                        <div t-attf-style="color:{{ pal['muted_on_primary'] }}; font-size:11px; margin-top:5px;
-                                    font-family:Arial,Helvetica,sans-serif;">
-                            <t t-esc="doc.tournament_id.description"/>
-                            <span style="margin:0 6px;">|</span>
-                            <t t-esc="doc.tournament_id.get_venue_label()"/>
-                        </div>
-                        <div t-attf-style="color:{{ pal['on_primary'] }}; font-size:13px; font-weight:bold;
-                                    letter-spacing:3px; margin-top:8px; text-transform:uppercase;
-                                    font-family:Arial,Helvetica,sans-serif;">
-                            <t t-esc="subtitle"/>
-                        </div>
-                    </td>
-                    <td style="width:96px; padding:14px 14px; vertical-align:middle; text-align:right;">
-                        <img t-att-src="image_data_uri(doc.team_id.logo)"
-                             alt="Team Logo"
-                             style="height:72px; width:72px; display:block; margin-left:auto;"/>
-                    </td>
-                </tr>
-            </table>
-
-            <!-- Team info cards -->
-            <table style="width:100%; border-collapse:collapse; margin-top:8px;">
-                <tr>
-                    <td t-attf-style="padding:8px 10px; border:1px solid {{ pal['card_border'] }};
-                                background-color:{{ pal['card_bg'] }}; vertical-align:top;">
-                        <div t-attf-style="font-size:8px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                    letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Team</div>
-                        <div t-attf-style="font-size:13px; font-weight:bold; color:{{ pal['ink'] }};
-                                    font-family:Georgia,'Times New Roman',serif; margin-top:2px;">
-                            <t t-esc="doc.team_id.name"/>
-                        </div>
-                    </td>
-                    <td t-attf-style="padding:8px 10px; border:1px solid {{ pal['card_border'] }};
-                                background-color:{{ pal['card_bg'] }}; vertical-align:top;">
-                        <div t-attf-style="font-size:8px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                    letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Team Owner</div>
-                        <div t-attf-style="font-size:13px; font-weight:bold; color:{{ pal['ink'] }};
-                                    font-family:Georgia,'Times New Roman',serif; margin-top:2px;">
-                            <t t-esc="doc.manager"/>
-                        </div>
-                    </td>
-                    <td t-attf-style="padding:8px 10px; border:1px solid {{ pal['card_border'] }};
-                                background-color:{{ pal['card_bg'] }}; vertical-align:top;">
-                        <div t-attf-style="font-size:8px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                    letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Icon Players</div>
-                        <div t-attf-style="font-size:13px; font-weight:bold; color:{{ pal['ink'] }};
-                                    font-family:Georgia,'Times New Roman',serif; margin-top:2px;">
-                            <t t-esc="', '.join([p.name for p in doc.team_id.key_player_ids]) or ''"/>
-                        </div>
-                    </td>
-                    <td t-attf-style="padding:8px 10px; border:1px solid {{ pal['card_border'] }};
-                                background-color:{{ pal['card_bg'] }}; vertical-align:top; white-space:nowrap;">
-                        <div t-attf-style="font-size:8px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                    letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Squad Size</div>
-                        <div t-attf-style="font-size:13px; font-weight:bold; color:{{ pal['ink'] }};
-                                    font-family:Georgia,'Times New Roman',serif; margin-top:2px;">
-                            <t t-esc="doc.max_players"/> Players
-                        </div>
-                    </td>
-                </tr>
-            </table>
+    <!-- ============================ STYLE ============================ -->
+    <template id="report_auction_roster_styles" name="Auction Roster Styles">
+        <t t-name="auction_module.report_auction_roster_styles">
+            <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+            <meta charset="utf-8"/>
+            <style type="text/css">
+                <t t-raw="env['auction.point.unit'].report_unicode_font_css()"/>
+                * { box-sizing: border-box; }
+                .ac-sheet { width: 100%; border-collapse: collapse; }
+                .ac-player { page-break-inside: avoid; }
+                .ac-player td { page-break-inside: avoid; }
+                .ac-pill { display:inline-block; border-radius:11px; }
+                .ac-ico { vertical-align:middle; }
+            </style>
         </t>
     </template>
 
+    <!-- ========================= PAGE HEADER ========================= -->
+    <template id="report_auction_page_header" name="Auction Roster Page Header">
+        <t t-name="auction_module.report_auction_page_header">
+            <t t-set="season_label" t-value="doc.tournament_id.description or ''"/>
+            <t t-set="venue_label" t-value="doc.tournament_id.get_venue_label() or ''"/>
+            <t t-set="icon_names" t-value="', '.join([p.name for p in doc.team_id.key_player_ids if p.name])"/>
 
-    <!-- ─────────────────────────────────────────────────────────────
-         SHARED TIER LIMITS + BID SLAB TABLES
-         ───────────────────────────────────────────────────────────── -->
+            <!-- FULL MASTHEAD (page 1 only) - theme-tinted wash; silhouette baked on same color -->
+            <t t-if="not ac_compact">
+                <div t-attf-style="background-color:{{ pal['page_bg'] }}; padding:0 2px;">
+                    <table t-attf-style="width:100%; border-collapse:collapse; background-color:{{ pal['page_bg'] }}; height:132px;">
+                        <tr style="height:132px;">
+                            <!-- Logo fills full masthead height -->
+                            <td t-attf-style="width:132px; height:132px; vertical-align:middle; background-color:{{ pal['page_bg'] }}; padding:0;">
+                                <t t-if="doc.tournament_id.logo">
+                                    <img t-att-src="image_data_uri(doc.tournament_id.logo)" alt="Tournament"
+                                         style="height:132px; width:132px; display:block; border-radius:8px;"/>
+                                </t>
+                            </td>
+                            <!-- Title + season + ribbon stacked in the center -->
+                            <td t-attf-style="height:132px; vertical-align:middle; padding:0 8px; text-align:center; background-color:{{ pal['page_bg'] }};">
+                                <div t-attf-style="font-size:21px; font-weight:bold; letter-spacing:0.7px;
+                                            text-transform:uppercase; line-height:1.05; color:{{ pal['primary'] }};
+                                            font-family:Arial,Helvetica,sans-serif;">
+                                    <t t-esc="doc.tournament_id.name"/>
+                                </div>
+                                <t t-if="season_label or venue_label">
+                                    <div t-attf-style="margin-top:3px; font-size:11px; letter-spacing:0.7px;
+                                                text-transform:uppercase; color:#5B6472;
+                                                font-family:Arial,Helvetica,sans-serif;">
+                                        <t t-if="season_label"><t t-esc="season_label"/></t>
+                                        <t t-if="season_label and venue_label"><span style="margin:0 7px; color:#D9B24C; font-weight:bold;">|</span></t>
+                                        <t t-if="venue_label">
+                                            <img t-att-src="ic_pin_red" class="ac-ico" style="height:12px; width:12px; margin-right:3px;"/><t t-esc="venue_label"/>
+                                        </t>
+                                    </div>
+                                </t>
+                                <!-- GOLD RIBBON BANNER (folded ends) -->
+                                <div style="text-align:center; margin:4px auto 0; height:40px;">
+                                    <div style="position:relative; display:inline-block; width:340px; height:40px;">
+                                        <img t-att-src="ic_ribbon" alt="" style="position:absolute; left:0; top:0; width:340px; height:40px;"/>
+                                        <table style="position:absolute; left:0; top:1px; z-index:1; width:340px; height:26px; border-collapse:collapse;">
+                                            <tr>
+                                                <td t-attf-style="text-align:center; vertical-align:middle; padding:0 38px;
+                                                            font-size:15px; font-weight:bold; letter-spacing:2.6px; text-transform:uppercase;
+                                                            color:{{ GOLD_TX }}; font-family:Arial,Helvetica,sans-serif;">
+                                                    <t t-esc="subtitle or 'Team Squad Roster'"/>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            </td>
+                            <!-- Sport silhouette fills full masthead height -->
+                            <td t-attf-style="width:160px; height:132px; vertical-align:middle; text-align:right; padding:0; background-color:{{ pal['page_bg'] }};">
+                                <t t-if="ic_hero">
+                                    <img t-att-src="ic_hero" alt="" t-attf-style="height:132px; width:auto; display:block; margin-left:auto; border:0; background-color:{{ pal['page_bg'] }};"/>
+                                </t>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- TEAM PANEL -->
+                <div t-attf-style="{{ panel_grad }} border-radius:8px; margin-top:4px; padding:0;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <tr>
+                            <td style="width:62px; padding:6px 4px 6px 10px; vertical-align:middle;">
+                                <t t-if="doc.team_id.logo">
+                                    <div t-attf-style="background:#FFFFFF; border:2px solid {{ GOLD_D }};
+                                                border-radius:50px; padding:2px; display:inline-block;">
+                                        <img t-att-src="image_data_uri(doc.team_id.logo)" alt="Team"
+                                             style="height:40px; width:40px; display:block; border-radius:50px;"/>
+                                    </div>
+                                </t>
+                            </td>
+                            <td style="padding:6px 10px; vertical-align:middle;">
+                                <div t-attf-style="font-size:7px; letter-spacing:1.4px; text-transform:uppercase;
+                                            color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Team</div>
+                                <div t-attf-style="font-size:15px; font-weight:bold; letter-spacing:0.4px;
+                                            text-transform:uppercase; color:{{ pal['on_primary'] }}; line-height:1.1;
+                                            font-family:Arial,Helvetica,sans-serif;">
+                                    <t t-esc="doc.team_id.name"/>
+                                </div>
+                            </td>
+                            <td t-if="doc.manager" t-attf-style="width:18%; padding:6px 6px; vertical-align:middle;
+                                        text-align:center; border-left:1px solid {{ GOLD_D }};">
+                                <img t-att-src="ic_owner" style="height:13px; width:13px; display:block; margin:0 auto 2px;"/>
+                                <div t-attf-style="font-size:7px; letter-spacing:0.8px; text-transform:uppercase;
+                                            color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Team Owner</div>
+                                <div t-attf-style="font-size:10px; font-weight:bold; margin-top:1px; color:{{ pal['on_primary'] }};
+                                            font-family:Arial,Helvetica,sans-serif;"><t t-esc="doc.manager"/></div>
+                            </td>
+                            <td t-attf-style="width:21%; padding:6px 6px; vertical-align:middle; text-align:center;
+                                        border-left:1px solid {{ GOLD_D }};">
+                                <img t-att-src="ic_star" style="height:13px; width:13px; display:block; margin:0 auto 2px;"/>
+                                <div t-attf-style="font-size:7px; letter-spacing:0.8px; text-transform:uppercase;
+                                            color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Icon Players</div>
+                                <div t-attf-style="font-size:9px; font-weight:bold; margin-top:1px; color:{{ pal['on_primary'] }};
+                                            font-family:Arial,Helvetica,sans-serif;"><t t-esc="icon_names or '—'"/></div>
+                            </td>
+                            <td t-attf-style="width:16%; padding:6px 10px 6px 6px; vertical-align:middle; text-align:center;
+                                        border-left:1px solid {{ GOLD_D }};">
+                                <img t-att-src="ic_squad" style="height:13px; width:13px; display:block; margin:0 auto 2px;"/>
+                                <div t-attf-style="font-size:7px; letter-spacing:0.8px; text-transform:uppercase;
+                                            color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Squad Size</div>
+                                <div t-attf-style="font-size:10px; font-weight:bold; margin-top:1px; color:{{ pal['on_primary'] }};
+                                            font-family:Arial,Helvetica,sans-serif;"><t t-esc="doc.max_players"/> Players</div>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+
+            <!-- COMPACT HEADER (subsequent pages) -->
+            <t t-if="ac_compact">
+                <div t-attf-style="{{ panel_grad }} border-radius:8px; padding:7px 12px;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <tr>
+                            <td style="vertical-align:middle;">
+                                <span t-attf-style="font-size:8px; letter-spacing:1.4px; text-transform:uppercase;
+                                            color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Team&#160;&#160;</span>
+                                <span t-attf-style="font-size:14px; font-weight:bold; letter-spacing:0.4px;
+                                            text-transform:uppercase; color:{{ pal['on_primary'] }};
+                                            font-family:Arial,Helvetica,sans-serif;"><t t-esc="doc.team_id.name"/></span>
+                            </td>
+                            <td style="text-align:right; vertical-align:middle;">
+                                <span t-attf-style="font-size:9px; letter-spacing:1px; text-transform:uppercase;
+                                            color:{{ pal['muted_on_primary'] }}; font-family:Arial,Helvetica,sans-serif;">
+                                    <t t-esc="doc.tournament_id.name"/>
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- ===================== PLAYER COLUMN HEAD ======================= -->
+    <template id="report_auction_player_head" name="Auction Roster Player Columns">
+        <t t-name="auction_module.report_auction_player_head">
+            <tr t-attf-style="{{ navy_grad }}">
+                <th t-attf-style="color:{{ pal['on_primary'] }}; padding:7px 4px; font-size:9px; text-align:center;
+                            text-transform:uppercase; letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">#</th>
+                <th t-attf-style="color:{{ pal['on_primary'] }}; padding:7px 8px; font-size:9px; text-align:left;
+                            text-transform:uppercase; letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;"
+                    t-att-colspan="2">Player</th>
+                <th t-attf-style="color:{{ pal['on_primary'] }}; padding:7px 8px; font-size:9px; text-align:left;
+                            text-transform:uppercase; letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Mobile</th>
+                <th t-attf-style="color:{{ pal['on_primary'] }}; padding:7px 6px; font-size:9px; text-align:center;
+                            text-transform:uppercase; letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">
+                    <t t-esc="doc.tournament_id.get_point_unit().name"/></th>
+                <th t-attf-style="color:{{ pal['on_primary'] }}; padding:7px 6px; font-size:9px; text-align:center;
+                            text-transform:uppercase; letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;"><t t-esc="role_col_label"/></th>
+                <th t-if="ac_blank" t-attf-style="color:{{ pal['on_primary'] }}; padding:7px 6px; font-size:9px;
+                            text-align:center; width:90px; text-transform:uppercase; letter-spacing:1px;
+                            font-family:Arial,Helvetica,sans-serif;">Signature</th>
+            </tr>
+        </t>
+    </template>
+
+    <!-- ========================= BUDGET BAR ========================== -->
+    <template id="report_auction_budget" name="Auction Roster Budget">
+        <t t-name="auction_module.report_auction_budget">
+            <div t-attf-style="{{ navy_grad }} border-radius:10px; margin-top:9px; padding:0;">
+                <table style="width:100%; border-collapse:collapse;">
+                    <tr>
+                        <td t-attf-style="padding:9px 4px; text-align:center; border-right:1px solid {{ GOLD_D }};">
+                            <img t-att-src="ic_coins" style="height:17px; width:17px; display:block; margin:0 auto 3px;"/>
+                            <div t-attf-style="font-size:7.5px; letter-spacing:0.8px; text-transform:uppercase; color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Total Budget</div>
+                            <div t-attf-style="font-size:13px; font-weight:bold; margin-top:2px; color:{{ pal['on_primary'] }};">
+                                <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.total_point)"/></span>
+                            </div>
+                        </td>
+                        <td t-attf-style="padding:9px 4px; text-align:center; border-right:1px solid {{ GOLD_D }};">
+                            <img t-att-src="ic_wallet" style="height:17px; width:17px; display:block; margin:0 auto 3px;"/>
+                            <div t-attf-style="font-size:7.5px; letter-spacing:0.8px; text-transform:uppercase; color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Spent</div>
+                            <div t-attf-style="font-size:13px; font-weight:bold; margin-top:2px; color:{{ pal['on_primary'] }};">
+                                <t t-if="ac_blank">__________</t>
+                                <t t-else=""><span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.total_point - doc.remaining_points)"/></span></t>
+                            </div>
+                        </td>
+                        <td t-attf-style="padding:9px 4px; text-align:center; border-right:1px solid {{ GOLD_D }};">
+                            <img t-att-src="ic_pie" style="height:17px; width:17px; display:block; margin:0 auto 3px;"/>
+                            <div t-attf-style="font-size:7.5px; letter-spacing:0.8px; text-transform:uppercase; color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Remaining Budget</div>
+                            <div t-attf-style="font-size:13px; font-weight:bold; margin-top:2px; color:{{ pal['remaining'] }};">
+                                <t t-if="ac_blank">__________</t>
+                                <t t-else=""><span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.remaining_points)"/></span></t>
+                            </div>
+                        </td>
+                        <td t-attf-style="padding:9px 4px; text-align:center; border-right:1px solid {{ GOLD_D }};">
+                            <img t-att-src="ic_players" style="height:17px; width:17px; display:block; margin:0 auto 3px;"/>
+                            <div t-attf-style="font-size:7.5px; letter-spacing:0.8px; text-transform:uppercase; color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Players</div>
+                            <div t-attf-style="font-size:13px; font-weight:bold; margin-top:2px; color:{{ pal['on_primary'] }}; font-family:Arial,Helvetica,sans-serif;">
+                                <t t-if="ac_blank">0 / <t t-esc="doc.max_players"/></t>
+                                <t t-else=""><t t-esc="doc.max_players - doc.remaining_players_count"/> / <t t-esc="doc.max_players"/></t>
+                            </div>
+                        </td>
+                        <td style="padding:9px 4px; text-align:center;">
+                            <img t-att-src="ic_target" style="height:17px; width:17px; display:block; margin:0 auto 3px;"/>
+                            <div t-attf-style="font-size:7.5px; letter-spacing:0.8px; text-transform:uppercase; color:{{ GOLD_ICO }}; font-family:Arial,Helvetica,sans-serif;">Base <t t-esc="doc.tournament_id.get_point_unit().name"/></div>
+                            <div t-attf-style="font-size:13px; font-weight:bold; margin-top:2px; color:{{ pal['on_primary'] }};">
+                                <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.base_point)"/></span>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <!-- ==================== TIER LIMITS + BID SLAB =================== -->
     <template id="report_auction_tier_slab" name="Auction Tier and Slab Tables">
         <t t-name="auction_module.report_auction_tier_slab">
-            <t t-set="pal" t-value="env['auction.point.unit'].report_roster_theme_palette(doc.tournament_id.player_display_template)"/>
-            <table style="width:100%; border-collapse:collapse; margin-top:8px;">
+            <table style="width:100%; border-collapse:collapse; margin-top:9px;">
                 <tr>
-                    <!-- LEFT: Tier Limits -->
+                    <!-- TIER LIMITS -->
                     <td style="width:50%; padding-right:5px; vertical-align:top;">
-                        <div t-attf-style="font-size:8px; font-weight:bold; text-transform:uppercase;
-                                    letter-spacing:1px; color:{{ pal['ink'] }}; margin-bottom:3px;
-                                    font-family:Arial,Helvetica,sans-serif;">
-                            Tier Limits
+                        <div style="text-align:left;">
+                            <span t-attf-style="{{ gold_grad }} display:inline-block; border-radius:6px 6px 0 0;
+                                        padding:4px 16px; border:1px solid {{ GOLD_D }}; border-bottom:none;
+                                        font-size:9px; font-weight:bold; letter-spacing:1.4px; text-transform:uppercase;
+                                        color:{{ GOLD_TX }}; font-family:Arial,Helvetica,sans-serif;">Tier Limits</span>
                         </div>
-                        <table style="width:100%; border-collapse:collapse;">
+                        <table t-attf-style="width:100%; border-collapse:collapse; border:1px solid {{ pal['card_border'] }};">
                             <thead>
-                                <tr t-attf-style="background-color:{{ pal['primary'] }};">
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:4px 6px; font-size:8px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:left;
-                                               font-family:Arial,Helvetica,sans-serif;">Tier</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:4px 6px; font-size:8px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">Max Players</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:4px 6px; font-size:8px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">Base <t t-esc="doc.tournament_id.get_point_unit().name"/></th>
+                                <tr t-attf-style="{{ navy_grad }}">
+                                    <th t-attf-style="padding:5px 7px; font-size:8px; text-align:left; color:{{ pal['on_primary'] }}; text-transform:uppercase; letter-spacing:0.8px; font-family:Arial,Helvetica,sans-serif;">Tier</th>
+                                    <th t-attf-style="padding:5px 7px; font-size:8px; text-align:center; color:{{ pal['on_primary'] }}; text-transform:uppercase; letter-spacing:0.8px; font-family:Arial,Helvetica,sans-serif;">Max Players</th>
+                                    <th t-attf-style="padding:5px 7px; font-size:8px; text-align:center; color:{{ pal['on_primary'] }}; text-transform:uppercase; letter-spacing:0.8px; font-family:Arial,Helvetica,sans-serif;">Base <t t-esc="doc.tournament_id.get_point_unit().name"/></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <t t-foreach="doc.tier_limit_ids" t-as="tl">
                                     <tr t-att-style="'background-color:%s;' % (pal['row_alt'] if tl_index % 2 == 0 else '#FFFFFF')">
-                                        <td t-attf-style="padding:3px 6px; border:1px solid {{ pal['card_border'] }};
-                                                   font-size:10px; font-weight:bold;
-                                                   font-family:Arial,Helvetica,sans-serif;">
-                                            <span t-att-style="'display:inline-block; width:7px; height:7px; background-color:%s; margin-right:4px; vertical-align:middle;' % (tl.tier_id.color or pal['primary'])"></span>
-                                            <t t-esc="tl.tier_id.name"/>
+                                        <td t-attf-style="padding:5px 7px; border-top:1px solid {{ pal['card_border'] }}; font-size:10px; font-weight:bold; color:{{ pal['ink'] }}; font-family:Arial,Helvetica,sans-serif;">
+                                            <span t-attf-style="display:inline-block; width:9px; height:9px; border-radius:50%; background-color:{{ tl.tier_id.color or pal['primary'] }}; margin-right:6px; vertical-align:middle;"></span><t t-esc="tl.tier_id.name"/>
                                         </td>
-                                        <td t-attf-style="padding:3px 6px; border:1px solid {{ pal['card_border'] }};
-                                                   font-size:10px; text-align:center; color:{{ pal['ink'] }};
-                                                   font-family:Arial,Helvetica,sans-serif;">
-                                            <t t-esc="tl.max_players"/>
-                                        </td>
-                                        <td t-attf-style="padding:3px 6px; border:1px solid {{ pal['card_border'] }};
-                                                   font-size:10px; text-align:center; color:{{ pal['ink'] }};
-                                                   font-weight:bold; font-family:Arial,Helvetica,sans-serif;">
+                                        <td t-attf-style="padding:5px 7px; border-top:1px solid {{ pal['card_border'] }}; font-size:10px; text-align:center; color:{{ pal['body'] }}; font-family:Arial,Helvetica,sans-serif;"><t t-esc="tl.max_players"/></td>
+                                        <td t-attf-style="padding:5px 7px; border-top:1px solid {{ pal['card_border'] }}; font-size:10px; text-align:center; font-weight:bold; color:{{ pal['ink'] }}; font-family:Arial,Helvetica,sans-serif;">
                                             <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(tl.base_point or doc.base_point)"/></span>
                                         </td>
                                     </tr>
                                 </t>
                                 <t t-if="not doc.tier_limit_ids">
-                                    <tr>
-                                        <td t-attf-style="padding:6px; border:1px solid {{ pal['card_border'] }};
-                                                               text-align:center; font-size:9px;
-                                                               color:{{ pal['subtle'] }}; font-style:italic;
-                                                               font-family:Arial,Helvetica,sans-serif;" colspan="3">
-                                            No tier limits configured
-                                        </td>
-                                    </tr>
+                                    <tr><td colspan="3" t-attf-style="padding:7px; text-align:center; font-size:9px; color:{{ pal['subtle'] }}; font-family:Arial,Helvetica,sans-serif;">No tier limits configured</td></tr>
                                 </t>
                             </tbody>
                         </table>
                     </td>
-
-                    <!-- RIGHT: Bid Slab -->
+                    <!-- BID SLAB -->
                     <td style="width:50%; padding-left:5px; vertical-align:top;">
-                        <div t-attf-style="font-size:8px; font-weight:bold; text-transform:uppercase;
-                                    letter-spacing:1px; color:{{ pal['ink'] }}; margin-bottom:3px;
-                                    font-family:Arial,Helvetica,sans-serif;">
-                            Bid Slab
+                        <div style="text-align:left;">
+                            <span t-attf-style="{{ gold_grad }} display:inline-block; border-radius:6px 6px 0 0;
+                                        padding:4px 16px; border:1px solid {{ GOLD_D }}; border-bottom:none;
+                                        font-size:9px; font-weight:bold; letter-spacing:1.4px; text-transform:uppercase;
+                                        color:{{ GOLD_TX }}; font-family:Arial,Helvetica,sans-serif;">Bid Slab</span>
                         </div>
-                        <table style="width:100%; border-collapse:collapse;">
+                        <table t-attf-style="width:100%; border-collapse:collapse; border:1px solid {{ pal['card_border'] }};">
                             <thead>
-                                <tr t-attf-style="background-color:{{ pal['primary'] }};">
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:4px 6px; font-size:8px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">From</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:4px 6px; font-size:8px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">To</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:4px 6px; font-size:8px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">Increment</th>
+                                <tr t-attf-style="{{ navy_grad }}">
+                                    <th t-attf-style="padding:5px 7px; font-size:8px; text-align:center; color:{{ pal['on_primary'] }}; text-transform:uppercase; letter-spacing:0.8px; font-family:Arial,Helvetica,sans-serif;">From</th>
+                                    <th t-attf-style="padding:5px 7px; font-size:8px; text-align:center; color:{{ pal['on_primary'] }}; text-transform:uppercase; letter-spacing:0.8px; font-family:Arial,Helvetica,sans-serif;">To</th>
+                                    <th t-attf-style="padding:5px 7px; font-size:8px; text-align:center; color:{{ pal['on_primary'] }}; text-transform:uppercase; letter-spacing:0.8px; font-family:Arial,Helvetica,sans-serif;">Increment</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <t t-foreach="doc.auction_bid_slab_ids.sorted('from_amount')" t-as="slab">
                                     <tr t-att-style="'background-color:%s;' % (pal['row_alt'] if slab_index % 2 == 0 else '#FFFFFF')">
-                                        <td t-attf-style="padding:3px 6px; border:1px solid {{ pal['card_border'] }};
-                                                   font-size:10px; text-align:center; color:{{ pal['body'] }};
-                                                   font-family:Arial,Helvetica,sans-serif;">
-                                            <t t-esc="slab.from_amount"/>
-                                        </td>
-                                        <td t-attf-style="padding:3px 6px; border:1px solid {{ pal['card_border'] }};
-                                                   font-size:10px; text-align:center; color:{{ pal['body'] }};
-                                                   font-family:Arial,Helvetica,sans-serif;">
-                                            <t t-esc="slab.to_amount"/>
-                                        </td>
-                                        <td t-attf-style="padding:3px 6px; border:1px solid {{ pal['card_border'] }};
-                                                   font-size:10px; text-align:center; color:{{ pal['primary'] }};
-                                                   font-weight:bold; font-family:Arial,Helvetica,sans-serif;">
-                                            +<t t-esc="slab.increment"/>
-                                        </td>
+                                        <td t-attf-style="padding:5px 7px; border-top:1px solid {{ pal['card_border'] }}; font-size:10px; text-align:center; color:{{ pal['body'] }}; font-family:Arial,Helvetica,sans-serif;"><t t-esc="slab.from_amount"/></td>
+                                        <td t-attf-style="padding:5px 7px; border-top:1px solid {{ pal['card_border'] }}; font-size:10px; text-align:center; color:{{ pal['body'] }}; font-family:Arial,Helvetica,sans-serif;"><t t-esc="slab.to_amount"/></td>
+                                        <td t-attf-style="padding:5px 7px; border-top:1px solid {{ pal['card_border'] }}; font-size:10px; text-align:center; font-weight:bold; color:#C0392B; font-family:Arial,Helvetica,sans-serif;">+<t t-esc="slab.increment"/></td>
                                     </tr>
                                 </t>
                                 <t t-if="not doc.auction_bid_slab_ids">
-                                    <tr>
-                                        <td t-attf-style="padding:6px; border:1px solid {{ pal['card_border'] }};
-                                                               text-align:center; font-size:9px;
-                                                               color:{{ pal['subtle'] }}; font-style:italic;
-                                                               font-family:Arial,Helvetica,sans-serif;" colspan="3">
-                                            No bid slabs configured
-                                        </td>
-                                    </tr>
+                                    <tr><td colspan="3" t-attf-style="padding:7px; text-align:center; font-size:9px; color:{{ pal['subtle'] }}; font-family:Arial,Helvetica,sans-serif;">No bid slabs configured</td></tr>
                                 </t>
                             </tbody>
                         </table>
@@ -220,317 +312,235 @@
         </t>
     </template>
 
-
-    <!-- ─────────────────────────────────────────────────────────────
-         SHARED PAGE FOOTER  (in-flow — avoid position:fixed empty pages)
-         ───────────────────────────────────────────────────────────── -->
+    <!-- =========================== FOOTER ============================ -->
     <template id="report_auction_page_footer" name="Auction Roster Page Footer">
         <t t-name="auction_module.report_auction_page_footer">
-            <t t-set="pal" t-value="env['auction.point.unit'].report_roster_theme_palette(doc.tournament_id.player_display_template)"/>
-            <t t-set="ac_brand_logo" t-value="env['auction.point.unit'].report_brand_logo_data_uri(bool(pal.get('brand_dark')))"/>
-            <div t-attf-style="margin-top:10px; background-color:{{ pal['primary'] }}; padding:5px 12px; text-align:center;">
-                <span t-attf-style="color:{{ pal['muted_on_primary'] }}; font-size:7px;
-                              font-family:Arial,Helvetica,sans-serif; text-transform:uppercase;
-                              vertical-align:middle;">
-                    Powered by
-                </span>
-                <t t-if="ac_brand_logo">
-                    <img t-att-src="ac_brand_logo"
-                         alt="AuctionChamp"
-                         style="height:14px; width:auto; display:inline-block;
-                                vertical-align:middle; margin:0 6px;"/>
-                </t>
-                <t t-else="">
-                    <span t-attf-style="color:{{ pal['on_primary'] }}; font-size:9px; font-weight:bold; margin:0 6px;
-                                  font-family:Arial,Helvetica,sans-serif; text-transform:uppercase;
-                                  vertical-align:middle;">
-                        AuctionChamp
-                    </span>
-                </t>
-                <span t-attf-style="color:{{ pal['muted_on_primary'] }}; font-size:9px;
-                              font-family:Arial,Helvetica,sans-serif; margin:0 5px;
-                              vertical-align:middle;">|</span>
-                <span t-attf-style="color:{{ pal['muted_on_primary'] }}; font-size:7px;
-                              font-family:Arial,Helvetica,sans-serif; vertical-align:middle;">
-                    <t t-esc="doc.tournament_id.name"/>
-                </span>
+            <div style="height:3px; background-color:#D9B24C; border-radius:2px; margin-top:9px;"></div>
+            <div t-attf-style="{{ navy_grad }} border-radius:0 0 8px 8px; margin-top:0;">
+                <table style="width:100%; border-collapse:collapse;">
+                    <tr>
+                        <td style="padding:7px 12px; vertical-align:middle; width:40%;">
+                            <span t-attf-style="color:{{ pal['muted_on_primary'] }}; font-size:7.5px; letter-spacing:1px; text-transform:uppercase; vertical-align:middle; font-family:Arial,Helvetica,sans-serif;">Powered by</span>
+                            <t t-if="ac_brand_logo">
+                                <img t-att-src="ac_brand_logo" alt="AuctionChamp" style="height:15px; width:auto; vertical-align:middle; margin-left:6px;"/>
+                            </t>
+                            <t t-else="">
+                                <span t-attf-style="color:{{ pal['on_primary'] }}; font-size:10px; font-weight:bold; margin-left:6px; vertical-align:middle; text-transform:uppercase; font-family:Arial,Helvetica,sans-serif;">AuctionChamp</span>
+                            </t>
+                        </td>
+                        <td t-attf-style="padding:7px 12px; text-align:center; color:{{ pal['muted_on_primary'] }}; font-size:8px; letter-spacing:0.6px; text-transform:uppercase; font-family:Arial,Helvetica,sans-serif;">
+                            <t t-esc="doc.tournament_id.name"/>
+                        </td>
+                        <td t-attf-style="padding:7px 12px; text-align:right; width:90px; color:{{ pal['on_primary'] }}; font-size:9px; font-weight:bold; font-family:Arial,Helvetica,sans-serif;">
+                            Page <t t-esc="ac_page"/> of <t t-esc="ac_pages"/>
+                        </td>
+                    </tr>
+                </table>
             </div>
         </t>
     </template>
 
-
-    <!-- ─────────────────────────────────────────────────────────────
-         TEMPLATE 1 — TEAM SQUAD ROSTER  (real player data)
-         ───────────────────────────────────────────────────────────── -->
+    <!-- ===================== ROSTER (filled data) ==================== -->
     <template id="report_auction_auction_document" name="Auction Team Roster">
         <t t-name="auction_module.report_auction_auction_document">
             <t t-call="web.html_container">
-                <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-                <style type="text/css"><t t-raw="env['auction.point.unit'].report_unicode_font_css()"/></style>
+                <t t-call="auction_module.report_auction_roster_styles"/>
                 <t t-foreach="docs" t-as="doc">
-                    <t t-set="pal" t-value="env['auction.point.unit'].report_roster_theme_palette(doc.tournament_id.player_display_template)"/>
-                    <div class="page" t-att-style="'font-family:Arial,Helvetica,sans-serif; color:#1A1A2E; padding:0; page-break-after: %s;' % ('always' if not doc_last else 'auto')">
-
-                        <!-- Header -->
-                        <t t-set="subtitle">Team Squad Roster</t>
-                        <t t-call="auction_module.report_auction_page_header"/>
-                        <table style="width:100%; border-collapse:collapse; margin-top:8px;">
-                            <thead>
-                                <tr t-attf-style="background-color:{{ pal['primary'] }};">
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:left;
-                                               font-family:Arial,Helvetica,sans-serif;" colspan="2">Player</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:left;
-                                               font-family:Arial,Helvetica,sans-serif;">Mobile</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;"><t t-esc="doc.tournament_id.get_point_unit().name"/></th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">Role</th>
+                    <t t-set="Unit" t-value="env['auction.point.unit']"/>
+                    <t t-set="pal" t-value="Unit.report_roster_theme_palette(doc.tournament_id.player_display_template)"/>
+                    <t t-set="GOLD_L" t-value="'#F6E6A8'"/>
+                    <t t-set="GOLD" t-value="'#D9B24C'"/>
+                    <t t-set="GOLD_D" t-value="'#C6A15B'"/>
+                    <t t-set="GOLD_TX" t-value="'#5C4310'"/>
+                    <t t-set="GOLD_DD" t-value="'#B8862B'"/>
+                    <t t-set="GOLD_ICO" t-value="'#E6C260'"/>
+                    <t t-set="navy_grad" t-value="'background:%s; background:linear-gradient(to bottom,%s,%s); background:-webkit-linear-gradient(top,%s,%s);' % (pal['primary'], pal['primary'], pal['primary_dark'], pal['primary'], pal['primary_dark'])"/>
+                    <t t-set="panel_grad" t-value="'background:%s; background:linear-gradient(to right,%s,%s); background:-webkit-linear-gradient(left,%s,%s);' % (pal['primary'], pal['primary_dark'], pal['primary'], pal['primary_dark'], pal['primary'])"/>
+                    <t t-set="gold_grad" t-value="'background:%s; background:linear-gradient(to bottom,%s,%s); background:-webkit-linear-gradient(top,%s,%s);' % (GOLD, GOLD_L, GOLD, GOLD_L, GOLD)"/>
+                    <t t-set="ac_brand_logo" t-value="Unit.report_brand_logo_data_uri(bool(pal.get('brand_dark')))"/>
+                    <t t-set="ic_phone" t-value="Unit.report_pdf_icon('phone', pal['primary'])"/>
+                    <t t-set="ic_owner" t-value="Unit.report_pdf_icon('owner', GOLD_ICO)"/>
+                    <t t-set="ic_star" t-value="Unit.report_pdf_icon('star', GOLD_ICO)"/>
+                    <t t-set="ic_squad" t-value="Unit.report_pdf_icon('squad', GOLD_ICO)"/>
+                    <t t-set="ic_pin" t-value="Unit.report_pdf_icon('pin', pal['muted_on_primary'])"/>
+                    <t t-set="ic_coins" t-value="Unit.report_pdf_icon('coins', GOLD_ICO)"/>
+                    <t t-set="ic_wallet" t-value="Unit.report_pdf_icon('wallet', GOLD_ICO)"/>
+                    <t t-set="ic_pie" t-value="Unit.report_pdf_icon('pie', GOLD_ICO)"/>
+                    <t t-set="ic_players" t-value="Unit.report_pdf_icon('squad', GOLD_ICO)"/>
+                    <t t-set="ic_target" t-value="Unit.report_pdf_icon('target', GOLD_ICO)"/>
+                    <t t-set="sport" t-value="doc.tournament_id.tournament_type or 'cricket'"/>
+                    <t t-set="role_col_label" t-value="Unit.report_role_column_label(sport)"/>
+                    <t t-set="ic_ribbon" t-value="Unit.report_ribbon_svg(GOLD_L, GOLD, GOLD_DD)"/>
+                    <t t-set="ic_pin_red" t-value="Unit.report_pdf_icon('pin', '#E4572E')"/>
+                    <t t-set="ic_hero" t-value="Unit.report_sport_silhouette(sport, pal['page_bg'])"/>
+                    <t t-set="ac_blank" t-value="False"/>
+                    <t t-set="subtitle" t-value="'Team Squad Roster'"/>
+                    <t t-set="summary_lines" t-value="max(len(doc.tier_limit_ids), len(doc.auction_bid_slab_ids))"/>
+                    <t t-set="spans" t-value="Unit.report_roster_page_spans(len(doc.player_ids), summary_lines)"/>
+                    <t t-set="ac_pages" t-value="len(spans)"/>
+                    <t t-foreach="spans" t-as="span">
+                        <t t-set="ac_page" t-value="span_index + 1"/>
+                        <t t-set="ac_compact" t-value="span_index != 0"/>
+                        <t t-set="chunk" t-value="doc.player_ids[span[0]:span[0] + span[1]]"/>
+                        <div class="page" t-attf-style="font-family:Arial,Helvetica,sans-serif; color:{{ pal['ink'] }};
+                                    background-color:{{ pal['page_bg'] }};
+                                    page-break-after:{{ 'auto' if (span_last and doc_last) else 'always' }};">
+                            <table class="ac-sheet" style="height:900px; background-color:{{ pal['page_bg'] }};">
+                                <tr>
+                                    <td t-attf-style="vertical-align:top; background-color:{{ pal['page_bg'] }};">
+                                        <t t-call="auction_module.report_auction_page_header"/>
+                                        <table style="width:100%; border-collapse:collapse; margin-top:9px; table-layout:fixed;">
+                                            <colgroup>
+                                                <col style="width:6%"/>
+                                                <col style="width:8%"/>
+                                                <col style="width:33%"/>
+                                                <col style="width:22%"/>
+                                                <col style="width:16%"/>
+                                                <col style="width:15%"/>
+                                            </colgroup>
+                                            <thead><t t-call="auction_module.report_auction_player_head"/></thead>
+                                            <tbody>
+                                                <t t-if="not chunk and span_index == 0">
+                                                    <tr><td colspan="6" t-attf-style="padding:14px; border:1px solid {{ pal['card_border'] }}; text-align:center; font-size:10px; color:{{ pal['subtle'] }}; font-family:Arial,Helvetica,sans-serif;">No players in this squad yet</td></tr>
+                                                </t>
+                                                <t t-foreach="chunk" t-as="player">
+                                                    <t t-set="rmeta" t-value="Unit.report_player_role_meta(player, sport)"/>
+                                                    <t t-set="row_bg" t-value="pal['row_alt'] if (span[0] + player_index) % 2 == 0 else '#FFFFFF'"/>
+                                                    <tr class="ac-player" t-attf-style="height:42px; background-color:{{ row_bg }};">
+                                                        <td t-attf-style="padding:4px; border-bottom:1px solid {{ pal['card_border'] }}; text-align:center; font-size:11px; font-weight:bold; color:{{ pal['subtle'] }}; vertical-align:middle; font-family:Arial,Helvetica,sans-serif;"><t t-esc="span[0] + player_index + 1"/></td>
+                                                        <td t-attf-style="padding:4px; border-bottom:1px solid {{ pal['card_border'] }}; text-align:center; vertical-align:middle;">
+                                                            <t t-if="player.player_id.photo">
+                                                                <img t-att-src="image_data_uri(player.player_id.photo)" alt="" t-attf-style="height:32px; width:32px; border-radius:7px; border:1px solid {{ pal['card_border'] }}; display:block; margin:0 auto;"/>
+                                                            </t>
+                                                            <t t-else="">
+                                                                <div t-attf-style="height:32px; width:32px; line-height:32px; margin:0 auto; border-radius:7px; text-align:center; {{ panel_grad }} color:{{ pal['on_primary'] }}; font-size:11px; font-weight:bold; font-family:Arial,Helvetica,sans-serif;">
+                                                                    <t t-esc="''.join([(p[:1] if p else '') for p in (player.player_id.name or '').split()[:2]]).upper() or '#'"/>
+                                                                </div>
+                                                            </t>
+                                                        </td>
+                                                        <td t-attf-style="padding:4px 8px; border-bottom:1px solid {{ pal['card_border'] }}; font-size:12px; font-weight:bold; color:{{ pal['ink'] }}; text-transform:uppercase; letter-spacing:0.3px; vertical-align:middle; font-family:Arial,Helvetica,sans-serif;"><t t-esc="player.player_id.name"/></td>
+                                                        <td t-attf-style="padding:4px 8px; border-bottom:1px solid {{ pal['card_border'] }}; font-size:11px; color:{{ pal['body'] }}; vertical-align:middle; white-space:nowrap; font-family:Arial,Helvetica,sans-serif;">
+                                                            <t t-if="player.contact">
+                                                                <img t-att-src="ic_phone" class="ac-ico" style="height:11px; width:11px; margin-right:5px;"/><t t-esc="player.contact"/>
+                                                            </t>
+                                                        </td>
+                                                        <td t-attf-style="padding:4px 6px; border-bottom:1px solid {{ pal['card_border'] }}; text-align:center; vertical-align:middle;">
+                                                            <span t-attf-style="{{ gold_grad }} display:inline-block; border-radius:11px; padding:4px 12px; border:1px solid {{ GOLD_D }}; font-size:11px; font-weight:bold; color:{{ GOLD_TX }}; box-shadow:0 1px 1px rgba(0,0,0,.12);">
+                                                                <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(player.points)"/></span>
+                                                            </span>
+                                                        </td>
+                                                        <td t-attf-style="padding:4px 6px; border-bottom:1px solid {{ pal['card_border'] }}; text-align:center; vertical-align:middle;">
+                                                            <t t-if="rmeta['label']">
+                                                                <span t-attf-style="display:inline-block; border-radius:11px; padding:3px 9px; background-color:{{ rmeta['bg'] }}; border:1px solid {{ rmeta['fg'] }}; font-size:9px; font-weight:bold; letter-spacing:0.4px; line-height:1.25; text-transform:uppercase; color:{{ rmeta['fg'] }}; white-space:normal; max-width:100%; font-family:Arial,Helvetica,sans-serif;">
+                                                                    <t t-if="rmeta['icon']"><img t-att-src="rmeta['icon']" class="ac-ico" style="height:11px; width:11px; margin-right:4px;"/></t><t t-esc="rmeta['label']"/>
+                                                                </span>
+                                                            </t>
+                                                        </td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                        <t t-if="span_last">
+                                            <t t-call="auction_module.report_auction_budget"/>
+                                            <t t-call="auction_module.report_auction_tier_slab"/>
+                                        </t>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <t t-set="rm" t-value="env['auction.point.unit'].report_roster_row_metrics(len(doc.player_ids))"/>
-                                <t t-foreach="doc.player_ids" t-as="player">
-                                    <tr t-att-style="'height:%spx; background-color:%s;' % (rm['row_h'], pal['row_alt'] if player_index % 2 == 0 else '#FFFFFF')">
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px 3px; border-top:1px solid {{ pal['card_border'] }};
-                                                   border-bottom:1px solid {{ pal['card_border'] }};
-                                                   border-left:1px solid {{ pal['card_border'] }}; border-right:0;
-                                                   width:{{ rm['photo_cell_w'] }}px; text-align:center; vertical-align:middle;">
-                                            <img t-att-src="image_data_uri(player.player_id.photo)"
-                                                 alt="Photo"
-                                                 t-attf-style="height:{{ rm['photo'] }}px; width:{{ rm['photo'] }}px; display:block; margin:0 auto;"/>
-                                        </td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border-top:1px solid {{ pal['card_border'] }};
-                                                   border-bottom:1px solid {{ pal['card_border'] }};
-                                                   border-right:1px solid {{ pal['card_border'] }}; border-left:0;
-                                                   font-size:{{ rm['font_name'] }}px; font-weight:bold; color:{{ pal['ink'] }};
-                                                   text-transform:uppercase; letter-spacing:0.4px; vertical-align:middle;
-                                                   font-family:Arial,Helvetica,sans-serif;">
-                                            <t t-esc="player.player_id.name"/>
-                                        </td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px solid {{ pal['card_border'] }};
-                                                   font-size:{{ rm['font_cell'] }}px; color:{{ pal['body'] }}; vertical-align:middle;
-                                                   font-family:Arial,Helvetica,sans-serif;">
-                                            <t t-esc="player.contact"/>
-                                        </td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px solid {{ pal['card_border'] }};
-                                                   text-align:center; font-size:{{ rm['font_points'] }}px; font-weight:bold;
-                                                   color:{{ pal['ink'] }}; vertical-align:middle;">
-                                            <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(player.points)"/></span>
-                                        </td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px solid {{ pal['card_border'] }};
-                                                   text-align:center; font-size:{{ rm['font_role'] }}px;
-                                                   text-transform:uppercase; letter-spacing:1px; vertical-align:middle;
-                                                   color:{{ pal['subtle'] }}; font-family:Arial,Helvetica,sans-serif;">
-                                            <t t-esc="player.player_id.role"/>
-                                        </td>
-                                    </tr>
-                                </t>
-                            </tbody>
-                        </table>
-
-                        <!-- Summary stats -->
-                        <table style="width:100%; border-collapse:collapse; margin-top:8px;">
-                            <tr>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['primary_dark'] }};
-                                           background-color:{{ pal['primary'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['muted_on_primary'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Total Budget</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['on_primary'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.total_point)"/></span>
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['primary_dark'] }};
-                                           background-color:{{ pal['primary'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['muted_on_primary'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Spent</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['on_primary'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.total_point - doc.remaining_points)"/></span>
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['primary_dark'] }};
-                                           background-color:{{ pal['primary'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['muted_on_primary'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Remaining Budget</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['remaining'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.remaining_points)"/></span>
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['primary_dark'] }};
-                                           background-color:{{ pal['primary'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['muted_on_primary'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Players</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['on_primary'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <t t-esc="doc.max_players - doc.remaining_players_count"/> / <t t-esc="doc.max_players"/>
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['primary_dark'] }};
-                                           background-color:{{ pal['primary'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['muted_on_primary'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Base <t t-esc="doc.tournament_id.get_point_unit().name"/></div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['on_primary'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.base_point)"/></span>
-                                    </div>
-                                </td>
-                            </tr>
-                        </table>
-
-                        <!-- Tier limits + Bid slab -->
-                        <t t-call="auction_module.report_auction_tier_slab"/>
-
-                        <!-- Footer -->
-                        <t t-call="auction_module.report_auction_page_footer"/>
-                    </div>
+                                <tr><td style="vertical-align:bottom;"><t t-call="auction_module.report_auction_page_footer"/></td></tr>
+                            </table>
+                        </div>
+                    </t>
                 </t>
             </t>
         </t>
     </template>
 
-
-    <!-- ─────────────────────────────────────────────────────────────
-         TEMPLATE 2 — BLANK SQUAD TEMPLATE  (placeholder rows)
-         ───────────────────────────────────────────────────────────── -->
+    <!-- ==================== BLANK SQUAD TEMPLATE ===================== -->
     <template id="report_auction_blank_template" name="Auction Blank Squad Template">
         <t t-name="auction_module.report_auction_blank_template">
             <t t-call="web.html_container">
-                <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-                <style type="text/css"><t t-raw="env['auction.point.unit'].report_unicode_font_css()"/></style>
+                <t t-call="auction_module.report_auction_roster_styles"/>
                 <t t-foreach="docs" t-as="doc">
-                    <t t-set="pal" t-value="env['auction.point.unit'].report_roster_theme_palette(doc.tournament_id.player_display_template)"/>
-                    <div class="page" t-att-style="'font-family:Arial,Helvetica,sans-serif; color:#1A1A2E; padding:0; page-break-after: %s;' % ('always' if not doc_last else 'auto')">
-
-                        <!-- Header -->
-                        <t t-set="subtitle">Squad Template</t>
-                        <t t-call="auction_module.report_auction_page_header"/>
-
-                        <!-- Instruction note -->
-                        <div t-attf-style="margin-top:6px; margin-bottom:4px; padding:4px 8px;
-                                    border-left:3px solid {{ pal['primary'] }}; background-color:{{ pal['card_bg'] }};">
-                            <span t-attf-style="font-size:8px; color:{{ pal['subtle'] }}; font-style:italic;
-                                         font-family:Arial,Helvetica,sans-serif;">
-                                Fill in player details below after the auction. Each row represents one squad slot.
-                            </span>
-                        </div>
-
-                        <!-- Blank player table -->
-                        <t t-set="row_range" t-value="list(range(1, doc.max_players + 1))"/>
-                        <table style="width:100%; border-collapse:collapse; margin-top:2px;">
-                            <thead>
-                                <tr t-attf-style="background-color:{{ pal['primary'] }};">
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 4px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               width:28px; font-family:Arial,Helvetica,sans-serif;">#</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:left;
-                                               font-family:Arial,Helvetica,sans-serif;">Player Name</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:left;
-                                               font-family:Arial,Helvetica,sans-serif;">Mobile Number</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;"><t t-esc="doc.tournament_id.get_point_unit().name"/></th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">Role</th>
-                                    <th t-attf-style="color:{{ pal['on_primary'] }}; padding:6px 6px; font-size:9px;
-                                               text-transform:uppercase; letter-spacing:1px;
-                                               border:1px solid {{ pal['primary_dark'] }}; text-align:center;
-                                               font-family:Arial,Helvetica,sans-serif;">Signature</th>
+                    <t t-set="Unit" t-value="env['auction.point.unit']"/>
+                    <t t-set="pal" t-value="Unit.report_roster_theme_palette(doc.tournament_id.player_display_template)"/>
+                    <t t-set="GOLD_L" t-value="'#F6E6A8'"/>
+                    <t t-set="GOLD" t-value="'#D9B24C'"/>
+                    <t t-set="GOLD_D" t-value="'#C6A15B'"/>
+                    <t t-set="GOLD_TX" t-value="'#5C4310'"/>
+                    <t t-set="GOLD_DD" t-value="'#B8862B'"/>
+                    <t t-set="GOLD_ICO" t-value="'#E6C260'"/>
+                    <t t-set="navy_grad" t-value="'background:%s; background:linear-gradient(to bottom,%s,%s); background:-webkit-linear-gradient(top,%s,%s);' % (pal['primary'], pal['primary'], pal['primary_dark'], pal['primary'], pal['primary_dark'])"/>
+                    <t t-set="panel_grad" t-value="'background:%s; background:linear-gradient(to right,%s,%s); background:-webkit-linear-gradient(left,%s,%s);' % (pal['primary'], pal['primary_dark'], pal['primary'], pal['primary_dark'], pal['primary'])"/>
+                    <t t-set="gold_grad" t-value="'background:%s; background:linear-gradient(to bottom,%s,%s); background:-webkit-linear-gradient(top,%s,%s);' % (GOLD, GOLD_L, GOLD, GOLD_L, GOLD)"/>
+                    <t t-set="ac_brand_logo" t-value="Unit.report_brand_logo_data_uri(bool(pal.get('brand_dark')))"/>
+                    <t t-set="ic_phone" t-value="Unit.report_pdf_icon('phone', pal['primary'])"/>
+                    <t t-set="ic_owner" t-value="Unit.report_pdf_icon('owner', GOLD_ICO)"/>
+                    <t t-set="ic_star" t-value="Unit.report_pdf_icon('star', GOLD_ICO)"/>
+                    <t t-set="ic_squad" t-value="Unit.report_pdf_icon('squad', GOLD_ICO)"/>
+                    <t t-set="ic_pin" t-value="Unit.report_pdf_icon('pin', pal['muted_on_primary'])"/>
+                    <t t-set="ic_coins" t-value="Unit.report_pdf_icon('coins', GOLD_ICO)"/>
+                    <t t-set="ic_wallet" t-value="Unit.report_pdf_icon('wallet', GOLD_ICO)"/>
+                    <t t-set="ic_pie" t-value="Unit.report_pdf_icon('pie', GOLD_ICO)"/>
+                    <t t-set="ic_players" t-value="Unit.report_pdf_icon('squad', GOLD_ICO)"/>
+                    <t t-set="ic_target" t-value="Unit.report_pdf_icon('target', GOLD_ICO)"/>
+                    <t t-set="sport" t-value="doc.tournament_id.tournament_type or 'cricket'"/>
+                    <t t-set="role_col_label" t-value="Unit.report_role_column_label(sport)"/>
+                    <t t-set="ic_ribbon" t-value="Unit.report_ribbon_svg(GOLD_L, GOLD, GOLD_DD)"/>
+                    <t t-set="ic_pin_red" t-value="Unit.report_pdf_icon('pin', '#E4572E')"/>
+                    <t t-set="ic_hero" t-value="Unit.report_sport_silhouette(sport, pal['page_bg'])"/>
+                    <t t-set="ac_blank" t-value="True"/>
+                    <t t-set="subtitle" t-value="'Team Squad Template'"/>
+                    <t t-set="summary_lines" t-value="max(len(doc.tier_limit_ids), len(doc.auction_bid_slab_ids))"/>
+                    <t t-set="spans" t-value="Unit.report_roster_page_spans(doc.max_players or 0, summary_lines)"/>
+                    <t t-set="ac_pages" t-value="len(spans)"/>
+                    <t t-foreach="spans" t-as="span">
+                        <t t-set="ac_page" t-value="span_index + 1"/>
+                        <t t-set="ac_compact" t-value="span_index != 0"/>
+                        <div class="page" t-attf-style="font-family:Arial,Helvetica,sans-serif; color:{{ pal['ink'] }};
+                                    background-color:{{ pal['page_bg'] }};
+                                    page-break-after:{{ 'auto' if (span_last and doc_last) else 'always' }};">
+                            <table class="ac-sheet" style="height:900px; background-color:{{ pal['page_bg'] }};">
+                                <tr>
+                                    <td t-attf-style="vertical-align:top; background-color:{{ pal['page_bg'] }};">
+                                        <t t-call="auction_module.report_auction_page_header"/>
+                                        <t t-if="span_index == 0">
+                                            <div t-attf-style="margin-top:7px; padding:5px 10px; border-radius:6px; background-color:{{ pal['card_bg'] }}; border-left:3px solid {{ pal['primary'] }};">
+                                                <span t-attf-style="font-size:9px; color:{{ pal['body'] }}; font-family:Arial,Helvetica,sans-serif;">Fill in player details below. Each row is one squad slot.</span>
+                                            </div>
+                                        </t>
+                                        <table style="width:100%; border-collapse:collapse; margin-top:9px; table-layout:fixed;">
+                                            <colgroup>
+                                                <col style="width:6%"/>
+                                                <col style="width:30%"/>
+                                                <col style="width:20%"/>
+                                                <col style="width:14%"/>
+                                                <col style="width:15%"/>
+                                                <col style="width:15%"/>
+                                            </colgroup>
+                                            <thead><t t-call="auction_module.report_auction_player_head"/></thead>
+                                            <tbody>
+                                                <t t-foreach="range(span[0] + 1, span[0] + span[1] + 1)" t-as="slot">
+                                                    <tr class="ac-player" t-attf-style="height:36px; background-color:{{ pal['row_alt'] if slot % 2 == 0 else '#FFFFFF' }};">
+                                                        <td t-attf-style="padding:4px; border:1px dashed {{ pal['card_border'] }}; text-align:center; font-size:11px; font-weight:bold; color:{{ pal['subtle'] }}; vertical-align:middle; font-family:Arial,Helvetica,sans-serif;"><t t-esc="slot"/></td>
+                                                        <td t-attf-style="padding:4px 8px; border:1px dashed {{ pal['card_border'] }};"></td>
+                                                        <td t-attf-style="padding:4px 8px; border:1px dashed {{ pal['card_border'] }};"></td>
+                                                        <td t-attf-style="padding:4px 8px; border:1px dashed {{ pal['card_border'] }};"></td>
+                                                        <td t-attf-style="padding:4px 8px; border:1px dashed {{ pal['card_border'] }};"></td>
+                                                        <td t-attf-style="padding:4px 8px; border:1px dashed {{ pal['card_border'] }};"></td>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                        <t t-if="span_last">
+                                            <t t-call="auction_module.report_auction_budget"/>
+                                            <t t-call="auction_module.report_auction_tier_slab"/>
+                                        </t>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <t t-set="rm" t-value="env['auction.point.unit'].report_roster_row_metrics(doc.max_players)"/>
-                                <t t-foreach="row_range" t-as="i">
-                                    <tr t-att-style="'height:%spx; background-color:%s;' % (rm['row_h'], pal['row_alt'] if i % 2 == 0 else '#FFFFFF')">
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px 4px; border:1px dashed {{ pal['card_border'] }};
-                                                   text-align:center; font-size:{{ rm['font_cell'] }}px; color:{{ pal['subtle'] }};
-                                                   vertical-align:middle; font-family:Arial,Helvetica,sans-serif;">
-                                            <t t-esc="i"/>
-                                        </td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px dashed {{ pal['card_border'] }};"></td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px dashed {{ pal['card_border'] }};"></td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px dashed {{ pal['card_border'] }};"></td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px dashed {{ pal['card_border'] }};"></td>
-                                        <td t-attf-style="padding:{{ rm['pad_y'] }}px {{ rm['pad_x'] }}px; border:1px dashed {{ pal['card_border'] }};"></td>
-                                    </tr>
-                                </t>
-                            </tbody>
-                        </table>
-
-                        <!-- Budget summary for template -->
-                        <table style="width:100%; border-collapse:collapse; margin-top:8px;">
-                            <tr>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['card_border'] }};
-                                           background-color:{{ pal['card_bg'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Total Budget</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['ink'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <t t-esc="doc.total_point"/>
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['card_border'] }};
-                                           background-color:{{ pal['card_bg'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Max Players</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['ink'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <t t-esc="doc.max_players"/>
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['card_border'] }};
-                                           background-color:{{ pal['card_bg'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Base <t t-esc="doc.tournament_id.get_point_unit().name"/> / Player</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['ink'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        <span class="ac-unit-val"><t t-raw="doc.tournament_id.format_points_pdf(doc.base_point)"/></span>
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['card_border'] }};
-                                           background-color:{{ pal['card_bg'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;"><t t-esc="doc.tournament_id.get_point_unit().name"/> Spent</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['subtle'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        ___________
-                                    </div>
-                                </td>
-                                <td t-attf-style="padding:5px 8px; border:1px solid {{ pal['card_border'] }};
-                                           background-color:{{ pal['card_bg'] }}; text-align:center;">
-                                    <div t-attf-style="font-size:7px; color:{{ pal['subtle'] }}; text-transform:uppercase;
-                                                letter-spacing:1px; font-family:Arial,Helvetica,sans-serif;">Balance</div>
-                                    <div t-attf-style="font-size:14px; font-weight:bold; color:{{ pal['subtle'] }};
-                                                font-family:Georgia,'Times New Roman',serif; margin-top:1px;">
-                                        ___________
-                                    </div>
-                                </td>
-                            </tr>
-                        </table>
-
-                        <!-- Tier limits + Bid slab -->
-                        <t t-call="auction_module.report_auction_tier_slab"/>
-
-                        <!-- Footer -->
-                        <t t-call="auction_module.report_auction_page_footer"/>
-                    </div>
+                                <tr><td style="vertical-align:bottom;"><t t-call="auction_module.report_auction_page_footer"/></td></tr>
+                            </table>
+                        </div>
+                    </t>
                 </t>
             </t>
         </t>

@@ -584,7 +584,7 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                     '<div class="tsu-tier-edit-head">' +
                         '<span class="tsu-tier-swatch" style="background:' + esc(color) + '"></span>' +
                         '<span class="tsu-k">' + esc(name || 'Tier') + '</span>' +
-                        (isIcon ? '<span class="tsu-hint"><i class="fa fa-star"></i> Icon</span>' : '') +
+                        (isIcon ? '<span class="tsu-hint"><i class="fa fa-star"></i> Reserved</span>' : '') +
                         (isMystery ? '<span class="tsu-hint"><i class="fa fa-user-secret"></i> Mystery</span>' : '') +
                     '</div>' +
                     '<label class="tsu-hint" style="display:block;margin:8px 0 2px">Name</label>' +
@@ -601,11 +601,11 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                               '<input type="number" min="0" class="tsu-input tsu-edit-input" data-field="tier_max_registrations" data-tier-id="' +
                               tier.id + '" value="' + esc(maxVal) + '"/></div>'
                             : '<div><label class="tsu-hint" style="display:block;margin:0 0 2px">Max registrations</label>' +
-                              '<div class="tsu-hint">N/A for Icon / Mystery</div></div>') +
+                              '<div class="tsu-hint">N/A for Reserved / Mystery</div></div>') +
                     '</div>' +
                     '<div class="tsu-tier-edit-flags">' +
                         '<div class="tsu-tier-flag">' +
-                            '<span class="tsu-tier-flag-label">Icon tier</span>' +
+                            '<span class="tsu-tier-flag-label">Reserved tier</span>' +
                             '<label class="tsu-switch-ui">' +
                                 '<input type="checkbox" class="tsu-toggle" data-field="tier_is_an_icon_tier" data-tier-id="' +
                                 tier.id + '"' + (isIcon ? ' checked' : '') + '/>' +
@@ -702,7 +702,7 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                         ? this._btn('Download Auction Rules', {action: 'action_download_auction_rules', icon: 'fa-download'})
                         : '',
                     this._btn('Top 5 Bid Posters', {action: 'action_download_top_bid_posters', icon: 'fa-file-archive-o'}),
-                    this._btn('Generate Icon Player Posters', {action: 'action_download_icon_player_posters', icon: 'fa-star', cls: 'tsu-btn-gold'}),
+                    this._btn('Generate Reserved Player Posters', {action: 'action_download_icon_player_posters', icon: 'fa-star', cls: 'tsu-btn-gold'}),
                     this._btn('Upload teams', {action: 'action_upload_teams', icon: 'fa-upload', cls: 'tsu-btn-green'}),
                     this._btn('Add Team', {action: 'action_user_settings_add_team', icon: 'fa-users'}),
                     this._btn('Squad Modification', {action: 'action_open_squad_view', icon: 'fa-users', cls: 'tsu-btn-blue'}),

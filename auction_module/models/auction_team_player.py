@@ -880,7 +880,12 @@ class AuctionTeamPlayer(models.Model):
                 'error': '%s is not available for auction (current state: %s).' % (player.name, player.state),
             }
 
-        # Icon player guard
+        # Icon and reserved-tier players are already with a team.
+        if player._kept_out_of_auction():
+            return {
+                'success': False,
+                'error': '%s is reserved to a team and cannot be sold via auction' % player.name,
+            }
         icon_players = self.env['auction.team'].search([]).mapped('key_player_ids')
         if player.id in icon_players.ids:
             return {'success': False, 'error': '%s is an icon player and cannot be sold via auction' % player.name}
@@ -979,11 +984,12 @@ class AuctionTeamPlayer(models.Model):
         self.env.user.notify_success(message=notify_msg, title='CONGRATULATIONS!')
         queue_remaining = 0
         if player.tournament_id:
-            queue_remaining = self.search_count([
-                ('tournament_id', '=', player.tournament_id.id),
-                ('state', '=', 'auction'),
-                ('icon_player', '=', False),
-            ])
+            queue_remaining = self.search_count(
+                [
+                    ('tournament_id', '=', player.tournament_id.id),
+                    ('state', '=', 'auction'),
+                ] + self._auction_candidate_domain()
+            )
         return {
             'success': True,
             'message': notify_msg,
@@ -1322,36 +1328,27 @@ class AuctionTeamPlayer(models.Model):
         return cache[key]
 
     def _detect_face_box(self, im):
-        """Return (x, y, w, h) of the largest face, or None."""
+        """Return (x, y, w, h) of the largest face, or None.
+
+        The scan runs in another process. OpenCV 5 can abort this process
+        if YuNet runs inside the live server.
+        """
+        from odoo.addons.auction_module.services.yunet_guard import detect_faces
         try:
-            import cv2
-            import numpy as np
+            width, height = im.size
         except Exception:
             return None
-        model = os.path.join(
-            os.path.dirname(os.path.dirname(__file__)),
-            'data', 'face_detection_yunet_2023mar.onnx')
-        if not os.path.exists(model):
+        if width < 16 or height < 16:
             return None
-        width, height = im.size
         scale = min(1.0, 800.0 / float(max(width, height) or 1))
-        arr = np.asarray(im.convert('RGB'), dtype=np.uint8)
-        bgr = cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
+        work = im.convert('RGB')
         if scale < 1:
-            bgr = cv2.resize(bgr, (max(1, int(width * scale)), max(1, int(height * scale))))
-        sh, sw = bgr.shape[:2]
-        det = type(self)._FACE_DET
-        try:
-            if det is None:
-                det = cv2.FaceDetectorYN.create(model, '', (sw, sh), 0.55, 0.3, 5000)
-                type(self)._FACE_DET = det
-            else:
-                det.setInputSize((sw, sh))
-            _, faces = det.detect(bgr)
-        except Exception:
-            _logger.debug('Player card face detection failed', exc_info=True)
-            return None
-        if faces is None or len(faces) == 0:
+            work = work.resize((
+                max(1, int(width * scale)),
+                max(1, int(height * scale)),
+            ))
+        faces = detect_faces(work)
+        if not faces:
             return None
         best = max(faces, key=lambda face: float(face[2]) * float(face[3]))
         inv = 1.0 / scale
@@ -2142,8 +2139,29 @@ class AuctionTeamPlayer(models.Model):
         players = self.search(players_domain, order='sl_no asc')
         return players
 
+    @api.model
+    def _auction_candidate_domain(self):
+        """Who the auction may call.
+
+        A reserved-tier player is kept out the same way an icon player is:
+        already assigned, not part of the call list.
+        """
+        return [
+            ('icon_player', '=', False),
+            '|', ('tier_id', '=', False),
+            ('tier_id.is_an_icon_tier', '=', False),
+        ]
+
+    def _kept_out_of_auction(self):
+        """Icon players and reserved-tier players are not called."""
+        self.ensure_one()
+        return bool(
+            self.icon_player
+            or (self.tier_id and self.tier_id.is_an_icon_tier)
+        )
+
     def get_auction_players(self, tournament_id=False):
-        players_domain = [('icon_player', '=', False), ('state', '=', 'auction')]
+        players_domain = [('state', '=', 'auction')] + self._auction_candidate_domain()
         if tournament_id:
             players_domain.append(('tournament_id', '=', tournament_id.id if hasattr(tournament_id, 'id') else tournament_id))
         players = self.search(players_domain, order='sl_no asc')
@@ -2228,12 +2246,14 @@ class AuctionTeamPlayer(models.Model):
             try:
                 from odoo.addons.auction_module.controllers import main as pj_img
                 tournament = player.tournament_id
-                nxt = self.search([
-                    ('tournament_id', '=', tournament.id),
-                    ('icon_player', '=', False),
-                    ('state', '=', 'auction'),
-                    ('id', '!=', player.id),
-                ], order='sl_no asc, name asc', limit=2) if tournament else self.browse()
+                nxt = self.search(
+                    [
+                        ('tournament_id', '=', tournament.id),
+                        ('state', '=', 'auction'),
+                        ('id', '!=', player.id),
+                    ] + self._auction_candidate_domain(),
+                    order='sl_no asc, name asc', limit=2,
+                ) if tournament else self.browse()
                 pj_img.warm_pj_stage_photos(self.env, player | nxt)
             except Exception:
                 _logger.debug(
@@ -2469,7 +2489,7 @@ class AuctionTeamPlayer(models.Model):
         context = self.env.context.copy()
         opened = self.env['auction.team.player']
         for player in self:
-            if player.icon_player:
+            if player._kept_out_of_auction():
                 continue
             if player.state in ('draft', 'unsold'):
                 player._clear_live_bid()
@@ -2496,7 +2516,9 @@ class AuctionTeamPlayer(models.Model):
 
     def action_recall_unsold_to_auction(self):
         """Bring unsold players back to the live auction. Sold players are left alone."""
-        unsold = self.filtered(lambda player: player.state == 'unsold' and not player.icon_player)
+        unsold = self.filtered(
+            lambda player: player.state == 'unsold' and not player._kept_out_of_auction()
+        )
         for player in unsold:
             try:
                 player.create_auction_history(

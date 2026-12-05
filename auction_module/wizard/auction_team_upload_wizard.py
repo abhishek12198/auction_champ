@@ -76,7 +76,7 @@ class AuctionTeamUploadWizard(models.TransientModel):
             'Tier Name',
             'Description',
             'Color',
-            'Icon Tier',
+            'Reserved Tier',
             'Mystery',
         ]
 
@@ -159,21 +159,21 @@ class AuctionTeamUploadWizard(models.TransientModel):
                 'Tier Name': 'Sample Rookie',
                 'Description': 'Entry level',
                 'Color': 'Blue',
-                'Icon Tier': 'No',
+                'Reserved Tier': 'No',
                 'Mystery': 'No',
             },
             {
                 'Tier Name': 'Sample Icon',
                 'Description': 'Star players',
                 'Color': 'Red',
-                'Icon Tier': 'Yes',
+                'Reserved Tier': 'Yes',
                 'Mystery': 'No',
             },
             {
                 'Tier Name': 'Sample Mystery',
                 'Description': 'Hidden until sold',
                 'Color': 'Purple',
-                'Icon Tier': 'No',
+                'Reserved Tier': 'No',
                 'Mystery': 'Yes',
             },
         ]
@@ -238,10 +238,10 @@ class AuctionTeamUploadWizard(models.TransientModel):
                 'Default Blue if blank/invalid.',
             ],
             [
-                'Icon Tier',
+                'Reserved Tier',
                 'Checkbox (Yes/No)',
                 'Yes / No / True / False / 1 / 0',
-                'Only ONE Icon Tier per tournament. Last Yes in the sheet wins.',
+                'A tournament can have several Reserved Tiers. Each row keeps its own Yes or No.',
             ],
             [
                 'Mystery',
@@ -502,9 +502,12 @@ class AuctionTeamUploadWizard(models.TransientModel):
         created = updated = 0
         errors = []
         data_row_no = 0
-        # Collect icon-tier candidates; last Yes wins
-        icon_tier_name = None
-        pending = []  # list of (name, vals without icon flag resolution)
+        # Each row keeps its own Icon cell. Tiers missing from the sheet are left alone.
+        icon_column = self._find_header(header_map, [
+            'reserved tier', 'is a reserved tier', 'reserved',
+            'icon tier', 'is an icon tier', 'icon', 'is_an_icon_tier',
+        ])
+        pending = []
 
         for raw in rows[1:]:
             if not raw or all(v is None or str(v).strip() == '' for v in raw):
@@ -525,7 +528,8 @@ class AuctionTeamUploadWizard(models.TransientModel):
             color_raw = cell(['color', 'tier color'])
             color = self._resolve_tier_color(color_raw)
             icon_flag = self._parse_bool(cell([
-                'icon tier', 'is an icon tier', 'icon', 'is_an_icon_tier',
+                'reserved tier', 'is a reserved tier', 'reserved',
+            'icon tier', 'is an icon tier', 'icon', 'is_an_icon_tier',
             ]))
             mystery_flag = self._parse_bool(cell([
                 'mystery', 'mystery tier', 'is mystery',
@@ -547,11 +551,9 @@ class AuctionTeamUploadWizard(models.TransientModel):
                 'description': description or False,
                 'color': color or '#3498db',
                 'mystery': mystery_flag,
-                # Set icon after all rows so only one is True
-                'is_an_icon_tier': False,
             }
-            if icon_flag:
-                icon_tier_name = name
+            if icon_column is not None:
+                vals['is_an_icon_tier'] = icon_flag
             pending.append((data_row_no, name, vals))
 
         for data_row_no, name, vals in pending:
@@ -568,24 +570,6 @@ class AuctionTeamUploadWizard(models.TransientModel):
                     created += 1
             except Exception as exc:
                 errors.append('Tiers row %s (%s): %s' % (data_row_no, name, exc))
-
-        # Apply single Icon Tier for this tournament
-        if icon_tier_name:
-            try:
-                others = Tier.search([
-                    ('tournament_id', '=', self.tournament_id.id),
-                    ('is_an_icon_tier', '=', True),
-                ])
-                if others:
-                    others.write({'is_an_icon_tier': False})
-                icon_rec = Tier.search([
-                    ('tournament_id', '=', self.tournament_id.id),
-                    ('name', '=ilike', icon_tier_name),
-                ], limit=1)
-                if icon_rec:
-                    icon_rec.write({'is_an_icon_tier': True})
-            except Exception as exc:
-                errors.append('Icon Tier "%s": %s' % (icon_tier_name, exc))
 
         return created, updated, errors
 

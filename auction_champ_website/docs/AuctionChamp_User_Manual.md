@@ -208,7 +208,7 @@ On the sample tournament, registration is closed, the live board is stopped, and
 |--------|----------------|
 | **Add Player** | Opens Register Player for this tournament. Name is required. Leave mobile blank unless you are storing a number you are allowed to keep. |
 | **Upload Excel** | Opens the spreadsheet upload. Download the blank template for new players, or export draft players in that same file. A photo zip can travel with the sheet: name each picture with the serial number (`4.jpg` updates serial 4). A matching serial updates that player only while the player is still Draft. Sold, unsold, and in-auction players are left unchanged. Use sample-style names if the file will be shared. |
-| **Sort categories** | Opens Player Categorization. You add an Icon tier or a Mystery tier, move players between tiers, assign an icon player to a team, and resequence the call order. The steps are in [Icon players and mystery players](#icon-players-and-mystery-players). **Back** on that board returns here. |
+| **Sort categories** | Opens Player Categorization. You add a Reserved tier or a Mystery tier, move players between tiers, assign an icon player to a team, and resequence the call order. The steps are in [Icon players and mystery players](#icon-players-and-mystery-players). **Back** on that board returns here. |
 | **Export sold** | Opens Export Players. Choose Registered, Sold, Unsold, or Jersey, then **Generate Excel**. On a jersey export you can fill the sheet and **Import Jersey Updates**. |
 | **Print Player Cards** | Opens the print wizard described below. |
 | **Remove Duplicates** | Same wizard as on Summary. Steps are below. |
@@ -314,7 +314,7 @@ Under the cards, each tier can be edited. Change the name, description, colour, 
 
 | Switch | What it does |
 |--------|----------------|
-| **Icon tier** | Marks the tier as the icon or key-player category. Icon tiers have no public register link. Placing a player in that tier, and giving them a team, is done on Player Categorization. See [Icon players and mystery players](#icon-players-and-mystery-players). |
+| **Reserved tier** | Marks the tier as the reserved or key-player category. Reserved tiers have no public register link. Placing a player in that tier, and giving them a team, is done on Player Categorization. See [Icon players and mystery players](#icon-players-and-mystery-players). |
 | **Mystery** | Marks the tier as a mystery category. Mystery tiers have no public register link. A Starter plan cannot turn this on. The auction effect is in [Icon players and mystery players](#icon-players-and-mystery-players). |
 
 | Button on a tier | What it does |
@@ -484,7 +484,7 @@ The capacity bar counts players already on the roster. The **Registered players*
 ║  Capture: Welcome screen and the player card preview        ║
 ╚══════════════════════════════════════════════════════════════╝
 
-On the main link the player chooses a regular tier. **Copy Register URL** on a tier card under **Teams**, or **Copy URL** under **More → Registration**, copies a link that locks that one tier. Use a tier link only when that category should be the only choice. Icon tiers and mystery tiers have no public link.
+On the main link the player chooses a regular tier. **Copy Register URL** on a tier card under **Teams**, or **Copy URL** under **More → Registration**, copies a link that locks that one tier. Use a tier link only when that category should be the only choice. Reserved tiers and mystery tiers have no public link.
 
 **Admin add-player** on Registration asks for the tournament code and is for you to type a player in. Do not send that address to the squad.
 
@@ -546,27 +546,27 @@ You can also use **Upload Players** on the same tab when the list is in a spread
 
 ## 11. Icon players and mystery players
 
-Do this after the player is already on the tournament. **Add Player** stores them as Draft. Player Categorization is where you put them in an Icon tier or a Mystery tier.
+Do this after the player is already on the tournament. **Add Player** stores them as Draft. Player Categorization is where you put them in a Reserved tier or a Mystery tier.
 
 Open **Player Dashboard** → **Tournament Settings** → **Players** → **Sort categories**.
 
 The board is one column per tier. Tick a player, then tap the tier name in the bar under the search, or drag the row into the column. **◀** and **▶** on a column change the tier order. **Resequence by Tier** rewrites auction serials from left to right. **Back** in the breadcrumb returns to Tournament Settings.
 
-A tournament can have one Icon tier. After that tier exists, **+ New Tier** no longer offers the Icon Tier tick. Mystery is a separate tier. Do not tick both on the same tier.
+A tournament can have more than one Reserved tier. Mystery is a separate tier. Do not tick both on the same tier.
 
-### Add an Icon tier and assign the player
+### Add a Reserved tier and assign the player
 
 An icon player is a key player given to a team before the auction. They are not called on Player Showcase, and the team's purse is not charged.
 
 1. Click **+ New Tier**. On a narrow screen the button reads **+ Tier**.
 2. Type the tier name. The sample name is **Icon**.
-3. Tick **Icon Tier**. Leave **Mystery** off.
+3. Tick **Reserved Tier**. Leave **Mystery** off.
 4. Click **Create**. An Icon column appears.
 
 ╔══════════════════════════════════════════════════════════════╗
-║  📷 FIGURE 20.1 — Create the Icon tier                       ║
+║  📷 FIGURE 20.1 — Create the Reserved tier                   ║
 ║  File: docs/screenshots/fig_20_1_icon_tier.png               ║
-║  Capture: Icon Tier ticked, Mystery left off                 ║
+║  Capture: Reserved Tier ticked, Mystery left off             ║
 ╚══════════════════════════════════════════════════════════════╝
 
 5. The player must already be in another column. In the sample, Vikram Das is in **DEFAULT**. Tick his row.
@@ -589,7 +589,7 @@ An icon player is a key player given to a team before the auction. They are not 
 
 The Icon tile on Tournament Settings and on Player Dashboard counts these players. To take the assignment off, move the player out of the Icon column into a normal tier. He leaves the team and returns to **In Auction**.
 
-An Icon tier has no **Copy Register URL**. Players do not register themselves into it.
+A Reserved tier has no **Copy Register URL**. Players do not register themselves into it.
 
 ### What a mystery player is
 
@@ -599,7 +599,7 @@ Mystery is included from the **Pro** plan upward. On a Starter login, **Create**
 
 1. On the same board, click **+ New Tier**.
 2. Type the name. The sample name is **Mystery**.
-3. Tick **Mystery**. Do not tick **Icon Tier**.
+3. Tick **Mystery**. Do not tick **Reserved Tier**.
 4. Click **Create**.
 
 The line under the ticks says that Mystery hides the player on the live stage until the player is sold.
@@ -1008,7 +1008,7 @@ These names exist only so the screens can be shown. They are not real contacts.
 | Player card | Lemon card for Rohit Menon, serial 4. Contact left blank, so the card has no mobile line |
 | Duplicates | Two draft copies of Arun Varma were opened in Remove Duplicates and not deleted from that wizard. They are not part of the auction. The four sample players above are unchanged |
 | Registration figures | Nikhil Rao on the public form. The entry was removed after the pictures, so the roster is unchanged |
-| Icon player | Vikram Das was placed in an Icon tier and assigned to Royal XI. No purse points were taken. He was removed afterwards. Royal XI still has only Rohit Menon |
+| Icon player | Vikram Das was placed in a Reserved tier and assigned to Royal XI. No purse points were taken. He was removed afterwards. Royal XI still has only Rohit Menon |
 | Mystery player | Neel Joseph was placed in a Mystery tier, called on Player Showcase as Mystery Player?, sold, and recalled before Reveal. He was removed afterwards. Blue Hawks still has only Sana Pillai. Mystery tiers need the Pro plan or higher |
 | Shared links | One figure is the live board while it is on: Loading from Unsold, with the sample sales in the feed. Another is the same link while the board is stopped. Bid Summary shows Royal XI and Blue Hawks. No tournament code is in the figures |
 | Squad export | Print Squad Roster and Squad Poster were opened for Royal XI. The PDF and the poster show Rohit Menon. The squads were not changed |
@@ -1032,7 +1032,7 @@ The account chip, login, and any phone number are not in the figures. When you r
 | 2.8 | 30 October 2026 | Share the Bid Summary and Live URL, before Run the auction. Change a squad renamed to Modify Squad. |
 | 2.9 | 30 October 2026 | What each button on the public Bid Summary does. |
 | 2.10 | 30 October 2026 | Live board figure while Live is on, beside the stopped-board figure. |
-| 2.11 | 31 October 2026 | How to add an Icon tier, assign that player to a team, and what a mystery player does on the auction. |
+| 2.11 | 31 October 2026 | How to add a Reserved tier, assign that player to a team, and what a mystery player does on the auction. |
 | 2.12 | 31 October 2026 | After Modify Squad: print each team's squad roster, and save the squad poster. |
 
 ---

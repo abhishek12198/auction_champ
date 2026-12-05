@@ -489,8 +489,8 @@ class SellPlayer(models.TransientModel):
                 ]).mapped('key_player_ids')
             else:
                 icon_players = self.env['auction.team.player']
-            if player.id in icon_players.ids:
-                raise ValidationError(_('%s is an icon player') % player.name)
+            if player._kept_out_of_auction() or player.id in icon_players.ids:
+                raise ValidationError(_('%s is reserved to a team and cannot be sold in the auction') % player.name)
 
             defaults['player_id'] = player.id
             unit_label = self._get_point_unit_label(player)

@@ -33,7 +33,7 @@
                     <field name="color"/>
                     <field name="description" optional="hide"/>
                     <field name="mystery"/>
-                    <field name="is_an_icon_tier" string="Icon"/>
+                    <field name="is_an_icon_tier" string="Reserved"/>
                     <field name="registration_slug" string="Slug" optional="hide"/>
                     <field name="tournament_id"
                            groups="auction_module.group_auction_group_admin"/>

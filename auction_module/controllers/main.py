@@ -160,8 +160,6 @@ def _public_thumb_disk_put(dbname, etag, data):
 
 # Bump when the public squad face-crop changes, so browsers drop the old thumb.
 _SQ_CROP_VERSION = 'face5'
-_YUNET_LOCK = threading.Lock()
-_YUNET_DET = {}
 _YUNET_WARNED = False
 
 
@@ -1050,10 +1048,11 @@ class Auction(http.Controller):
             tournament = request.env['auction.tournament'].sudo().browse(int(tournament_id))
         else:
             tournament = self._resolve_tournament()
-        domain = [('icon_player', '=', False), ('state', '!=', 'draft')]
+        Player = request.env['auction.team.player'].sudo()
+        domain = [('state', '!=', 'draft')] + Player._auction_candidate_domain()
         if tournament:
             domain.append(('tournament_id', '=', tournament.id))
-        players = request.env['auction.team.player'].sudo().search(domain, order='sl_no asc')
+        players = Player.search(domain, order='sl_no asc')
 
         # Build a map of player_id -> sold points from auction.auction.player
         sold_player_ids = [p.id for p in players if p.state == 'sold']
@@ -1092,7 +1091,7 @@ class Auction(http.Controller):
         if not tournament or not tournament.exists():
             return {'draft': [], 'unsold': [], 'draft_count': 0, 'unsold_count': 0}
         Player = request.env['auction.team.player'].sudo().with_context(active_test=False)
-        t_domain = [('tournament_id', '=', tournament.id), ('icon_player', '=', False)]
+        t_domain = [('tournament_id', '=', tournament.id)] + Player._auction_candidate_domain()
         draft_players = Player.search(
             t_domain + [('state', '=', 'draft')], order='sl_no asc, name asc')
         unsold_players = Player.search(
@@ -2091,11 +2090,12 @@ class Auction(http.Controller):
     def _resume_mark_auction_unsold(self, tournament):
         """Mark all remaining In-Auction players as unsold (squads-full exit path)."""
         Player = request.env['auction.team.player'].sudo()
-        players = Player.search([
-            ('tournament_id', '=', tournament.id),
-            ('state', '=', 'auction'),
-            ('icon_player', '=', False),
-        ])
+        players = Player.search(
+            [
+                ('tournament_id', '=', tournament.id),
+                ('state', '=', 'auction'),
+            ] + Player._auction_candidate_domain()
+        )
         if not players:
             return players
         for player in players:
@@ -2168,7 +2168,7 @@ class Auction(http.Controller):
                 [('tournament_id', '=', tournament_id.id)] if tournament_id else [('id', '=', False)]
             )
             auction_queue_count = PlayerActive.search_count(
-                t_domain_active + [('state', '=', 'auction'), ('icon_player', '=', False)]
+                t_domain_active + [('state', '=', 'auction')] + PlayerActive._auction_candidate_domain()
             )
 
             # All squads full but players still In Auction → resume screen with
@@ -2194,7 +2194,7 @@ class Auction(http.Controller):
                     order='sl_no asc, name asc',
                 )
                 auction_players = PlayerActive.search(
-                    t_domain + [('state', '=', 'auction'), ('icon_player', '=', False)],
+                    t_domain + [('state', '=', 'auction')] + PlayerActive._auction_candidate_domain(),
                     order='sl_no asc, name asc',
                 )
                 tiers = self._resume_tiers(
@@ -2217,6 +2217,8 @@ class Auction(http.Controller):
                 if tournament_id:
                     on_stage_domain.append(('tournament_id', '=', tournament_id.id))
                 player = request.env['auction.team.player'].sudo().search(on_stage_domain, limit=1)
+                if player and player._kept_out_of_auction():
+                    player = None
             else:
                 player = None
 
@@ -2253,7 +2255,7 @@ class Auction(http.Controller):
                 draft_count = Player.search_count(t_domain + [('state', '=', 'draft')])
                 unsold_count = Player.search_count(t_domain + [('state', '=', 'unsold')])
                 auction_count = PlayerActive.search_count(
-                    t_domain + [('state', '=', 'auction'), ('icon_player', '=', False)]
+                    t_domain + [('state', '=', 'auction')] + PlayerActive._auction_candidate_domain()
                 )
                 declared_done = bool(tournament_id and tournament_id.auction_declared_complete)
                 if auction_count:
@@ -2413,7 +2415,7 @@ class Auction(http.Controller):
         Player = request.env['auction.team.player'].sudo()
         players = Player.browse(player_ids).exists().filtered(
             lambda p: p.tournament_id.id == tournament.id
-            and not p.icon_player
+            and not p._kept_out_of_auction()
             and p.state in ('draft', 'unsold')
         )
         if not players:
@@ -2818,7 +2820,7 @@ class Auction(http.Controller):
         on_stage = Player.search(t_domain + [('is_on_stage', '=', True)], limit=1)
         on_stage_id = on_stage.id if on_stage else False
         players = Player.search(
-            t_domain + [('state', '=', 'auction'), ('icon_player', '=', False)],
+            t_domain + [('state', '=', 'auction')] + Player._auction_candidate_domain(),
             order='sl_no asc',
         )
         # Group players by tier (preserving encounter order). The player
@@ -3848,11 +3850,11 @@ class Auction(http.Controller):
             company = request.env['res.company'].sudo().search([], limit=1)
             stage_photo_url = ''
             if tournament:
-                on_stage = request.env['auction.team.player'].sudo().search([
+                Player = request.env['auction.team.player'].sudo()
+                on_stage = Player.search([
                     ('tournament_id', '=', tournament.id),
                     ('is_on_stage', '=', True),
-                    ('icon_player', '=', False),
-                ], limit=1)
+                ] + Player._auction_candidate_domain(), limit=1)
                 if on_stage:
                     stage_photo_url = _pj_player_photo_url(db_name, on_stage)
             html = request.render('auction_module.projector_template', {
@@ -4700,8 +4702,7 @@ class Auction(http.Controller):
         Player = request.env['auction.team.player'].sudo().with_context(active_test=False)
         domain = [
             ('tournament_id', '=', tournament.id),
-            ('icon_player', '=', False),
-        ]
+        ] + Player._auction_candidate_domain()
         registrations = Player.search_count(domain + [
             ('state', 'in', ('draft', 'auction', 'sold', 'unsold')),
         ])
@@ -5688,13 +5689,8 @@ class Auction(http.Controller):
         OpenCV 5 dropped Haar cascades, so the old detector always missed and
         the squad crop fell back to the top of the photo.
         """
-        loaded = self._sp_yunet_detector()
-        if not loaded:
-            return None
-        factory, model = loaded
         try:
-            import cv2
-            import numpy as np
+            from odoo.addons.auction_module.services.yunet_guard import detect_faces
             width, height = im.size
             if width < 16 or height < 16:
                 return None
@@ -5707,19 +5703,11 @@ class Auction(http.Controller):
                     max(32, int(width * scale)),
                     max(32, int(height * scale)),
                 ))
-            nw, nh = work.size
-            rgb = np.asarray(work.convert('RGB'), dtype=np.uint8)
-            bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
-            with _YUNET_LOCK:
-                det = _YUNET_DET.get('det')
-                if det is None or _YUNET_DET.get('model') != model:
-                    det = factory(model, '', (nw, nh), 0.6, 0.3, 5000)
-                    _YUNET_DET['det'] = det
-                    _YUNET_DET['model'] = model
-                else:
-                    det.setInputSize((nw, nh))
-                _ret, faces = det.detect(bgr)
-            if faces is None or len(faces) == 0:
+            faces = [
+                face for face in detect_faces(work)
+                if face[4] >= 0.6 and face[2] >= 12 and face[3] >= 12
+            ]
+            if not faces:
                 return None
             best = None
             best_rank = -1.0
@@ -8574,8 +8562,9 @@ def _pj_player_state_counts(tournament, env=None):
         return memo[key]
     counts = {'draft': 0, 'auction': 0, 'sold': 0, 'unsold': 0}
     if tournament:
-        groups = env['auction.team.player'].sudo().read_group(
-            [('tournament_id', '=', tournament.id), ('icon_player', '=', False)],
+        Player = env['auction.team.player'].sudo()
+        groups = Player.read_group(
+            [('tournament_id', '=', tournament.id)] + Player._auction_candidate_domain(),
             ['state'],
             ['state'],
         )
@@ -8639,15 +8628,15 @@ def _pj_next_photo_urls(tournament, db_name, current_player=None, env=None):
     env = env or request.env
     if not tournament:
         return []
+    Player = env['auction.team.player'].sudo()
     domain = [
         ('tournament_id', '=', tournament.id),
-        ('icon_player', '=', False),
         ('state', '=', 'auction'),
-    ]
+    ] + Player._auction_candidate_domain()
     if current_player:
         domain.append(('id', '!=', current_player.id))
     limit = 4 if getattr(tournament, 'player_appearance_algorithm', '') == 'random' else 2
-    nxt = env['auction.team.player'].sudo().search(
+    nxt = Player.search(
         domain, order='sl_no asc, name asc', limit=limit,
     )
     urls = []
@@ -9146,11 +9135,14 @@ def _pj_remaining_players(tournament, db_name, env=None):
     if not tournament:
         return {'sport': sport, 'count': 0, 'players': []}
 
-    players = env['auction.team.player'].sudo().search([
-        ('tournament_id', '=', tournament.id),
-        ('icon_player', '=', False),
-        ('state', '=', 'auction'),
-    ], order='sl_no asc, name asc')
+    Player = env['auction.team.player'].sudo()
+    players = Player.search(
+        [
+            ('tournament_id', '=', tournament.id),
+            ('state', '=', 'auction'),
+        ] + Player._auction_candidate_domain(),
+        order='sl_no asc, name asc',
+    )
 
     out = []
     for p in players:

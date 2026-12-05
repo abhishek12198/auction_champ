@@ -123,8 +123,7 @@ class AuctionRevokeTransactionsWizard(models.TransientModel):
         return [
             ('tournament_id', '=', self.tournament_id.id),
             ('state', '=', state),
-            ('icon_player', '=', False),
-        ]
+        ] + self.env['auction.team.player']._auction_candidate_domain()
 
     def _players(self, state):
         self.ensure_one()

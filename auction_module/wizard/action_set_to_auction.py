@@ -71,6 +71,12 @@ class SetAuctionPlayer(models.TransientModel):
         if any(player.state != "draft" for player in players):
             raise ValidationError("Only the players in Draft status can be moved to Auction! "
                                   "Please unselect the players which are not in Draft status!")
+        # Reserved-tier players stay with their team, the same as icon players.
+        players = players.filtered(lambda player: not player._kept_out_of_auction())
+        if not players:
+            raise ValidationError(
+                "Reserved players are already assigned to a team and cannot be moved to the auction."
+            )
         players.write({'state': 'auction'})
         message = 'Players are ready for Auction! Check the Players in Auction Tab'
         self.env.user.notify_success(message)
