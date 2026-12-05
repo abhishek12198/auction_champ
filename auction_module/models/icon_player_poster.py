@@ -153,6 +153,7 @@ class AuctionTournamentIconPosters(models.Model):
                 'season_line': season_line,
                 'description': '',
                 'tournament_logo': tournament_logo,
+                'tournament_type': self.tournament_type or 'cricket',
                 'palette': self._icon_poster_palette(tier.color),
                 'player_name': player.name or '',
                 'player_meta': self._icon_poster_meta(player),

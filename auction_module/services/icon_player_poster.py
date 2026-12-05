@@ -146,8 +146,9 @@ def render_icon_player_poster(spec):
     """Return JPEG bytes, exactly 1080×1350.
 
     ``spec`` keys: tournament_name, season_line, description, tournament_logo,
-    accent, player_name, player_meta, badge_label, player_photo, team_name,
-    team_logo, owner_name, owner_photo. Image values are raw file bytes or None.
+    tournament_type (cricket/football/badminton/kabaddi), accent, player_name,
+    player_meta, badge_label, player_photo, team_name, team_logo, owner_name,
+    owner_photo. Image values are raw file bytes or None.
     ``face_finder`` is an optional callable taking a PIL image and returning
     (x, y, w, h) for the face, used to centre the player and owner portraits.
     """
@@ -159,7 +160,7 @@ def render_icon_player_poster(spec):
     _paint_splatter(canvas, theme, seed)
     _paint_player(canvas, spec, theme)
     _paint_embers(canvas, seed)
-    _paint_slogans(canvas, theme)
+    _paint_slogans(canvas, theme, spec.get('tournament_type'))
     _paint_header(canvas, spec, theme)
     _paint_name_block(canvas, spec, theme, seed)
     _paint_identity(canvas, spec, theme)
@@ -693,25 +694,50 @@ def _stack_tracked(canvas, lines, origin, font, fill, tracking, leading):
     return y
 
 
-# Fixed lettering from the poster design. These are decorative lines, not
-# tournament data, so they read the same on every poster.
+# Fixed lettering from the poster design. Left stack is shared; the brush
+# script and value list follow the tournament game / sport.
 _SLOGAN_LEFT = ('PLAY', 'LEAD', 'INSPIRE')
-_SLOGAN_VALUES = ('CRICKET', 'FRIENDSHIP', 'PASSION', 'CHAMPIONS')
-_SLOGAN_SCRIPT = ('CRICKET', 'IS OUR', 'PASSION')
 _SLOGAN_KICKER = 'MEET OUR VALUABLE'
+_SPORT_SLOGANS = {
+    'cricket': {
+        'script': ('CRICKET', 'IS OUR', 'PASSION'),
+        'values': ('CRICKET', 'FRIENDSHIP', 'PASSION', 'CHAMPIONS'),
+    },
+    'football': {
+        'script': ('UNITED', 'BY', 'FOOTBALL'),
+        'values': ('FOOTBALL', 'FRIENDSHIP', 'PASSION', 'GLORY'),
+    },
+    'badminton': {
+        'script': ('ONE COURT.', 'ONE TEAM.', 'ONE DREAM.'),
+        'values': ('BADMINTON', 'FRIENDSHIP', 'DEDICATION', 'VICTORY'),
+    },
+    'kabaddi': {
+        'script': ('BORN TO RAID.', 'BUILT TO RULE.'),
+        'values': ('KABADDI', 'POWER', 'AGGRESSION', 'CHAMPIONS'),
+    },
+}
 
 
-def _paint_slogans(canvas, theme):
+def _sport_slogans(sport):
+    """Brush-script + value lines for the given tournament game."""
+    key = (sport or 'cricket').strip().lower()
+    return _SPORT_SLOGANS.get(key) or _SPORT_SLOGANS['cricket']
+
+
+def _paint_slogans(canvas, theme, sport=None):
     """The hand-lettered edges: tracked caps left, brush script right."""
+    slogans = _sport_slogans(sport)
     label = _font('Montserrat-Bold.ttf', 23)
     _stack_tracked(canvas, _SLOGAN_LEFT, (52, 356), label, (238, 242, 248), 7, 42)
 
     # The script block rises to the right, each line stepped in.
     script = _script_font(44)
-    block = Image.new('RGBA', (420, 230), (0, 0, 0, 0))
+    lines = slogans['script']
+    block_h = max(230, 20 + 70 * len(lines))
+    block = Image.new('RGBA', (460, block_h), (0, 0, 0, 0))
     pen = ImageDraw.Draw(block)
     y = 0
-    for index, line in enumerate(_SLOGAN_SCRIPT):
+    for index, line in enumerate(lines):
         pen.text((index * 24, y), line, font=script, fill=(228, 234, 242, 226))
         y += 70
     block = block.rotate(9, resample=Image.BICUBIC, expand=True)
@@ -724,7 +750,7 @@ def _paint_slogans(canvas, theme):
     small = _font('Montserrat-Bold.ttf', 17)
     draw = ImageDraw.Draw(canvas)
     y = 712
-    for line in _SLOGAN_VALUES:
+    for line in slogans['values']:
         tracking = 5
         span = _text_wh(small, line)[0] + tracking * (len(line) - 1)
         _draw_tracked(draw, (W - 48 - span, y), line, small, (202, 211, 226), tracking)
