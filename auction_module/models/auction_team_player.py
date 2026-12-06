@@ -2241,7 +2241,7 @@ class AuctionTeamPlayer(models.Model):
         return random_player
 
     def _warm_projector_thumbs(self):
-        """Warm sz=pj thumbs now; encode sz=hero in the background for the stage."""
+        """Fill this worker's sz=pj cache from stored photo_card (no original decode)."""
         for player in self:
             try:
                 from odoo.addons.auction_module.controllers import main as pj_img
@@ -2254,11 +2254,7 @@ class AuctionTeamPlayer(models.Model):
                     ] + self._auction_candidate_domain(),
                     order='sl_no asc, name asc', limit=2,
                 ) if tournament else self.browse()
-                batch = player | nxt
-                pj_img.warm_pj_stage_photos(self.env, batch)
-                # Hero encode is the slow path (full original) — do it off-request
-                # so the auctioneer drawer and projector JSON stay responsive.
-                pj_img.warm_pj_hero_photos_async(self.env, batch)
+                pj_img.warm_pj_stage_photos(self.env, player | nxt)
             except Exception:
                 _logger.debug(
                     'projector thumb warm failed player=%s', player.id, exc_info=True,

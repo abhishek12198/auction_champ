@@ -9,7 +9,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-  <script src="/auction_module/static/src/js/screen_fit.js?v=8"></script>
+  <script src="/auction_module/static/src/js/screen_fit.js?v=4"></script>
   <script src="/auction_module/static/src/js/screen_idle.js?v=1"></script>
   <title>Projector — <t t-if="tournament"><t t-esc="tournament.name"/></t></title>
   <t t-call="auction_module.page_head_favicon"/>
@@ -18,13 +18,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;family=Bebas+Neue&amp;family=Exo+2:wght@500;600;700;800;900&amp;family=Oswald:wght@500;600;700&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
   <style>
 /* ══ Fit all screens — slightly tighter for TV / projector ════════════ */
-html{font-size:16px;font-size:clamp(12px, calc(100vmin / 76), 22px);width:100%;height:100%;
+html{font-size:clamp(12px, calc(100vmin / 76), 22px);width:100%;height:100%;
   -webkit-text-size-adjust:100%}
 @media(min-aspect-ratio:21/9){html{font-size:clamp(12px, calc(100vh / 76), 22px)}}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden}
-/* Prefer % height over vh/dvh — O Browser fullscreen often mis-reports both. */
-body{min-height:100%;font-family:'Exo 2','Barlow Condensed',sans-serif;
+body{min-height:100%;min-height:100dvh;font-family:'Exo 2','Barlow Condensed',sans-serif;
   --pj-font-hero:'Barlow Condensed','Oswald',sans-serif;
   --pj-hero-w:700;
   --pj-font-ui:'Barlow Semi Condensed','Barlow Condensed',sans-serif;
@@ -211,19 +210,13 @@ body{min-height:100%;font-family:'Exo 2','Barlow Condensed',sans-serif;
   --ray:rgba(107,191,78,.16);
 }
 
-/* Pin with inset — avoid 100vh/100dvh here; O Browser often reports those as ~half screen. */
 #pj-root{position:fixed;inset:0;z-index:0;display:flex;flex-direction:column;
-  width:100%;height:100%;color:var(--tx);background:var(--bg);overflow:hidden;
+  width:100%;height:100%;height:100dvh;color:var(--tx);background:var(--bg);
   background-image:
     radial-gradient(90% 70% at 18% 45%, var(--ray) 0%, transparent 55%),
     radial-gradient(70% 55% at 88% 20%, var(--ray) 0%, transparent 50%),
     linear-gradient(160deg, var(--bg2), var(--bg));
 }
-html.pj-is-fs,html.pj-is-fs body{
-  width:100% !important;height:100% !important;min-height:100% !important;overflow:hidden !important}
-html.pj-is-fs #pj-root{
-  position:fixed !important;inset:0 !important;width:auto !important;height:auto !important;
-  max-height:none !important;zoom:1 !important;transform:none !important}
 .pj-sport-wash{position:absolute;inset:0;z-index:-1;pointer-events:none;
   background-position:center center;background-size:contain;background-repeat:no-repeat;
   opacity:.16}
@@ -1242,8 +1235,7 @@ html:not([data-theme="standard"]) .pj-recent-band{
   position:absolute;inset:0;z-index:2;min-width:0;min-height:0;
   transform-origin:center top;
   image-rendering:auto;
-  /* Shorter entrance — long transform animations felt laggy on O Browser. */
-  animation:pjHeroIn .38s cubic-bezier(.2,.8,.25,1) both}
+  animation:pjHeroIn .65s cubic-bezier(.2,.8,.25,1) both}
 .pj-photo.is-wait{
   opacity:0 !important;
   visibility:hidden !important;
@@ -1274,11 +1266,9 @@ html:not([data-theme="standard"]) .pj-recent-band{
 .pj-curtain{
   position:absolute;top:0;height:100%;width:52%;
   background:var(--bg);
+  background:color-mix(in srgb, var(--gold) 28%, var(--bg));
   will-change:transform;
   transition:transform .4s cubic-bezier(.22,.75,.25,1);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .pj-curtain{background:color-mix(in srgb, var(--gold) 28%, var(--bg))}
 }
 .pj-curtain-l{left:0;transform:translate3d(-104%,0,0)}
 .pj-curtain-r{right:0;transform:translate3d(104%,0,0)}
@@ -2110,24 +2100,13 @@ html:not([data-theme="standard"]) .pj-recent-band{
   background:linear-gradient(160deg, rgba(18,36,60,.4), rgba(8,16,30,.58))}
 
 /* Standard — trademark white field, no grey / beige / ink washes */
-html[data-theme="standard"] #pj-root::before,
-html[data-theme="standard"] #pj-root::after,
-[data-theme="standard"] #pj-root::before,
-[data-theme="standard"] #pj-root::after{
-  content:none !important;
-  display:none !important;
-  background:none !important;
-  box-shadow:none !important;
-  animation:none !important;
-}
 [data-theme="standard"] #pj-root,
 [data-theme="standard"] #pjBoardOverlay{
-  background:#FFFFFF !important;
-  background-image:none !important;
+  background:#FFFFFF;
+  background-image:none;
 }
 [data-theme="standard"] .pj-photo-side{
-  background:#FFFFFF !important;
-  box-shadow:none !important;
+  background:#FFFFFF;
 }
 [data-theme="standard"] .pj-spotlight{
   background:none;opacity:0;
@@ -2136,21 +2115,11 @@ html[data-theme="standard"] #pj-root::after,
   background:none;opacity:0;
 }
 [data-theme="standard"] .pj-info-side{
-  background:#FFFFFF !important;
+  background:#FFFFFF;
 }
 [data-theme="standard"] .pj-aside{
-  background:#FFFFFF !important;
-  box-shadow:none !important;
-  border-color:rgba(16,88,176,.28) !important;
-}
-[data-theme="standard"] .pj-name{
-  color:#1058B0 !important;
-  text-shadow:none !important;
-}
-[data-theme="standard"] .pj-base-val,
-[data-theme="standard"] .pj-live-bid__amount,
-[data-theme="standard"] .pj-live-bid__team-name{
-  text-shadow:none !important;
+  background:#FFFFFF;
+  box-shadow:none;
 }
 [data-theme="standard"] .pj-stat,
 [data-theme="standard"] .pj-bid-row{background:transparent;border-color:transparent}
@@ -3337,11 +3306,8 @@ html[data-theme="standard"] #pj-root::after,
         img.className = 'pj-photo' + (changed ? ' is-wait' : '');
         img.alt = p.name || '';
         img.setAttribute('data-src', nextSrc);
-        img.loading = 'eager';
         try { img.fetchPriority = 'high'; } catch (e) {}
         img.decoding = 'async';
-        /* Start the network fetch before inserting into the DOM when possible */
-        try { img.src = nextSrc; } catch (eSrc) {}
         if (mysteryHidden) img.style.filter = 'grayscale(1) brightness(0.72)';
         /* Keep current face visible until the next image is ready (no blank flash) */
         img.style.opacity = changed ? '' : '0';
@@ -4077,7 +4043,9 @@ html[data-theme="standard"] #pj-root::after,
   tickClock();
   setInterval(tickClock, 15000);
 
-  /* Prefetch next 1–2 sz=hero URLs so the following player paints from cache. */
+  /* After the current card is on screen, prefetch only the next 1–2 sz=pj
+     thumbs. Do NOT hit /remaining or pull every leftover original — that
+     used to stall the first projector paint on a single Odoo worker. */
   var _pjPreloadedUrls = Object.create(null);
   var _pjWarmTimer = null;
   function preloadStagePhotos(urls) {
@@ -4089,7 +4057,6 @@ html[data-theme="standard"] #pj-root::after,
       _pjPreloadedUrls[u] = 1;
       var im = new Image();
       im.decoding = 'async';
-      try { im.fetchPriority = i === 0 ? 'high' : 'low'; } catch (ePre) {}
       im.src = u;
     }
   }
@@ -4097,12 +4064,10 @@ html[data-theme="standard"] #pj-root::after,
     var urls = (result && result.next_photo_urls) || [];
     if (!urls.length) return;
     if (_pjWarmTimer) clearTimeout(_pjWarmTimer);
-    /* First next-player URL immediately; second shortly after. */
-    preloadStagePhotos(urls.slice(0, 1));
     _pjWarmTimer = setTimeout(function () {
       _pjWarmTimer = null;
       preloadStagePhotos(urls);
-    }, 120);
+    }, 200);
   }
 
   window.pjSponScroll = function(){};
@@ -4134,9 +4099,6 @@ html[data-theme="standard"] #pj-root::after,
     var btn = document.getElementById('pjFsBtn');
     var root = document.getElementById('pj-root');
     var active = !!pjFsElement();
-    try {
-      document.documentElement.classList.toggle('pj-is-fs', active);
-    } catch (eFs) {}
     if (root) root.classList.toggle('is-fs', active);
     if (!btn) return;
     btn.classList.toggle('is-fs', active);

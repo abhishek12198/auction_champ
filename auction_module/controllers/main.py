@@ -160,18 +160,11 @@ def _public_thumb_disk_put(dbname, etag, data):
 
 # Bump when the public squad face-crop changes, so browsers drop the old thumb.
 _SQ_CROP_VERSION = 'face5'
-# Bump when projector hero encode size/quality changes.
-_HERO_IMG_VERSION = 'h2'
 _YUNET_WARNED = False
 
 
 def _pj_photo_etag(model, record_id, field, write_date, sz):
-    if sz == 'sq':
-        extra = _SQ_CROP_VERSION
-    elif sz in ('hero', 'ov'):
-        extra = _HERO_IMG_VERSION
-    else:
-        extra = ''
+    extra = _SQ_CROP_VERSION if sz == 'sq' else ''
     return hashlib.md5(
         ('%s:%s:%s:%s:%s:%s' % (
             model, record_id, field, write_date or '', sz, extra,
@@ -232,16 +225,6 @@ def _binary_field_to_bytes(binary):
     return b''
 
 
-def _pj_photo_ver_src(env, player):
-    """Stable photo cache key — attachment checksum, not write_date."""
-    if not player or not player.id:
-        return ''
-    ver = _attachment_checksum(env, 'auction.team.player', player.id, 'photo')
-    if ver:
-        return ver
-    return player.write_date or str(player.id)
-
-
 def warm_pj_stage_photo(env, player):
     """Put this player's stored card JPEG into the in-worker sz=pj cache.
 
@@ -255,8 +238,7 @@ def warm_pj_stage_photo(env, player):
         if not raw or len(raw) < 32:
             return
         etag = _pj_photo_etag(
-            'auction.team.player', player.id, 'photo',
-            _pj_photo_ver_src(env, player), 'pj',
+            'auction.team.player', player.id, 'photo', player.write_date, 'pj',
         )
         cache_key = (env.cr.dbname, 'auction.team.player', player.id, 'photo', 'pj', etag)
         _public_img_cache_put(cache_key, raw)
@@ -264,77 +246,9 @@ def warm_pj_stage_photo(env, player):
         _logger.debug('warm pj stage photo failed player=%s', player.id, exc_info=True)
 
 
-def warm_pj_hero_photo(env, player):
-    """Encode + cache ``sz=hero`` so the projector does not wait on first paint.
-
-    Reads the original once, writes RAM + disk cache under the same etag the
-    public image route uses. Safe to call from a background thread after stage.
-    """
-    if not player or not player.id:
-        return
-    try:
-        binary = getattr(player, 'photo', None)
-        raw = _binary_field_to_bytes(binary)
-        if not raw or len(raw) < 32:
-            return
-        etag = _pj_photo_etag(
-            'auction.team.player', player.id, 'photo',
-            _pj_photo_ver_src(env, player), 'hero',
-        )
-        dbname = env.cr.dbname
-        cache_key = (dbname, 'auction.team.player', player.id, 'photo', 'hero', etag)
-        hit = _public_img_cache_get(cache_key) or _public_thumb_disk_get(dbname, etag)
-        if hit:
-            _public_img_cache_put(cache_key, hit)
-            return
-        # Match on-demand hero encode — sharp on projector, faster than phone originals.
-        encoded = image_process(
-            raw, size=(960, 1320), quality=78, output_format='JPEG',
-        ) or raw
-        if isinstance(encoded, str):
-            encoded = base64.b64decode(encoded)
-        if not encoded or len(encoded) < 32:
-            return
-        _public_img_cache_put(cache_key, encoded)
-        _public_thumb_disk_put(dbname, etag, encoded)
-    except Exception:
-        _logger.debug('warm pj hero photo failed player=%s', player.id, exc_info=True)
-
-
 def warm_pj_stage_photos(env, players):
     for player in players:
         warm_pj_stage_photo(env, player)
-
-
-def warm_pj_hero_photos_async(env, players):
-    """Warm hero JPEGs off the request path so stage writes stay snappy."""
-    if not players:
-        return
-    dbname = env.cr.dbname
-    ids = [int(p.id) for p in players if p and p.id]
-    if not ids:
-        return
-
-    def _run():
-        try:
-            registry = odoo.registry(dbname)
-            with registry.cursor() as cr:
-                from odoo.api import Environment
-                warm_env = Environment(cr, SUPERUSER_ID, {})
-                recs = warm_env['auction.team.player'].browse(ids).exists()
-                for player in recs:
-                    warm_pj_hero_photo(warm_env, player)
-        except Exception:
-            _logger.debug('async hero warm failed', exc_info=True)
-
-    try:
-        threading.Thread(target=_run, name='pj-hero-warm', daemon=True).start()
-    except Exception:
-        for player in players:
-            try:
-                warm_pj_hero_photo(env, player)
-            except Exception:
-                pass
 
 
 def _http_response(data, headers=None, cookies=None, status=200):
@@ -4342,9 +4256,7 @@ class Auction(http.Controller):
             elif sz == 'ov':
                 size, quality = (720, 960), 76
             elif sz == 'hero':
-                # 960×1320 is sharp on projector/TV and encodes ~2× faster than
-                # 1200×1650 from multi‑MB phone uploads (first paint used to stall).
-                size, quality = (960, 1320), 78
+                size, quality = (1200, 1650), 82
             else:
                 size, quality = (480, 640), 78
             try:
@@ -4421,8 +4333,7 @@ class Auction(http.Controller):
         if sz in ('pj', 'bs', 'reg', 'rt', 'sq', 'hero', 'ov'):
             cache_key = (request.env.cr.dbname, model, record_id, field, sz, etag)
             hit = _public_img_cache_get(cache_key)
-            # Persist projector-stage + squad thumbs across workers/restarts.
-            if not hit and sz in ('sq', 'hero', 'ov'):
+            if not hit and sz == 'sq':
                 hit = _public_thumb_disk_get(request.env.cr.dbname, etag)
                 if hit:
                     _public_img_cache_put(cache_key, hit)
@@ -4484,7 +4395,7 @@ class Auction(http.Controller):
             return request.not_found()
         if cache_key:
             _public_img_cache_put(cache_key, image_bytes)
-            if sz in ('sq', 'hero', 'ov'):
+            if sz == 'sq':
                 _public_thumb_disk_put(request.env.cr.dbname, etag, image_bytes)
         return self._public_image_response(image_bytes, etag=etag, immutable=immutable)
 
@@ -9074,8 +8985,8 @@ def _pj_player_photo_url(db_name, player, projector_size=False, env=None):
     the overlay threw away the photo it had already prefetched and encoded a
     new hero JPEG while the card showed the name initial.
 
-    Stage photos use ``sz=hero``: a cached JPEG capped at 960×1320. The raw
-    multi‑MB original is what made the first projector photo slow, and
+    Stage photos use ``sz=hero``: a cached JPEG capped at 1200×1650. The raw
+    1600×2200 original is what made the first projector photo slow, and
     ``sz=pj`` is the small print card, which looks soft on a projector.
 
     ``projector_size=True`` is only for remaining-player thumbs (``sz=pj``).
