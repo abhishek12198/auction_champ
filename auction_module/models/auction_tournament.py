@@ -804,6 +804,13 @@ class AuctionTournament(models.Model):
         store=False,
         help='Share this public link with players so they can self-register for the tournament.',
     )
+    publish_registration_on_website = fields.Boolean(
+        string='Publish Registration on Website',
+        default=False,
+        help='When enabled, the website calendar tournament profile shows a '
+             'Registration Form button in Overview. The live-board profile link '
+             'never shows this button.',
+    )
     admin_registration_url = fields.Char(
         string='Admin Registration URL',
         compute='_compute_urls',
@@ -845,6 +852,13 @@ class AuctionTournament(models.Model):
         store=False,
         help='Public share link for outsiders to watch the auction live '
              '(/…/auction/live-board). Board must be Live; optional Tournament Code gate applies.',
+    )
+    publish_live_board_on_website = fields.Boolean(
+        string='Publish Live Board on Website',
+        default=False,
+        help='When enabled, the website calendar tournament profile shows a '
+             'Live Board button in Overview. The live-board profile link never '
+             'shows this button.',
     )
     has_teams = fields.Boolean(
         string='Has Teams',
@@ -1799,6 +1813,8 @@ class AuctionTournament(models.Model):
         default.setdefault('player_contact_unique', False)
         default.setdefault('show_registered_players', True)
         default.setdefault('show_registration_icon_players', False)
+        default.setdefault('publish_registration_on_website', False)
+        default.setdefault('publish_live_board_on_website', False)
         new = super().copy(default)
         new._ensure_default_tier()
         return new
@@ -1924,6 +1940,8 @@ class AuctionTournament(models.Model):
                 # registration toggle
                 'registration_open',
                 'player_contact_unique',
+                'publish_registration_on_website',
+                'publish_live_board_on_website',
                 # dashboard settings timings / jersey / unit
                 'sold_display_seconds', 'next_player_countdown',
                 'owner_bid_timer_seconds',
@@ -4404,6 +4422,8 @@ class AuctionTournament(models.Model):
         'poster_image', 'social_share_image', 'youtube_url',
         'registration_open', 'live_board_active', 'live_board_code_protected',
         'live_bid_sound', 'sold_coin_sound',
+        'publish_registration_on_website',
+        'publish_live_board_on_website',
         'sold_display_seconds', 'next_player_countdown',
         'owner_bid_timer_seconds',
         'enable_jersey_section', 'point_unit_id',
@@ -4741,6 +4761,8 @@ class AuctionTournament(models.Model):
             'show_capacity': bool(rec.show_registration_capacity),
             'show_registered': bool(rec.show_registered_players),
             'show_icon_reg': bool(rec.show_registration_icon_players),
+            'publish_registration_on_website': bool(rec.publish_registration_on_website),
+            'publish_live_board_on_website': bool(rec.publish_live_board_on_website),
             'expose_org_id': bool(rec.expose_registered_org_id),
             'expose_address': bool(rec.expose_registered_address),
             'address_required': bool(rec.player_address_required),

@@ -4762,8 +4762,184 @@ class Auction(http.Controller):
             })
         return out
 
-    def _render_live_board_profile(self, tournament, db_name, theme, profile_url=None, back_url=None):
-        """Public tournament profile shown after the auction is finished."""
+    def _live_board_icon_groups(self, tournament, db_name):
+        """Reserved/icon players grouped by icon-tier category for the profile tab."""
+        if not tournament:
+            return []
+        Tier = request.env['auction.player.tier'].sudo()
+        Player = request.env['auction.team.player'].sudo().with_context(active_test=False)
+        icon_tiers = Tier.search([
+            ('tournament_id', '=', tournament.id),
+            ('is_an_icon_tier', '=', True),
+        ], order='sequence asc, name asc, id asc')
+        players = Player.search([
+            ('tournament_id', '=', tournament.id),
+            '|',
+            ('icon_player', '=', True),
+            ('tier_id.is_an_icon_tier', '=', True),
+        ], order='name asc, id asc')
+        buckets = {tier.id: [] for tier in icon_tiers}
+        orphan = []  # icon players without a reserved tier
+
+        for player in players:
+            tier = player.tier_id
+            team = player.assigned_team_id
+            if not team:
+                # Fall back to auction sale team when assigned_team is empty
+                line = request.env['auction.auction.player'].sudo().search([
+                    ('player_id', '=', player.id),
+                    ('auction_id.tournament_id', '=', tournament.id),
+                ], limit=1, order='id desc')
+                team = line.auction_id.team_id if line else False
+            try:
+                role = tournament._top_bid_role(player)
+            except Exception:
+                role = (player.role or '').strip() or 'Player'
+            photo_url = ''
+            if _pj_has_binary(player, 'photo'):
+                photo_url = self._live_board_image_url(
+                    db_name, 'auction.team.player', player.id, 'photo', sz='sq',
+                )
+            team_logo_url = ''
+            if team and _pj_has_binary(team, 'logo'):
+                team_logo_url = self._live_board_image_url(
+                    db_name, 'auction.team', team.id, 'logo',
+                )
+            row = {
+                'name': (player.name or '').strip(),
+                'role': (role or 'Player').strip(),
+                'photo_url': photo_url,
+                'team_name': (team.name if team else '') or '',
+                'team_logo_url': team_logo_url,
+            }
+            if tier and tier.id in buckets:
+                buckets[tier.id].append(row)
+            else:
+                orphan.append(row)
+
+        groups = []
+        for tier in icon_tiers:
+            rows = buckets.get(tier.id) or []
+            if not rows:
+                continue
+            groups.append({
+                'tier_id': tier.id,
+                'tier_name': (tier.name or 'Icon').strip().upper(),
+                'tier_color': (tier.color or '') or '',
+                'players': rows,
+                'count': len(rows),
+            })
+        if orphan:
+            groups.append({
+                'tier_id': 0,
+                'tier_name': 'ICON PLAYERS',
+                'tier_color': '',
+                'players': orphan,
+                'count': len(orphan),
+            })
+        return groups
+
+    def _live_board_registered_players(self, tournament, db_name):
+        """Public registered-player photo + name for the incomplete calendar profile."""
+        if not tournament:
+            return []
+        Player = request.env['auction.team.player'].sudo()
+        players = Player.search([
+            ('tournament_id', '=', tournament.id),
+            ('active', '=', True),
+        ], order='sl_no asc, name asc, id asc')
+        out = []
+        for player in players:
+            name = (player.name or '').strip()
+            if not name:
+                continue
+            photo_url = ''
+            if _pj_has_binary(player, 'photo'):
+                photo_url = self._live_board_image_url(
+                    db_name, 'auction.team.player', player.id, 'photo', sz='sq',
+                )
+            out.append({'name': name, 'photo_url': photo_url})
+        return out
+
+    def _live_board_profile_boards(self, tournament, db_name):
+        """Public pool groups + fixture matches for the website tournament profile."""
+        empty = {'pools': [], 'fixture': False}
+        if not tournament:
+            return empty
+        Wizard = request.env['auction.team.pool.wizard'].sudo()
+        pools = []
+        fixture = False
+        raw_pools = getattr(tournament, 'pool_draw_json', None) or ''
+        raw_fixture = getattr(tournament, 'fixture_schedule_json', None) or ''
+        if raw_pools:
+            try:
+                data = json.loads(raw_pools)
+                pools, _tname = Wizard._client_build_pools(
+                    data.get('structure') or [],
+                    data.get('pool_names') or [],
+                )
+            except Exception:
+                _logger.debug('profile pools parse failed', exc_info=True)
+                pools = []
+        if raw_fixture:
+            try:
+                fixture = Wizard._client_refresh_fixture(json.loads(raw_fixture))
+                if fixture and not fixture.get('matches'):
+                    fixture = False
+            except Exception:
+                _logger.debug('profile fixture parse failed', exc_info=True)
+                fixture = False
+
+        def _public_team(team_payload):
+            if not team_payload:
+                return team_payload
+            tid = team_payload.get('id')
+            out = dict(team_payload)
+            if tid and out.get('logo_url'):
+                out['logo_url'] = self._live_board_image_url(
+                    db_name, 'auction.team', int(tid), 'logo',
+                )
+            return out
+
+        public_pools = []
+        for pool in pools or []:
+            public_pools.append({
+                'index': pool.get('index'),
+                'name': pool.get('name') or '',
+                'teams': [_public_team(dict(t)) for t in (pool.get('teams') or [])],
+            })
+        public_fixture = False
+        if fixture:
+            matches = []
+            for match in fixture.get('matches') or []:
+                matches.append({
+                    'group': match.get('group') or '',
+                    'section': match.get('section') or '',
+                    'team_a': _public_team(dict(match.get('team_a') or {})),
+                    'team_b': _public_team(dict(match.get('team_b') or {})),
+                })
+            if matches:
+                public_fixture = {
+                    'tournament': fixture.get('tournament') or '',
+                    'subtitle': fixture.get('subtitle') or '',
+                    'fixture_type': fixture.get('fixture_type') or '',
+                    'matches': matches,
+                }
+        return {
+            'pools': public_pools,
+            'fixture': public_fixture,
+        }
+
+    def _render_live_board_profile(
+        self, tournament, db_name, theme, profile_url=None, back_url=None,
+        auction_complete=None, website_profile=False,
+    ):
+        """Public tournament profile (finished auction, or incomplete calendar preview)."""
+        if auction_complete is None:
+            auction_complete = bool(self._live_board_auction_complete(tournament))
+        else:
+            auction_complete = bool(auction_complete)
+        website_profile = bool(website_profile)
         logo_url = ''
         if _pj_has_binary(tournament, 'logo'):
             logo_url = self._live_board_image_url(
@@ -4794,14 +4970,45 @@ class Auction(http.Controller):
             season = ''
         registrations, sold_count, unsold_count = self._live_board_profile_stats(tournament)
         teams = self._live_board_squad_teams(tournament, db_name)
-        top_bids = self._live_board_top_bids(tournament, db_name, limit=10)
+        top_bids = (
+            self._live_board_top_bids(tournament, db_name, limit=10)
+            if auction_complete else []
+        )
         highest_bid = top_bids[0] if top_bids else None
+        icon_groups = self._live_board_icon_groups(tournament, db_name)
+        show_registered = (
+            (not auction_complete) and bool(tournament.show_registered_players)
+        )
+        registered_players = (
+            self._live_board_registered_players(tournament, db_name)
+            if show_registered else []
+        )
         roles = sorted({
             (player.get('role') or '').strip()
             for team in teams
             for player in team.get('players') or []
             if not player.get('is_icon') and (player.get('role') or '').strip()
-        })
+        }) if auction_complete else []
+        show_registration_cta = (
+            website_profile and bool(tournament.publish_registration_on_website)
+        )
+        registration_open = bool(tournament.registration_open)
+        show_reg_link = (
+            show_registration_cta
+            and registration_open
+            and bool(tournament.registration_url)
+        )
+        show_live_link = (
+            website_profile
+            and bool(tournament.publish_live_board_on_website)
+            and bool(tournament.live_board_url)
+        )
+        boards = (
+            self._live_board_profile_boards(tournament, db_name)
+            if website_profile else {'pools': [], 'fixture': False}
+        )
+        profile_pools = boards.get('pools') or []
+        profile_fixture = boards.get('fixture') or False
         return request.render('auction_module.live_board_profile_template', {
             'tournament': tournament,
             'theme': theme,
@@ -4822,7 +5029,24 @@ class Auction(http.Controller):
             'teams': teams,
             'top_bids': top_bids,
             'highest_bid': highest_bid,
+            'icon_groups': icon_groups,
             'roles': roles,
+            'auction_complete': auction_complete,
+            'show_registered_players': show_registered,
+            'registered_players': registered_players,
+            'website_profile': website_profile,
+            'show_registration_cta': show_registration_cta,
+            'show_registration_link': show_reg_link,
+            'registration_open': registration_open,
+            'show_live_board_link': show_live_link,
+            'registration_url': tournament.registration_url or '',
+            'live_board_url': tournament.live_board_url or '',
+            'profile_pools': profile_pools,
+            'profile_fixture': profile_fixture,
+            'show_pools_tab': bool(profile_pools),
+            'show_fixtures_tab': bool(
+                profile_fixture and profile_fixture.get('matches')
+            ),
             'squads_url': '/%s/%s/auction/squads' % (db_name, tournament.slug),
             'profile_url': profile_url or (
                 '/%s/%s/tournament/profile' % (db_name, tournament.slug)

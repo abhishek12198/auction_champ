@@ -826,6 +826,13 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                 '<div class="tsu-grid tsu-grid-2">',
                     this._linkCard('Player registration', u.registration, 'action_open_registration_link',
                         this._btn('WhatsApp', {action: 'action_share_whatsapp', icon: 'fa-whatsapp'})),
+                    this._switchCard(
+                        'Publish in Website?',
+                        'publish_registration_on_website',
+                        !!this._fieldVal('publish_registration_on_website', d.publish_registration_on_website),
+                        this._fieldVal('publish_registration_on_website', d.publish_registration_on_website) ? 'On' : 'Off',
+                        'Show Registration Form on the website calendar Overview'
+                    ),
                     this._editCard('WhatsApp group',
                         '<input type="url" class="tsu-input tsu-edit-input" data-field="whatsapp_group_link" value="' +
                         esc(wa) + '" placeholder="https://chat.whatsapp.com/..."/>' +
@@ -998,6 +1005,13 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                 '<div class="tsu-grid tsu-grid-2">',
                     this._linkCard('Projector', u.projector, 'action_open_projector_link', '', '', 'tsu-mobile-disable'),
                     this._linkCard('Public live board', u.live_board, 'action_open_live_board', '', '', '', this._liveBoardOpenOpts(d)),
+                    this._switchCard(
+                        'Publish Live Board in Website?',
+                        'publish_live_board_on_website',
+                        !!this._fieldVal('publish_live_board_on_website', d.publish_live_board_on_website),
+                        this._fieldVal('publish_live_board_on_website', d.publish_live_board_on_website) ? 'On' : 'Off',
+                        'Show Live Board on the website calendar Overview'
+                    ),
                     this._linkCard('Bid Summary', u.bid_summary, 'action_open_bid_summary', '', '', '', this._bidSummaryOpenOpts(d)),
                     this._linkCard('Squad View', u.squad_view, 'action_open_squad_display'),
                     this._linkCard('YouTube overlay', u.youtube_overlay, 'action_open_youtube_overlay'),
@@ -1315,7 +1329,12 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                 this._call(map[field]);
                 return;
             }
-            if (field === 'live_bid_sound' || field === 'sold_coin_sound') {
+            if (
+                field === 'live_bid_sound'
+                || field === 'sold_coin_sound'
+                || field === 'publish_registration_on_website'
+                || field === 'publish_live_board_on_website'
+            ) {
                 this.dirty[field] = ev.currentTarget.checked;
                 this._onSave();
             }

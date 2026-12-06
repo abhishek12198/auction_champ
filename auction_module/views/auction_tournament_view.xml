@@ -758,6 +758,10 @@
                                                    help="Show or hide the Registration Capacity slab on the public player registration form."/>
                                             <field name="show_registered_players" widget="boolean_toggle"
                                                    help="Show or hide the “Players registered so far” button and popup on the public registration page. On by default."/>
+                                            <field name="publish_registration_on_website"
+                                                   widget="boolean_toggle"
+                                                   string="Publish in Website?"
+                                                   help="Show a Registration Form button on the website calendar tournament Overview."/>
                                             <field name="show_registration_icon_players" widget="boolean_toggle"
                                                    help="Show or hide the Icon Players button and popup on the public registration page. Off by default."/>
                                             <field name="expose_registered_org_id" widget="boolean_toggle"
@@ -791,6 +795,10 @@
                                             <field name="live_board_code_protected"
                                                    string="Lock by Tournament Code"
                                                    widget="boolean_toggle"/>
+                                            <field name="publish_live_board_on_website"
+                                                   widget="boolean_toggle"
+                                                   string="Publish in Website?"
+                                                   help="Show a Live Board button on the website calendar tournament Overview."/>
                                             <field name="live_bid_sound"
                                                    widget="boolean_toggle"/>
                                             <field name="sold_coin_sound"
@@ -819,6 +827,10 @@
                                         <group string="Share URL">
                                             <field name="registration_url" widget="CopyClipboardChar"
                                                    readonly="1" string="Registration URL"/>
+                                            <field name="publish_registration_on_website"
+                                                   widget="boolean_toggle"
+                                                   string="Publish in Website?"
+                                                   help="Show a Registration Form button on the website calendar tournament Overview."/>
                                             <field name="whatsapp_group_link"
                                                    placeholder="https://chat.whatsapp.com/..."
                                                    help="Players will see a 'Join WhatsApp Group' button after registering."/>
@@ -1006,6 +1018,10 @@
                                         <group string="Share URL">
                                             <field name="live_board_url" widget="CopyClipboardChar"
                                                    readonly="1" string="Live Board URL"/>
+                                            <field name="publish_live_board_on_website"
+                                                   widget="boolean_toggle"
+                                                   string="Publish in Website?"
+                                                   help="Show a Live Board button on the website calendar tournament Overview."/>
                                             <field name="live_board_screen_idle_min"/>
                                         </group>
                                         <group string="How it works">

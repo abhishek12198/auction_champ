@@ -302,13 +302,271 @@
     }
     .tp-btn-gold { background: linear-gradient(180deg, var(--tp-accent2), var(--tp-accent)); color: var(--tp-on); }
     .tp-btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+    .tp-link-actions {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px dashed color-mix(in srgb, var(--tp-line) 80%, transparent);
+    }
+    .tp-link-btn {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .tp-link-btn:hover { transform: translateY(-1px); }
+    .tp-link-btn .tp-link-ico {
+      width: 1.15em;
+      height: 1.15em;
+      display: inline-grid;
+      place-items: center;
+      font-size: 1.05em;
+      line-height: 1;
+    }
+    .tp-link-reg {
+      color: #fff;
+      background: linear-gradient(180deg, #2f9e6a, #1f7a4f);
+      box-shadow: 0 8px 18px rgba(31, 122, 79, 0.28);
+    }
+    .tp-link-reg-done {
+      color: #1b5e20;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding-left: 2px;
+      padding-right: 2px;
+      cursor: default;
+      pointer-events: none;
+      flex: 0 1 auto;
+    }
+    .tp-link-reg-done:hover { transform: none; }
+    html[data-theme="website"] .tp-link-reg-done {
+      color: #1b5e20;
+      background: transparent;
+      border: 0;
+    }
+    .tp-link-live {
+      color: #fff;
+      background: linear-gradient(180deg, #e53935, #b71c1c);
+      box-shadow: 0 8px 18px rgba(183, 28, 28, 0.28);
+    }
+    .tp-link-live .tp-link-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+      animation: tp-live-pulse 1.4s ease-out infinite;
+    }
+    @keyframes tp-live-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(255, 255, 255, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+    }
+    html[data-theme="website"] .tp-link-reg {
+      background: linear-gradient(180deg, #2e7d32, #1b5e20);
+      color: #fff;
+    }
+    html[data-theme="website"] .tp-link-live {
+      background: linear-gradient(180deg, #d32f2f, #b71c1c);
+      color: #fff;
+    }
     .tp-note { margin: 14px 0 0; color: rgba(255,255,255,0.78); font-size: 0.9rem; line-height: 1.5; max-width: 640px; }
     .tp-strip, .tp-panel, .tp-stat, .tp-team, .tp-squad, .tp-sold,
-    .tp-highbid, .tp-bid {
+    .tp-highbid, .tp-bid, .tp-icon-card, .tp-icon-group {
       background: var(--tp-card);
       color: var(--tp-ink);
       border: 1px solid var(--tp-line);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .tp-icon-group {
+      border-radius: 16px;
+      margin: 0 0 12px;
+      overflow: hidden;
+      padding: 0;
+    }
+    .tp-icon-group:last-child { margin-bottom: 0; }
+    .tp-icon-head {
+      width: 100%;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      min-height: 56px;
+      text-align: left;
+      font: inherit;
+    }
+    .tp-icon-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex: 0 0 12px;
+      background: var(--tp-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--tp-accent) 22%, transparent);
+    }
+    .tp-icon-head strong {
+      display: block;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .tp-icon-count {
+      margin-left: auto;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--tp-muted);
+      white-space: nowrap;
+    }
+    .tp-icon-caret {
+      flex: 0 0 auto;
+      color: var(--tp-muted);
+      font-size: 0.9rem;
+      transition: transform 0.15s ease;
+    }
+    .tp-icon-group.is-open .tp-icon-caret { transform: rotate(180deg); }
+    .tp-icon-body { display: none; padding: 0 14px 14px; }
+    .tp-icon-group.is-open .tp-icon-body { display: block; }
+    .tp-icon-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tp-icon-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      border-radius: 16px;
+      padding: 14px 12px 12px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .tp-icon-card .tp-photo {
+      width: 100%;
+      max-width: 132px;
+      margin: 0 auto 10px;
+    }
+    .tp-icon-card .tp-photo img,
+    .tp-icon-ph {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      height: auto;
+      border-radius: 14px;
+      object-fit: cover;
+      object-position: center top;
+      background: var(--tp-field);
+      display: block;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+    }
+    .tp-icon-ph {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--tp-field-ink);
+    }
+    .tp-icon-card b {
+      display: block;
+      margin: 0 0 6px;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 1.05rem;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .tp-icon-card .tp-pmeta {
+      margin: 0 0 8px;
+      justify-content: center;
+    }
+    .tp-icon-card .tp-teamline {
+      justify-content: center;
+      width: 100%;
+      margin: 0;
+    }
+    .tp-reg-grid {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tp-reg-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      border-radius: 16px;
+      padding: 14px 12px 12px;
+      min-width: 0;
+      border: 1px solid var(--tp-line);
+      background: var(--tp-card);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .tp-reg-card .tp-photo {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto 8px;
+    }
+    .tp-reg-card .tp-photo img,
+    .tp-reg-ph {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      height: auto;
+      border-radius: 14px;
+      object-fit: cover;
+      object-position: center top;
+      background: var(--tp-field);
+      display: block;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+    }
+    .tp-reg-ph {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--tp-field-ink);
+    }
+    .tp-reg-card b {
+      display: block;
+      margin: 0;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 1.05rem;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
     }
     .tp-highbid {
       display: grid;
@@ -612,6 +870,134 @@
     .tp-tab.is-on { background: var(--tp-accent); color: var(--tp-on); border-color: transparent; }
     .tp-panel { display: none; border-radius: 18px; padding: 16px; }
     .tp-panel.is-on { display: block; }
+    .tp-pool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tp-pool {
+      border: 1px solid var(--tp-line);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--tp-card);
+      min-width: 0;
+    }
+    .tp-pool-hd {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--tp-line);
+      background: color-mix(in srgb, var(--tp-accent) 12%, transparent);
+    }
+    .tp-pool-k {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tp-muted);
+    }
+    .tp-pool-name {
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .tp-pool-count {
+      margin-left: auto;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--tp-muted);
+      text-transform: uppercase;
+    }
+    .tp-pool-list { display: grid; gap: 0; }
+    .tp-pool-team {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-top: 1px solid color-mix(in srgb, var(--tp-line) 70%, transparent);
+      min-width: 0;
+    }
+    .tp-pool-team:first-child { border-top: 0; }
+    .tp-pool-no {
+      flex: 0 0 22px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--tp-muted);
+    }
+    .tp-pool-logo,
+    .tp-pool-ph {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: var(--tp-field);
+      flex: 0 0 34px;
+    }
+    .tp-pool-ph {
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--tp-field-ink);
+    }
+    .tp-pool-team-name {
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    .tp-fx-sub {
+      margin: 0 0 12px;
+      color: var(--tp-muted);
+      font-weight: 700;
+    }
+    .tp-fx-list { display: grid; gap: 8px; }
+    .tp-fx-sec {
+      margin-top: 8px;
+      padding: 8px 4px 2px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tp-accent);
+    }
+    .tp-fx-sec:first-child { margin-top: 0; }
+    .tp-fx {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--tp-line);
+      border-radius: 14px;
+      background: var(--tp-card);
+    }
+    .tp-fx-n {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--tp-muted);
+    }
+    .tp-fx-side {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .tp-fx-side.right { justify-content: flex-end; text-align: right; }
+    .tp-fx-side.right .tp-pool-team-name { order: -1; }
+    .tp-fx-vs {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--tp-accent);
+    }
     .tp-split { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr); gap: 16px; }
     .tp-dl { margin: 0; display: grid; gap: 8px; }
     .tp-dl div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--tp-line); }
@@ -621,7 +1007,21 @@
     .tp-team { border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .tp-team img, .tp-team-ph { width: 64px; height: 64px; border-radius: 14px; object-fit: contain; background: var(--tp-field); }
     .tp-team-ph { display: flex; align-items: center; justify-content: center; font-size: 28px; }
-    .tp-team h3 { margin: 0; font-size: 1.02rem; }
+    .tp-team h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .tp-squad-head strong {
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .tp-highbid-team,
+    .tp-teamline {
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
     .tp-muted { color: var(--tp-muted); font-size: 0.84rem; line-height: 1.4; }
     .tp-team .tp-btn { margin-top: auto; }
     .tp-squad { border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
@@ -816,6 +1216,8 @@
       .tp-chip { font-size: 0.62rem; padding: 4px 8px; }
       .tp-btn { min-height: 38px; padding: 8px 10px; font-size: 0.78rem; }
       .tp-actions { gap: 6px; margin-top: 10px; }
+      .tp-link-actions { gap: 6px; margin-top: 12px; padding-top: 12px; }
+      .tp-link-btn { min-height: 40px; padding: 8px 8px; font-size: 0.68rem; letter-spacing: 0.01em; }
       .tp-strip, .tp-panel, .tp-stat, .tp-team { border-radius: 12px; }
       .tp-panel { padding: 10px; }
       .tp-stat { padding: 8px 10px; }
@@ -859,6 +1261,45 @@
       .tp-bid .tp-photo { max-width: 100%; }
       .tp-bid b { font-size: 0.88rem; }
       .tp-bid-pts { font-size: 0.95rem; padding: 5px 9px; }
+      .tp-icon-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .tp-pool-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .tp-fx {
+        grid-template-columns: 32px minmax(0, 1fr);
+        grid-template-areas:
+          "n a"
+          ". vs"
+          ". b";
+        gap: 6px 8px;
+      }
+      .tp-fx-n { grid-area: n; }
+      .tp-fx-side:first-of-type { grid-area: a; }
+      .tp-fx-vs { grid-area: vs; justify-self: center; }
+      .tp-fx-side.right {
+        grid-area: b;
+        justify-content: flex-start;
+        text-align: left;
+      }
+      .tp-fx-side.right .tp-pool-team-name { order: 0; }
+      .tp-reg-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .tp-reg-card { padding: 8px 6px; border-radius: 12px; }
+      .tp-reg-card .tp-photo { max-width: 100%; }
+      .tp-reg-card b { font-size: 0.72rem; }
+      .tp-reg-ph { font-size: 1.4rem; }
+      .tp-icon-group { border-radius: 12px; margin-bottom: 8px; }
+      .tp-icon-head { padding: 8px 10px; min-height: 48px; gap: 8px; }
+      .tp-icon-head strong { font-size: 0.95rem; }
+      .tp-icon-body { padding: 0 8px 10px; }
+      .tp-icon-card { padding: 10px 8px; border-radius: 12px; }
+      .tp-icon-card b { font-size: 0.88rem; }
       .tp-tab {
         min-height: 38px;
         min-width: 0;
@@ -937,7 +1378,10 @@
     }
   </style>
 </head>
-<body class="tp-body" t-att-data-share-url="profile_url" t-att-data-status-url="'/%s/%s/auction/live-board/data' % (db_name, tournament.slug)">
+<body class="tp-body"
+      t-att-data-share-url="profile_url"
+      t-att-data-auction-complete="'1' if auction_complete else '0'"
+      t-att-data-status-url="'/%s/%s/auction/live-board/data' % (db_name, tournament.slug)">
   <main class="lb-wrap tp">
     <nav class="tp-crumb" t-if="back_url" aria-label="Breadcrumb">
       <a t-att-href="back_url">Calendar</a>
@@ -961,7 +1405,12 @@
         </t>
         <div>
           <div class="tp-kicker">
-            <span class="tp-chip tp-done">✓ Auction completed</span>
+            <t t-if="auction_complete">
+              <span class="tp-chip tp-done">✓ Auction completed</span>
+            </t>
+            <t t-else="">
+              <span class="tp-chip">Tournament</span>
+            </t>
             <t t-if="sport_label"><span class="tp-chip"><t t-esc="sport_label"/></span></t>
           </div>
           <h1 class="tp-title"><t t-esc="tournament.name"/></h1>
@@ -971,10 +1420,20 @@
             <span><t t-if="venue"><t t-esc="venue"/></t><t t-else="">Venue to be announced</t></span>
           </div>
           <div class="tp-actions">
-            <button type="button" class="tp-btn tp-btn-gold" data-tab-jump="squads">VIEW TEAMS AND SQUADS</button>
+            <t t-if="auction_complete">
+              <button type="button" class="tp-btn tp-btn-gold" data-tab-jump="squads">VIEW TEAMS AND SQUADS</button>
+            </t>
+            <t t-elif="show_registered_players">
+              <button type="button" class="tp-btn tp-btn-gold" data-tab-jump="registered">REGISTERED PLAYERS</button>
+            </t>
             <button type="button" class="tp-btn tp-btn-ghost" id="tp-share">SHARE TOURNAMENT</button>
           </div>
-          <p class="tp-note">All auction activities have been completed. Explore the participating teams and their final squads.</p>
+          <t t-if="auction_complete">
+            <p class="tp-note">All auction activities have been completed. Explore the participating teams and their final squads.</p>
+          </t>
+          <t t-else="">
+            <p class="tp-note">Tournament details and registration progress. Auction results will appear here once the auction is complete.</p>
+          </t>
         </div>
       </div>
     </section>
@@ -998,20 +1457,38 @@
 
     <section class="tp-stats">
       <article class="tp-stat reg"><em>Registered players</em><strong><t t-esc="registrations"/></strong></article>
-      <article class="tp-stat sold"><em>Sold players</em><strong><t t-esc="sold_count"/></strong></article>
-      <article class="tp-stat unsold"><em>Unsold players</em><strong><t t-esc="unsold_count"/></strong></article>
+      <t t-if="auction_complete">
+        <article class="tp-stat sold"><em>Sold players</em><strong><t t-esc="sold_count"/></strong></article>
+        <article class="tp-stat unsold"><em>Unsold players</em><strong><t t-esc="unsold_count"/></strong></article>
+      </t>
       <article class="tp-stat teams"><em>Participating teams</em><strong><t t-esc="team_count"/></strong></article>
     </section>
 
     <nav class="tp-tabs" aria-label="Tournament sections">
       <button type="button" class="tp-tab is-on" data-tab="overview">OVERVIEW</button>
-      <button type="button" class="tp-tab" data-tab="topbids">POWER PICKS</button>
-      <button type="button" class="tp-tab" data-tab="squads">TEAMS AND SQUADS</button>
-      <button type="button" class="tp-tab" data-tab="sold">SOLD PLAYERS</button>
+      <t t-if="auction_complete">
+        <button type="button" class="tp-tab" data-tab="topbids">POWER PICKS</button>
+      </t>
+      <t t-if="show_registered_players">
+        <button type="button" class="tp-tab" data-tab="registered">REGISTERED PLAYERS</button>
+      </t>
+      <t t-if="icon_groups">
+        <button type="button" class="tp-tab" data-tab="icons">RESERVED PLAYERS</button>
+      </t>
+      <t t-if="show_pools_tab">
+        <button type="button" class="tp-tab" data-tab="pools">POOLS</button>
+      </t>
+      <t t-if="show_fixtures_tab">
+        <button type="button" class="tp-tab" data-tab="fixtures">FIXTURES</button>
+      </t>
+      <t t-if="auction_complete">
+        <button type="button" class="tp-tab" data-tab="squads">TEAMS AND SQUADS</button>
+        <button type="button" class="tp-tab" data-tab="sold">SOLD PLAYERS</button>
+      </t>
     </nav>
 
     <section class="tp-panel is-on" data-panel="overview">
-      <t t-if="highest_bid">
+      <t t-if="auction_complete and highest_bid">
         <article class="tp-highbid">
           <div class="tp-highbid-photo">
             <t t-if="highest_bid.get('photo_url')">
@@ -1055,10 +1532,34 @@
             <div><dt>Venue</dt><dd><t t-esc="venue or 'To be announced'"/></dd></div>
             <t t-if="organizer_name"><div><dt>Organizer</dt><dd><t t-esc="organizer_name"/></dd></div></t>
             <div><dt>Registered</dt><dd><t t-esc="registrations"/></dd></div>
-            <div><dt>Sold</dt><dd><t t-esc="sold_count"/></dd></div>
-            <div><dt>Unsold</dt><dd><t t-esc="unsold_count"/></dd></div>
+            <t t-if="auction_complete">
+              <div><dt>Sold</dt><dd><t t-esc="sold_count"/></dd></div>
+              <div><dt>Unsold</dt><dd><t t-esc="unsold_count"/></dd></div>
+            </t>
             <div><dt>Teams</dt><dd><t t-esc="team_count"/></dd></div>
           </dl>
+          <t t-if="show_registration_cta or show_live_board_link">
+            <div class="tp-link-actions" aria-label="Public tournament links">
+              <t t-if="show_registration_link">
+                <a class="tp-link-btn tp-link-reg" t-att-href="registration_url" target="_blank" rel="noopener">
+                  <span class="tp-link-ico" aria-hidden="true">📝</span>
+                  <span>Registration Form</span>
+                </a>
+              </t>
+              <t t-elif="show_registration_cta">
+                <span class="tp-link-btn tp-link-reg-done" role="status">
+                  <span class="tp-link-ico" aria-hidden="true">✓</span>
+                  <span>Registration Completed</span>
+                </span>
+              </t>
+              <t t-if="show_live_board_link">
+                <a class="tp-link-btn tp-link-live" t-att-href="live_board_url" target="_blank" rel="noopener">
+                  <span class="tp-link-dot" aria-hidden="true"></span>
+                  <span>Live Board</span>
+                </a>
+              </t>
+            </div>
+          </t>
         </div>
         <div>
           <h2>Participating teams</h2>
@@ -1073,11 +1574,15 @@
                 <h3><t t-esc="team.get('name')"/></h3>
                 <div class="tp-muted">
                   <t t-if="team.get('owner_name')">Owner · <t t-esc="team.get('owner_name')"/><br/></t>
-                  Squad · <t t-esc="team.get('squad_count') or 0"/>
-                  <t t-if="team.get('max_players')"> / <t t-esc="team.get('max_players')"/></t>
-                  <t t-if="team.get('total_label')"><br/>Purse · <t t-esc="team.get('spent_label')"/> of <t t-esc="team.get('total_label')"/></t>
+                  <t t-if="auction_complete">
+                    Squad · <t t-esc="team.get('squad_count') or 0"/>
+                    <t t-if="team.get('max_players')"> / <t t-esc="team.get('max_players')"/></t>
+                    <t t-if="team.get('total_label')"><br/>Purse · <t t-esc="team.get('spent_label')"/> of <t t-esc="team.get('total_label')"/></t>
+                  </t>
                 </div>
-                <button type="button" class="tp-btn tp-btn-gold" t-att-data-open-team="'team-%s' % team_index">VIEW SQUAD</button>
+                <t t-if="auction_complete">
+                  <button type="button" class="tp-btn tp-btn-gold" t-att-data-open-team="'team-%s' % team_index">VIEW SQUAD</button>
+                </t>
               </article>
             </t>
           </div>
@@ -1085,48 +1590,125 @@
       </div>
     </section>
 
-    <section class="tp-panel" data-panel="topbids">
-      <t t-if="not top_bids">
-        <p class="tp-muted">No sold bids yet.</p>
-      </t>
-      <t t-else="">
-        <div class="tp-bids" id="tp-bids-list">
-          <t t-foreach="top_bids" t-as="bid">
-            <t t-set="bid_rank" t-value="bid.get('rank') or 0"/>
-            <article t-att-class="'tp-bid' + (' is-gold' if bid_rank == 1 else '') + (' is-silver' if bid_rank == 2 else '') + (' is-bronze' if bid_rank == 3 else '')">
-              <t t-if="bid_rank == 1">
-                <span class="tp-bid-medal" title="Gold" aria-label="Gold medal">🥇</span>
-              </t>
-              <t t-elif="bid_rank == 2">
-                <span class="tp-bid-medal" title="Silver" aria-label="Silver medal">🥈</span>
-              </t>
-              <t t-elif="bid_rank == 3">
-                <span class="tp-bid-medal" title="Bronze" aria-label="Bronze medal">🥉</span>
-              </t>
-              <div class="tp-bid-rank">#<t t-esc="bid_rank"/></div>
-              <div class="tp-photo">
-                <t t-if="bid.get('photo_url')">
-                  <img t-att-data-src="bid.get('photo_url')" t-att-alt="bid.get('name')" loading="lazy"/>
+    <t t-if="show_registered_players">
+      <section class="tp-panel" data-panel="registered">
+        <t t-if="not registered_players">
+          <p class="tp-muted">No players have registered yet.</p>
+        </t>
+        <t t-else="">
+          <div class="tp-reg-grid" id="tp-registered-list">
+            <t t-foreach="registered_players" t-as="player">
+              <article class="tp-reg-card">
+                <div class="tp-photo">
+                  <t t-if="player.get('photo_url')">
+                    <img t-att-data-src="player.get('photo_url')" t-att-alt="player.get('name')" loading="lazy"/>
+                  </t>
+                  <t t-else="">
+                    <div class="tp-reg-ph"><t t-esc="(player.get('name') or '?')[:1]"/></div>
+                  </t>
+                </div>
+                <b><t t-esc="player.get('name')"/></b>
+              </article>
+            </t>
+          </div>
+        </t>
+      </section>
+    </t>
+
+    <t t-if="auction_complete">
+      <section class="tp-panel" data-panel="topbids">
+        <t t-if="not top_bids">
+          <p class="tp-muted">No sold bids yet.</p>
+        </t>
+        <t t-else="">
+          <div class="tp-bids" id="tp-bids-list">
+            <t t-foreach="top_bids" t-as="bid">
+              <t t-set="bid_rank" t-value="bid.get('rank') or 0"/>
+              <article t-att-class="'tp-bid' + (' is-gold' if bid_rank == 1 else '') + (' is-silver' if bid_rank == 2 else '') + (' is-bronze' if bid_rank == 3 else '')">
+                <t t-if="bid_rank == 1">
+                  <span class="tp-bid-medal" title="Gold" aria-label="Gold medal">🥇</span>
                 </t>
-                <t t-else="">
-                  <div class="tp-bid-ph"><t t-esc="(bid.get('name') or '?')[:1]"/></div>
+                <t t-elif="bid_rank == 2">
+                  <span class="tp-bid-medal" title="Silver" aria-label="Silver medal">🥈</span>
                 </t>
+                <t t-elif="bid_rank == 3">
+                  <span class="tp-bid-medal" title="Bronze" aria-label="Bronze medal">🥉</span>
+                </t>
+                <div class="tp-bid-rank">#<t t-esc="bid_rank"/></div>
+                <div class="tp-photo">
+                  <t t-if="bid.get('photo_url')">
+                    <img t-att-data-src="bid.get('photo_url')" t-att-alt="bid.get('name')" loading="lazy"/>
+                  </t>
+                  <t t-else="">
+                    <div class="tp-bid-ph"><t t-esc="(bid.get('name') or '?')[:1]"/></div>
+                  </t>
+                </div>
+                <b><t t-esc="bid.get('name')"/></b>
+                <div class="tp-pmeta">
+                  <t t-if="bid.get('role')"><span class="tp-role"><t t-esc="bid.get('role')"/></span></t>
+                </div>
+                <div class="tp-teamline">
+                  <t t-if="bid.get('team_logo_url')"><img t-att-src="bid.get('team_logo_url')" alt=""/></t>
+                  <span><t t-esc="bid.get('team_name')"/></span>
+                </div>
+                <div class="tp-bid-pts"><t t-esc="bid.get('points_label') or '—'"/></div>
+              </article>
+            </t>
+          </div>
+        </t>
+      </section>
+    </t>
+
+    <t t-if="icon_groups">
+      <section class="tp-panel" data-panel="icons">
+        <div id="tp-icons-list">
+          <t t-foreach="icon_groups" t-as="group">
+            <article t-att-class="'tp-icon-group' + (' is-open' if group_index == 0 else '')">
+              <button type="button" class="tp-icon-head" data-toggle-icon-tier="1">
+                <span class="tp-icon-dot"
+                      t-attf-style="background:{{ group.get('tier_color') or 'var(--tp-accent)' }};
+                                    box-shadow:0 0 0 3px color-mix(in srgb, {{ group.get('tier_color') or 'var(--tp-accent)' }} 22%, transparent);"/>
+                <span>
+                  <strong><t t-esc="group.get('tier_name')"/></strong>
+                </span>
+                <span class="tp-icon-count"><t t-esc="group.get('count') or 0"/> PLAYERS</span>
+                <span class="tp-icon-caret" aria-hidden="true">▾</span>
+              </button>
+              <div class="tp-icon-body">
+                <div class="tp-icon-grid">
+                  <t t-foreach="group.get('players')" t-as="player">
+                    <article class="tp-icon-card">
+                      <div class="tp-photo">
+                        <t t-if="player.get('photo_url')">
+                          <img t-att-data-src="player.get('photo_url')" t-att-alt="player.get('name')" loading="lazy"/>
+                        </t>
+                        <t t-else="">
+                          <div class="tp-icon-ph"><t t-esc="(player.get('name') or '?')[:1]"/></div>
+                        </t>
+                      </div>
+                      <b><t t-esc="player.get('name')"/></b>
+                      <div class="tp-pmeta">
+                        <t t-if="player.get('role')">
+                          <span class="tp-role"><t t-esc="player.get('role')"/></span>
+                        </t>
+                      </div>
+                      <div class="tp-teamline">
+                        <t t-if="player.get('team_logo_url')">
+                          <img t-att-src="player.get('team_logo_url')" alt=""/>
+                        </t>
+                        <span><t t-esc="player.get('team_name') or '—'"/></span>
+                      </div>
+                    </article>
+                  </t>
+                </div>
               </div>
-              <b><t t-esc="bid.get('name')"/></b>
-              <div class="tp-pmeta">
-                <t t-if="bid.get('role')"><span class="tp-role"><t t-esc="bid.get('role')"/></span></t>
-              </div>
-              <div class="tp-teamline">
-                <t t-if="bid.get('team_logo_url')"><img t-att-src="bid.get('team_logo_url')" alt=""/></t>
-                <span><t t-esc="bid.get('team_name')"/></span>
-              </div>
-              <div class="tp-bid-pts"><t t-esc="bid.get('points_label') or '—'"/></div>
             </article>
           </t>
         </div>
-      </t>
-    </section>
+      </section>
+    </t>
 
+    <t t-if="auction_complete">
     <section class="tp-panel" data-panel="squads">
       <t t-if="not teams"><p class="tp-muted">No teams have been added yet.</p></t>
       <t t-foreach="teams" t-as="team">
@@ -1229,6 +1811,79 @@
       <p class="tp-empty tp-muted" id="tp-sold-empty" hidden="hidden">No sold players match this search.</p>
       <button type="button" class="tp-btn tp-btn-gold tp-more" id="tp-sold-more" hidden="hidden">SHOW MORE</button>
     </section>
+    </t>
+
+    <t t-if="show_pools_tab">
+      <section class="tp-panel" data-panel="pools">
+        <div class="tp-pool-grid" id="tp-pools-list">
+          <t t-foreach="profile_pools" t-as="pool">
+            <article class="tp-pool">
+              <header class="tp-pool-hd">
+                <span class="tp-pool-k">Group</span>
+                <span class="tp-pool-name"><t t-esc="pool.get('name')"/></span>
+                <span class="tp-pool-count"><t t-esc="len(pool.get('teams') or [])"/> teams</span>
+              </header>
+              <div class="tp-pool-list">
+                <t t-foreach="pool.get('teams') or []" t-as="team">
+                  <div class="tp-pool-team">
+                    <span class="tp-pool-no"><t t-esc="team_index + 1"/></span>
+                    <t t-if="team.get('logo_url')">
+                      <img class="tp-pool-logo" t-att-data-src="team.get('logo_url')" t-att-alt="team.get('name')" loading="lazy"/>
+                    </t>
+                    <t t-else="">
+                      <span class="tp-pool-ph"><t t-esc="team.get('initials') or '?'"/></span>
+                    </t>
+                    <span class="tp-pool-team-name"><t t-esc="team.get('name')"/></span>
+                  </div>
+                </t>
+              </div>
+            </article>
+          </t>
+        </div>
+      </section>
+    </t>
+
+    <t t-if="show_fixtures_tab">
+      <section class="tp-panel" data-panel="fixtures">
+        <t t-if="profile_fixture.get('subtitle')">
+          <p class="tp-fx-sub"><t t-esc="profile_fixture.get('subtitle')"/></p>
+        </t>
+        <div class="tp-fx-list" id="tp-fixtures-list">
+          <t t-set="last_fx_sec" t-value="''"/>
+          <t t-foreach="profile_fixture.get('matches') or []" t-as="match">
+            <t t-set="fx_sec" t-value="(match.get('section') or match.get('group') or '').strip()"/>
+            <t t-if="fx_sec and fx_sec != last_fx_sec">
+              <div class="tp-fx-sec"><t t-esc="fx_sec"/></div>
+              <t t-set="last_fx_sec" t-value="fx_sec"/>
+            </t>
+            <t t-set="team_a" t-value="match.get('team_a') or {}"/>
+            <t t-set="team_b" t-value="match.get('team_b') or {}"/>
+            <article class="tp-fx">
+              <span class="tp-fx-n">M<t t-esc="match_index + 1"/></span>
+              <div class="tp-fx-side">
+                <t t-if="team_a.get('logo_url')">
+                  <img class="tp-pool-logo" t-att-data-src="team_a.get('logo_url')" t-att-alt="team_a.get('name')" loading="lazy"/>
+                </t>
+                <t t-else="">
+                  <span class="tp-pool-ph"><t t-esc="team_a.get('initials') or '?'"/></span>
+                </t>
+                <span class="tp-pool-team-name"><t t-esc="team_a.get('name')"/></span>
+              </div>
+              <span class="tp-fx-vs">VS</span>
+              <div class="tp-fx-side right">
+                <t t-if="team_b.get('logo_url')">
+                  <img class="tp-pool-logo" t-att-data-src="team_b.get('logo_url')" t-att-alt="team_b.get('name')" loading="lazy"/>
+                </t>
+                <t t-else="">
+                  <span class="tp-pool-ph"><t t-esc="team_b.get('initials') or '?'"/></span>
+                </t>
+                <span class="tp-pool-team-name"><t t-esc="team_b.get('name')"/></span>
+              </div>
+            </article>
+          </t>
+        </div>
+      </section>
+    </t>
 
     <footer class="tp-powered" aria-label="Powered by AuctionChamp">
       <span>Powered by</span>
@@ -1286,6 +1941,18 @@
         if (name === 'topbids') {
           revealPhotos(document.getElementById('tp-bids-list'));
         }
+        if (name === 'icons') {
+          document.querySelectorAll('.tp-icon-group.is-open').forEach(revealPhotos);
+        }
+        if (name === 'registered') {
+          revealPhotos(document.getElementById('tp-registered-list'));
+        }
+        if (name === 'pools') {
+          revealPhotos(document.getElementById('tp-pools-list'));
+        }
+        if (name === 'fixtures') {
+          revealPhotos(document.getElementById('tp-fixtures-list'));
+        }
       }
       function openTeam(id) {
         showTab('squads');
@@ -1309,6 +1976,13 @@
           var squad = btn.parentNode;
           squad.classList.toggle('is-open');
           if (squad.classList.contains('is-open')) revealPhotos(squad);
+        });
+      });
+      document.querySelectorAll('[data-toggle-icon-tier]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var group = btn.parentNode;
+          group.classList.toggle('is-open');
+          if (group.classList.contains('is-open')) revealPhotos(group);
         });
       });
       var shareBtn = document.getElementById('tp-share');
@@ -1340,6 +2014,7 @@
       var empty = document.getElementById('tp-sold-empty');
       function cards() { return Array.prototype.slice.call(document.querySelectorAll('.tp-sold')); }
       function applySold() {
+        if (!search || !teamSel || !roleSel || !more || !empty) return;
         var q = (search.value || '').toLowerCase().trim();
         var team = teamSel.value;
         var role = roleSel.value;
@@ -1358,18 +2033,23 @@
         empty.hidden = matches.length !== 0;
         more.hidden = matches.length <= shown;
       }
-      [search, teamSel, roleSel].forEach(function (node) {
-        node.addEventListener('input', function () { shown = PAGE; applySold(); });
-        node.addEventListener('change', function () { shown = PAGE; applySold(); });
-      });
-      more.addEventListener('click', function () { shown += PAGE; applySold(); });
-      applySold();
+      if (search && teamSel && roleSel && more) {
+        [search, teamSel, roleSel].forEach(function (node) {
+          node.addEventListener('input', function () { shown = PAGE; applySold(); });
+          node.addEventListener('change', function () { shown = PAGE; applySold(); });
+        });
+        more.addEventListener('click', function () { shown += PAGE; applySold(); });
+        applySold();
+      }
       var dataUrl = document.body.getAttribute('data-status-url');
-      setInterval(function () {
-        fetch(dataUrl).then(function (r) { return r.json(); }).then(function (d) {
-          if (d.live_board_active || d.auction_complete === false) window.location.reload();
-        }).catch(function () {});
-      }, 15000);
+      var expectComplete = document.body.getAttribute('data-auction-complete') === '1';
+      if (dataUrl && expectComplete) {
+        setInterval(function () {
+          fetch(dataUrl).then(function (r) { return r.json(); }).then(function (d) {
+            if (d.live_board_active || d.auction_complete === false) window.location.reload();
+          }).catch(function () {});
+        }, 15000);
+      }
     })();
     // ]]>
   </script>

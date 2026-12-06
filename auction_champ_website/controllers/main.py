@@ -344,7 +344,7 @@ class AuctionChampHomepage(Website):
             ),
             'profile_url': (
                 '/calendar/squad/%s' % tournament.id
-                if self._calendar_squads_visible(tournament) else ''
+                if self._calendar_profile_visible(tournament) else ''
             ),
         }
 
@@ -392,6 +392,18 @@ class AuctionChampHomepage(Website):
         today = fields.Date.context_today(tournament)
         cutoff = today - relativedelta(months=3)
         return dates[-1] >= cutoff
+
+    def _calendar_profile_visible(self, tournament):
+        """Calendar card opens a profile for incomplete or recently finished auctions.
+
+        Incomplete tournaments get the preview profile (overview + optional
+        registered/reserved tabs). Finished ones keep the 3-month squad window.
+        """
+        if not tournament:
+            return False
+        if self._calendar_auction_is_complete(tournament):
+            return self._calendar_squads_visible(tournament)
+        return True
 
     def _calendar_tournament_visible(self, tournament):
         if not tournament or not tournament.exists():
@@ -1029,19 +1041,22 @@ class AuctionChampHomepage(Website):
         type='http', auth='public', website=True, sitemap=False,
     )
     def calendar_squad(self, tournament_id, **kw):
-        """Public squad board for a completed tournament."""
+        """Public tournament profile from the website calendar (preview or finished)."""
         tournament = self._calendar_tournament_env().browse(tournament_id)
         if (
             not self._calendar_tournament_visible(tournament)
-            or not self._calendar_squads_visible(tournament)
+            or not self._calendar_profile_visible(tournament)
         ):
             return request.not_found()
+        auction_complete = self._calendar_auction_is_complete(tournament)
         html = Auction()._render_live_board_profile(
             tournament,
             request.env.cr.dbname,
             'website',
             profile_url='/calendar/squad/%s' % tournament.id,
             back_url='/calendar',
+            auction_complete=auction_complete,
+            website_profile=True,
         )
         return request.make_response(html, [('Content-Type', 'text/html; charset=utf-8')])
 
