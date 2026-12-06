@@ -142,11 +142,8 @@ class AuctionLocation(models.Model):
 
     @api.model
     def calendar_districts(self):
-        """Unique district records for the calendar dropdown."""
-        districts = self.browse()
-        for loc in self.search([]):
-            districts |= loc.get_calendar_district()
-        return districts.sorted(key=lambda r: (r.name or '').lower())
+        """Top-level locations only (no parent) for the calendar dropdown."""
+        return self.search([('parent_id', '=', False)], order='name asc, id asc')
 
     @api.model
     def match_geo_to_district(self, names):

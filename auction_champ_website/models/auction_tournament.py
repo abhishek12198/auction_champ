@@ -7,7 +7,7 @@ class AuctionTournament(models.Model):
 
     website_calendar_visible = fields.Boolean(
         string='Show on Website Calendar',
-        default=False,
+        default=True,
         help='When enabled, this tournament is listed on the public /calendar page '
              '(logo, dates, and venue), including after it is archived. '
              'When disabled, it is hidden from the calendar even if it is live, '

@@ -37,6 +37,7 @@
 ##############################################################################
 
 import json
+import os
 import re
 import random
 import time
@@ -80,6 +81,16 @@ def _slugify(text):
     value = re.sub(r'[^\w\s-]', '', value)
     value = re.sub(r'[\s_]+', '-', value)
     return value.strip('-')
+
+
+def _get_default_tournament_logo(self):
+    """Badge used when a tournament is saved without an uploaded logo."""
+    img_path = os.path.join(
+        os.path.dirname(os.path.dirname(__file__)),
+        'static', 'img', 'default_tournament_logo.jpg',
+    )
+    with open(img_path, 'rb') as handle:
+        return base64.b64encode(handle.read())
 
 
 class AuctionTournament(models.Model):
@@ -176,7 +187,12 @@ class AuctionTournament(models.Model):
         string="Auction Venue",
         help="Venue / arena name for the auction day. Shown on the projector screen.",
     )
-    logo = fields.Binary('Logo', prefetch=False)
+    logo = fields.Binary(
+        'Logo',
+        default=_get_default_tournament_logo,
+        prefetch=False,
+        help='Tournament logo. A default badge is saved when this is left empty.',
+    )
     logo_card = fields.Binary(
         string='Logo (Card Print)',
         compute='_compute_logo_card',
@@ -1724,6 +1740,8 @@ class AuctionTournament(models.Model):
             unit = self.env['auction.point.unit'].default_unit()
             if unit:
                 vals['point_unit_id'] = unit.id
+        if not vals.get('logo'):
+            vals['logo'] = _get_default_tournament_logo(self)
         if vals.get('player_appearance_algorithm', 'random') == 'random':
             vals.setdefault('player_drawer_mode', 'automatic')
         # Prefer char multi-dates; fall back to single tournament_date
