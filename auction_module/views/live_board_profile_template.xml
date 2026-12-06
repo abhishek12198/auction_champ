@@ -279,6 +279,13 @@
     .tp-season { margin: 0 0 10px; color: rgba(255,255,255,0.82); font-weight: 600; }
     .tp-hero-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; color: rgba(255,255,255,0.86); font-size: 0.92rem; }
     .tp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .tp-btn,
+    .tp-tab,
+    .tp-lightbox-close,
+    .tp-cover-hint {
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
     .tp-btn {
       appearance: none;
       border: 0;
@@ -296,11 +303,260 @@
     .tp-btn-gold { background: linear-gradient(180deg, var(--tp-accent2), var(--tp-accent)); color: var(--tp-on); }
     .tp-btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
     .tp-note { margin: 14px 0 0; color: rgba(255,255,255,0.78); font-size: 0.9rem; line-height: 1.5; max-width: 640px; }
-    .tp-strip, .tp-panel, .tp-stat, .tp-team, .tp-squad, .tp-sold {
+    .tp-strip, .tp-panel, .tp-stat, .tp-team, .tp-squad, .tp-sold,
+    .tp-highbid, .tp-bid {
       background: var(--tp-card);
       color: var(--tp-ink);
       border: 1px solid var(--tp-line);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    .tp-highbid {
+      display: grid;
+      grid-template-columns: 168px minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      border-radius: 18px;
+      padding: 16px;
+      margin: 0 0 16px;
+      background:
+        radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--tp-accent) 22%, transparent), transparent 42%),
+        var(--tp-card);
+    }
+    .tp-highbid-medal {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.2rem;
+      line-height: 1;
+      background: linear-gradient(160deg, #fff3c4, #f5c542 55%, #c4921a);
+      border: 3px solid #ffe9a0;
+      box-shadow: 0 10px 24px rgba(196, 146, 26, 0.35);
+      flex: 0 0 96px;
+      justify-self: end;
+    }
+    .tp-highbid-photo {
+      width: 168px;
+      margin: 0;
+    }
+    .tp-highbid-photo img,
+    .tp-highbid-ph {
+      width: 168px;
+      height: 168px;
+      border-radius: 18px;
+      object-fit: cover;
+      object-position: center top;
+      background: var(--tp-field);
+      display: block;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+    }
+    .tp-highbid-ph {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--tp-field-ink);
+    }
+    .tp-highbid-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--tp-accent) 18%, transparent);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 45%, transparent);
+      color: var(--tp-accent);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .tp-highbid h3 {
+      margin: 0 0 6px;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: clamp(1.45rem, 3.4vw, 2.1rem);
+      line-height: 1.05;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .tp-highbid-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 0 0 12px;
+    }
+    .tp-highbid-team {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-weight: 800;
+    }
+    .tp-highbid-team img {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      object-fit: contain;
+      background: var(--tp-field);
+      flex: 0 0 28px;
+    }
+    .tp-highbid-pts {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, var(--tp-accent2), var(--tp-accent));
+      color: var(--tp-on);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    /* Hierarchical Top 10: 3 + 3 + 4 across a 12-col grid */
+    .tp-bids {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .tp-bid {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      border-radius: 18px;
+      padding: 16px 12px 14px;
+      min-width: 0;
+      overflow: hidden;
+      grid-column: span 4; /* rows 1–2 → 3 cards */
+    }
+    .tp-bid:nth-child(n+7) {
+      grid-column: span 3; /* last row → 4 cards */
+    }
+    .tp-bid-medal {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      line-height: 1;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      z-index: 2;
+    }
+    .tp-bid.is-gold .tp-bid-medal {
+      background: linear-gradient(160deg, #fff3c4, #f5c542 55%, #c4921a);
+      color: #5c4310;
+      border: 2px solid #ffe9a0;
+    }
+    .tp-bid.is-silver .tp-bid-medal {
+      background: linear-gradient(160deg, #f4f7fb, #c5ced8 55%, #8a96a4);
+      color: #2a3440;
+      border: 2px solid #e8eef5;
+    }
+    .tp-bid.is-bronze .tp-bid-medal {
+      background: linear-gradient(160deg, #f7d7b8, #d0894a 55%, #9a5a28);
+      color: #3f2410;
+      border: 2px solid #f0c9a0;
+    }
+    .tp-bid.is-gold {
+      border-color: color-mix(in srgb, #f5c542 55%, var(--tp-line));
+      box-shadow: 0 10px 28px rgba(245, 197, 66, 0.18);
+    }
+    .tp-bid.is-silver {
+      border-color: color-mix(in srgb, #c5ced8 55%, var(--tp-line));
+    }
+    .tp-bid.is-bronze {
+      border-color: color-mix(in srgb, #d0894a 45%, var(--tp-line));
+    }
+    .tp-bid-rank {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      background: color-mix(in srgb, var(--tp-accent) 16%, transparent);
+      color: var(--tp-accent);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 40%, transparent);
+      z-index: 2;
+    }
+    .tp-bid .tp-photo {
+      width: 100%;
+      max-width: 148px;
+      margin: 4px auto 10px;
+    }
+    .tp-bid .tp-photo img,
+    .tp-bid-ph {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      height: auto;
+      border-radius: 16px;
+      object-fit: cover;
+      object-position: center top;
+      background: var(--tp-field);
+      display: block;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+    }
+    .tp-bid-ph {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--tp-field-ink);
+    }
+    .tp-bid b {
+      display: block;
+      margin: 0 0 6px;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 1.12rem;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+    }
+    .tp-bid .tp-pmeta {
+      margin: 0 0 8px;
+      justify-content: center;
+    }
+    .tp-bid .tp-teamline {
+      justify-content: center;
+      margin: 0 0 10px;
+      width: 100%;
+    }
+    .tp-bid-pts {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: auto;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, var(--tp-accent2), var(--tp-accent));
+      color: var(--tp-on);
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
     }
     .tp-strip {
       display: grid;
@@ -542,6 +798,12 @@
     @media (max-width: 900px) {
       .tp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tp-split, .tp-filters, .tp-strip { grid-template-columns: 1fr; }
+      .tp-highbid { grid-template-columns: 140px minmax(0, 1fr) auto; }
+      .tp-highbid-photo,
+      .tp-highbid-photo img,
+      .tp-highbid-ph { width: 140px; height: 140px; }
+      .tp-highbid-medal { width: 78px; height: 78px; font-size: 2.5rem; flex-basis: 78px; }
+      .tp-bids { gap: 10px; }
     }
     @media (max-width: 767px) {
       .tp { padding: 8px 8px 28px; }
@@ -563,11 +825,40 @@
       .tp-ico { width: 30px; height: 30px; flex-basis: 30px; border-radius: 8px; }
       .tp-tabs {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         overflow: visible;
         gap: 6px;
         padding-bottom: 8px;
       }
+      .tp-highbid {
+        grid-template-columns: 96px minmax(0, 1fr) auto;
+        gap: 10px;
+        padding: 12px;
+      }
+      .tp-highbid-photo,
+      .tp-highbid-photo img,
+      .tp-highbid-ph {
+        width: 96px;
+        height: 96px;
+        border-radius: 14px;
+      }
+      .tp-highbid-medal { width: 56px; height: 56px; font-size: 1.8rem; flex-basis: 56px; border-width: 2px; }
+      .tp-highbid h3 { font-size: 1.2rem; }
+      .tp-highbid-pts { font-size: 1.05rem; padding: 6px 10px; }
+      .tp-bids {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .tp-bid,
+      .tp-bid:nth-child(n+7) {
+        grid-column: auto;
+      }
+      .tp-bid { padding: 12px 8px 10px; border-radius: 14px; }
+      .tp-bid-medal { width: 28px; height: 28px; font-size: 0.92rem; top: 8px; left: 8px; }
+      .tp-bid-rank { min-width: 24px; height: 24px; font-size: 0.8rem; top: 8px; right: 8px; }
+      .tp-bid .tp-photo { max-width: 100%; }
+      .tp-bid b { font-size: 0.88rem; }
+      .tp-bid-pts { font-size: 0.95rem; padding: 5px 9px; }
       .tp-tab {
         min-height: 38px;
         min-width: 0;
@@ -659,7 +950,7 @@
           <img t-att-src="poster_url" alt=""/>
         </button>
         <div class="tp-hero-shade"></div>
-        <span class="tp-cover-hint">View poster</span>
+        <span class="tp-cover-hint">VIEW POSTER</span>
       </t>
       <div class="tp-hero-grid">
         <t t-if="logo_url">
@@ -680,8 +971,8 @@
             <span><t t-if="venue"><t t-esc="venue"/></t><t t-else="">Venue to be announced</t></span>
           </div>
           <div class="tp-actions">
-            <button type="button" class="tp-btn tp-btn-gold" data-tab-jump="squads">View teams and squads</button>
-            <button type="button" class="tp-btn tp-btn-ghost" id="tp-share">Share tournament</button>
+            <button type="button" class="tp-btn tp-btn-gold" data-tab-jump="squads">VIEW TEAMS AND SQUADS</button>
+            <button type="button" class="tp-btn tp-btn-ghost" id="tp-share">SHARE TOURNAMENT</button>
           </div>
           <p class="tp-note">All auction activities have been completed. Explore the participating teams and their final squads.</p>
         </div>
@@ -713,12 +1004,46 @@
     </section>
 
     <nav class="tp-tabs" aria-label="Tournament sections">
-      <button type="button" class="tp-tab is-on" data-tab="overview">Overview</button>
-      <button type="button" class="tp-tab" data-tab="squads">Teams and squads</button>
-      <button type="button" class="tp-tab" data-tab="sold">Sold players</button>
+      <button type="button" class="tp-tab is-on" data-tab="overview">OVERVIEW</button>
+      <button type="button" class="tp-tab" data-tab="topbids">POWER PICKS</button>
+      <button type="button" class="tp-tab" data-tab="squads">TEAMS AND SQUADS</button>
+      <button type="button" class="tp-tab" data-tab="sold">SOLD PLAYERS</button>
     </nav>
 
     <section class="tp-panel is-on" data-panel="overview">
+      <t t-if="highest_bid">
+        <article class="tp-highbid">
+          <div class="tp-highbid-photo">
+            <t t-if="highest_bid.get('photo_url')">
+              <img t-att-src="highest_bid.get('photo_url')" t-att-alt="highest_bid.get('name')"/>
+            </t>
+            <t t-else="">
+              <div class="tp-highbid-ph"><t t-esc="(highest_bid.get('name') or '?')[:1]"/></div>
+            </t>
+          </div>
+          <div>
+            <div class="tp-highbid-kicker">★ Highest bid</div>
+            <h3><t t-esc="highest_bid.get('name')"/></h3>
+            <div class="tp-highbid-meta">
+              <t t-if="highest_bid.get('role')">
+                <span class="tp-role"><t t-esc="highest_bid.get('role')"/></span>
+              </t>
+              <t t-if="highest_bid.get('team_name')">
+                <span class="tp-highbid-team">
+                  <t t-if="highest_bid.get('team_logo_url')">
+                    <img t-att-src="highest_bid.get('team_logo_url')" alt=""/>
+                  </t>
+                  <span><t t-esc="highest_bid.get('team_name')"/></span>
+                </span>
+              </t>
+            </div>
+            <t t-if="highest_bid.get('points_label')">
+              <div class="tp-highbid-pts"><t t-esc="highest_bid.get('points_label')"/></div>
+            </t>
+          </div>
+          <div class="tp-highbid-medal" title="Gold" aria-label="Gold medal">🥇</div>
+        </article>
+      </t>
       <div class="tp-split">
         <div>
           <h2>Tournament details</h2>
@@ -752,12 +1077,54 @@
                   <t t-if="team.get('max_players')"> / <t t-esc="team.get('max_players')"/></t>
                   <t t-if="team.get('total_label')"><br/>Purse · <t t-esc="team.get('spent_label')"/> of <t t-esc="team.get('total_label')"/></t>
                 </div>
-                <button type="button" class="tp-btn tp-btn-gold" t-att-data-open-team="'team-%s' % team_index">View squad</button>
+                <button type="button" class="tp-btn tp-btn-gold" t-att-data-open-team="'team-%s' % team_index">VIEW SQUAD</button>
               </article>
             </t>
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="tp-panel" data-panel="topbids">
+      <t t-if="not top_bids">
+        <p class="tp-muted">No sold bids yet.</p>
+      </t>
+      <t t-else="">
+        <div class="tp-bids" id="tp-bids-list">
+          <t t-foreach="top_bids" t-as="bid">
+            <t t-set="bid_rank" t-value="bid.get('rank') or 0"/>
+            <article t-att-class="'tp-bid' + (' is-gold' if bid_rank == 1 else '') + (' is-silver' if bid_rank == 2 else '') + (' is-bronze' if bid_rank == 3 else '')">
+              <t t-if="bid_rank == 1">
+                <span class="tp-bid-medal" title="Gold" aria-label="Gold medal">🥇</span>
+              </t>
+              <t t-elif="bid_rank == 2">
+                <span class="tp-bid-medal" title="Silver" aria-label="Silver medal">🥈</span>
+              </t>
+              <t t-elif="bid_rank == 3">
+                <span class="tp-bid-medal" title="Bronze" aria-label="Bronze medal">🥉</span>
+              </t>
+              <div class="tp-bid-rank">#<t t-esc="bid_rank"/></div>
+              <div class="tp-photo">
+                <t t-if="bid.get('photo_url')">
+                  <img t-att-data-src="bid.get('photo_url')" t-att-alt="bid.get('name')" loading="lazy"/>
+                </t>
+                <t t-else="">
+                  <div class="tp-bid-ph"><t t-esc="(bid.get('name') or '?')[:1]"/></div>
+                </t>
+              </div>
+              <b><t t-esc="bid.get('name')"/></b>
+              <div class="tp-pmeta">
+                <t t-if="bid.get('role')"><span class="tp-role"><t t-esc="bid.get('role')"/></span></t>
+              </div>
+              <div class="tp-teamline">
+                <t t-if="bid.get('team_logo_url')"><img t-att-src="bid.get('team_logo_url')" alt=""/></t>
+                <span><t t-esc="bid.get('team_name')"/></span>
+              </div>
+              <div class="tp-bid-pts"><t t-esc="bid.get('points_label') or '—'"/></div>
+            </article>
+          </t>
+        </div>
+      </t>
     </section>
 
     <section class="tp-panel" data-panel="squads">
@@ -860,7 +1227,7 @@
         </t>
       </div>
       <p class="tp-empty tp-muted" id="tp-sold-empty" hidden="hidden">No sold players match this search.</p>
-      <button type="button" class="tp-btn tp-btn-gold tp-more" id="tp-sold-more" hidden="hidden">Show more</button>
+      <button type="button" class="tp-btn tp-btn-gold tp-more" id="tp-sold-more" hidden="hidden">SHOW MORE</button>
     </section>
 
     <footer class="tp-powered" aria-label="Powered by AuctionChamp">
@@ -871,7 +1238,7 @@
   <div class="tp-toast" id="tp-toast">Link copied</div>
   <t t-if="poster_url">
     <div class="tp-lightbox" id="tp-lightbox" hidden="hidden">
-      <button type="button" class="tp-lightbox-close" data-close-poster="1">Close</button>
+      <button type="button" class="tp-lightbox-close" data-close-poster="1">CLOSE</button>
       <img t-att-src="poster_url" t-att-alt="tournament.name"/>
     </div>
   </t>
@@ -915,6 +1282,9 @@
         if (name === 'sold') {
           soldReady = true;
           applySold();
+        }
+        if (name === 'topbids') {
+          revealPhotos(document.getElementById('tp-bids-list'));
         }
       }
       function openTeam(id) {

@@ -58,6 +58,11 @@ PLAYER_CARD_REPORT_NAMES = frozenset({
     'auction_module.report_player_card_football_list',
 })
 
+ROSTER_REPORT_NAMES = frozenset({
+    'auction_module.report_auction_auction_document',
+    'auction_module.report_auction_blank_template',
+})
+
 
 class IrActionsReport(models.Model):
     _inherit = 'ir.actions.report'
@@ -65,6 +70,26 @@ class IrActionsReport(models.Model):
     def _is_player_card_report(self):
         self.ensure_one()
         return self.report_name in PLAYER_CARD_REPORT_NAMES
+
+    def _build_wkhtmltopdf_args(
+            self,
+            paperformat_id,
+            landscape,
+            specific_paperformat_args=None,
+            set_viewport_size=False):
+        """Keep roster masthead logos sharp — wkhtmltopdf defaults JPEG-crush images."""
+        command_args = super()._build_wkhtmltopdf_args(
+            paperformat_id,
+            landscape,
+            specific_paperformat_args=specific_paperformat_args,
+            set_viewport_size=set_viewport_size,
+        )
+        if self.report_name in ROSTER_REPORT_NAMES:
+            command_args.extend([
+                '--image-quality', '100',
+                '--image-dpi', '300',
+            ])
+        return command_args
 
     @staticmethod
     def _safe_filename_part(text, fallback=''):

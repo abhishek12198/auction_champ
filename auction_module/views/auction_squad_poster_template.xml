@@ -328,7 +328,7 @@
 
   <script src="/auction_module/static/src/lib/html2canvas.min.js"></script>
   <script src="/auction_module/static/src/js/squad_poster_page.js?v=356"></script>
-  <script src="/auction_module/static/src/js/squad_poster_editor.js?v=348"></script>
+  <script src="/auction_module/static/src/js/squad_poster_editor.js?v=349"></script>
   <script>
     window.addEventListener('load', function () {
       if (!window.spEditPlayer) {
@@ -349,7 +349,8 @@
            t-att-data-player-name="pl.get('name') or 'Player'"
            t-att-data-player-role="pl.get('role') or 'Player'"
            t-att-data-photo-crop="pl.get('photo_uri')"
-           t-att-data-icon-badge="pl.get('icon_badge') or 'ICON PLAYER'">
+           t-att-data-icon-badge="pl.get('icon_badge') or pl.get('icon_badge_default') or 'ICON'"
+           t-att-data-icon-badge-default="pl.get('icon_badge_default') or 'ICON'">
     <div class="sp-card-shadow" aria-hidden="true"></div>
     <div class="sp-card-slab" aria-hidden="true"></div>
     <div class="sp-card-frame">
@@ -358,7 +359,7 @@
         <div class="sp-card-spotlight" aria-hidden="true"></div>
         <div class="sp-card-icon-badge">
           <span class="sp-card-icon-badge-ico" aria-hidden="true">👑</span>
-          <span class="sp-card-icon-badge-txt" t-esc="pl.get('icon_badge') or 'ICON PLAYER'"/>
+          <span class="sp-card-icon-badge-txt" t-esc="pl.get('icon_badge') or pl.get('icon_badge_default') or 'ICON'"/>
         </div>
       </t>
       <t t-if="pl.get('photo_uri')">

@@ -140,6 +140,433 @@ class AuctionPointUnit(models.Model):
         )
         return Markup(''.join(chunks))
 
+    @api.model
+    def report_roster_display_font_css(self):
+        """Embed athletic roster fonts for wkhtmltopdf (no network fetch)."""
+        import base64
+        import os
+        from markupsafe import Markup
+
+        font_dir = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            'static', 'src', 'assets', 'fonts',
+        )
+        # (css family, file, weight)
+        faces = (
+            ('Teko', 'Teko-ExtraBold.ttf', '800'),
+            ('Bebas Neue', 'BebasNeue-Regular.ttf', '400'),
+            ('Russo One', 'RussoOne-Regular.ttf', '400'),
+            ('Oxanium', 'Oxanium-Bold.ttf', '700'),
+            ('Orbitron', 'Orbitron-SemiBold.ttf', '600'),
+            ('Rajdhani', 'Rajdhani-Medium.ttf', '500'),
+            ('Rajdhani', 'Rajdhani-Bold.ttf', '700'),
+        )
+        chunks = []
+        for family, filename, weight in faces:
+            path = os.path.join(font_dir, filename)
+            try:
+                with open(path, 'rb') as font_file:
+                    b64 = base64.b64encode(font_file.read()).decode('ascii')
+            except Exception:
+                continue
+            chunks.append(
+                "@font-face{font-family:'%s';"
+                "src:url(data:font/truetype;charset=utf-8;base64,%s) format('truetype');"
+                "font-weight:%s;font-style:normal;}"
+                % (family, b64, weight)
+            )
+        chunks.append(
+            ".ac-f-teko{font-family:'Teko',Arial,Helvetica,sans-serif !important;font-weight:800 !important;}"
+            ".ac-f-bebas{font-family:'Bebas Neue',Arial,Helvetica,sans-serif !important;font-weight:400 !important;}"
+            ".ac-f-russo{font-family:'Russo One',Arial,Helvetica,sans-serif !important;font-weight:400 !important;}"
+            ".ac-f-oxanium{font-family:'Oxanium',Arial,Helvetica,sans-serif !important;font-weight:700 !important;}"
+            ".ac-f-orbitron{font-family:'Orbitron',Arial,Helvetica,sans-serif !important;font-weight:600 !important;}"
+            ".ac-f-rajdhani{font-family:'Rajdhani',Arial,Helvetica,sans-serif !important;font-weight:500 !important;}"
+            ".ac-f-rajdhani-b{font-family:'Rajdhani',Arial,Helvetica,sans-serif !important;font-weight:700 !important;}"
+            ".ac-tour-title{font-family:'Teko','Bebas Neue',Arial,Helvetica,sans-serif !important;"
+            "font-weight:800 !important;text-transform:uppercase;letter-spacing:1.5px;line-height:0.95;}"
+            ".ac-ribbon-txt{font-family:'Russo One',Arial,Helvetica,sans-serif !important;"
+            "text-transform:uppercase;letter-spacing:1.4px;}"
+            ".ac-team-name{font-family:'Oxanium',Arial,Helvetica,sans-serif !important;"
+            "font-weight:700 !important;text-transform:uppercase;letter-spacing:0.6px;}"
+            ".ac-stat-num{font-family:'Orbitron',Arial,Helvetica,sans-serif !important;"
+            "font-weight:600 !important;text-transform:uppercase;}"
+            ".ac-meta{font-family:'Rajdhani',Arial,Helvetica,sans-serif !important;"
+            "font-weight:700 !important;text-transform:uppercase;letter-spacing:1.2px;}"
+        )
+        return Markup(''.join(chunks))
+
+    @api.model
+    def report_sport_banner_label(self, sport):
+        """Category line label for the roster masthead (no ORM)."""
+        return {
+            'cricket': 'CRICKET TOURNAMENT',
+            'football': 'FOOTBALL TOURNAMENT',
+            'kabaddi': 'KABADDI TOURNAMENT',
+            'badminton': 'BADMINTON TOURNAMENT',
+        }.get((sport or 'cricket'), 'TOURNAMENT')
+
+    @api.model
+    def report_mast_logo_matte(self, primary='#4B0BAA', primary_dark='#25005C'):
+        """Hex colour matching the left mast wash (where the tournament logo sits)."""
+        try:
+            import base64
+            import io
+            import re
+            from PIL import Image
+            uri = self.report_header_mast_bg(primary, primary_dark)
+            m = re.match(r'data:image/\w+;base64,(.+)', str(uri or ''), re.S)
+            if not m:
+                return primary
+            im = Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert('RGB')
+            # Sample left third, vertically centred — logo cell lands here
+            x = max(1, im.width // 8)
+            y = im.height // 2
+            r, g, b = im.getpixel((x, y))[:3]
+            return '#%02X%02X%02X' % (r, g, b)
+        except Exception:
+            return primary
+
+    @api.model
+    def report_crisp_logo_data_uri(self, binary, size=480, primary=None, primary_dark=None):
+        """High-clarity logo PNG for PDF masthead (full Binary, not logo_card).
+
+        Preserves aspect. Avoids heavy upscales (invented pixels look clumsy).
+        Near-white upload backdrops are keyed onto the mast wash colour so the
+        logo sits flush on the header. Opaque RGB — wkhtmltopdf-safe.
+        """
+        import base64
+        import io
+        from markupsafe import Markup
+        if not binary:
+            return Markup('')
+        try:
+            from odoo.tools.image import base64_to_image
+            from PIL import Image
+            import numpy as np
+            matte = None
+            if primary:
+                matte = self.report_mast_logo_matte(primary, primary_dark or primary)
+            im = base64_to_image(binary)
+            mr, mg, mb = self._report_hex_rgb(matte, (255, 255, 255))
+            if im.mode in ('RGBA', 'LA') or (im.mode == 'P' and 'transparency' in im.info):
+                im = im.convert('RGBA')
+                flat = Image.new('RGBA', im.size, (mr, mg, mb, 255))
+                flat.paste(im, (0, 0), im)
+                im = flat.convert('RGB')
+            else:
+                im = im.convert('RGB')
+            # Key near-white JPEG backdrops onto mast colour (soft edge)
+            if matte:
+                arr = np.asarray(im).astype(np.float32)
+                mx = arr.max(axis=2)
+                mn = arr.min(axis=2)
+                sat = mx - mn
+                t = np.clip((mx - 228.0) / 24.0, 0.0, 1.0)
+                t = t * np.clip((22.0 - sat) / 22.0, 0.0, 1.0)
+                t = t[..., None]
+                matte_arr = np.array([mr, mg, mb], dtype=np.float32)
+                arr = arr * (1.0 - t) + matte_arr * t
+                im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), 'RGB')
+            # ~2× on-page box; never invent more than ~1.35× from tiny sources
+            target = max(int(size or 480), 400)
+            w, h = im.size
+            longest = max(w, h) or 1
+            if longest < target:
+                scale = min(target / float(longest), 1.35)
+                if scale > 1.02:
+                    im = im.resize(
+                        (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+                        Image.LANCZOS,
+                    )
+            elif longest > target * 2:
+                scale = (target * 2) / float(longest)
+                im = im.resize(
+                    (max(1, int(round(w * scale))), max(1, int(round(h * scale)))),
+                    Image.LANCZOS,
+                )
+            buf = io.BytesIO()
+            im.save(buf, format='PNG', optimize=True, compress_level=3)
+            return Markup(
+                'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+            )
+        except Exception:
+            try:
+                from odoo.tools.image import image_data_uri
+                return Markup(image_data_uri(binary) or '')
+            except Exception:
+                return Markup('')
+
+    @api.model
+    def _report_hex_rgb(self, value, fallback=(37, 0, 92)):
+        raw = (value or '').lstrip('#')
+        if len(raw) == 3:
+            raw = ''.join(c * 2 for c in raw)
+        try:
+            return tuple(int(raw[i:i + 2], 16) for i in (0, 2, 4))
+        except Exception:
+            return fallback
+
+    @api.model
+    def _report_blend(self, c1, c2, t):
+        return tuple(int(a + (b - a) * t) for a, b in zip(c1, c2))
+
+    @api.model
+    def report_header_mast_bg(self, primary='#4B0BAA', primary_dark='#25005C', electric=None):
+        """Dark themed masthead wash (PNG) — gradient + soft glow, no stripes.
+
+        Matches the reference clean purple field: smooth theme gradient and a
+        gentle centre glow only. Harsh diagonal speed-line stripes are omitted
+        so print stays readable and the hero graphic is not washed out.
+        """
+        import base64
+        import io
+        from markupsafe import Markup
+        from PIL import Image, ImageDraw, ImageFilter
+
+        deep = self._report_hex_rgb(primary_dark, (37, 0, 92))
+        mid = self._report_hex_rgb(primary, (75, 11, 170))
+        if electric:
+            elec = self._report_hex_rgb(electric, (112, 23, 232))
+        else:
+            elec = self._report_blend(mid, (255, 255, 255), 0.28)
+        W, H = 1200, 220
+        img = Image.new('RGB', (W, H), deep)
+        draw = ImageDraw.Draw(img)
+        # smooth vertical theme gradient
+        for y in range(H):
+            t = y / float(H - 1)
+            col = self._report_blend(deep, mid, 0.25 + t * 0.45)
+            draw.line([(0, y), (W, y)], fill=col)
+        # soft stadium / centre glow only (no stripe overlay)
+        glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(glow)
+        gdraw.ellipse((int(W * 0.22), -40, int(W * 0.78), int(H * 0.95)), fill=elec + (70,))
+        gdraw.ellipse((-60, -50, 280, 140), fill=mid + (40,))
+        gdraw.ellipse((W - 300, -40, W + 60, 150), fill=elec + (35,))
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=28))
+        img = Image.alpha_composite(img.convert('RGBA'), glow)
+        draw = ImageDraw.Draw(img, 'RGBA')
+        # thin metallic edges only
+        draw.rectangle((0, 0, W - 1, 2), fill=(217, 217, 229, 150))
+        draw.rectangle((0, H - 3, W - 1, H - 1), fill=(245, 197, 66, 110))
+        buf = io.BytesIO()
+        img.convert('RGB').save(buf, format='PNG', optimize=True)
+        return Markup(
+            'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+        )
+
+    @api.model
+    def report_header_title_png(self, text, fill='#FFFFFF', outline='#F5C542', max_width=560):
+        """Bright metallic slanted tournament title (Teko/Bebas) as PNG data URI.
+
+        Reference look: silver→white vertical fill, gold outer rim, soft glow —
+        so the name stays vivid on dark theme mastheads.
+        """
+        import base64
+        import io
+        import os
+        from markupsafe import Markup
+        from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+        label = ' '.join((text or '').upper().split())
+        if not label:
+            return Markup('')
+        font_dir = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            'static', 'src', 'assets', 'fonts',
+        )
+        # Short punchy names → Bebas (reference "KCL S1"); longer → Teko ExtraBold
+        if len(label) <= 14:
+            font_path = os.path.join(font_dir, 'BebasNeue-Regular.ttf')
+            size = 78
+        elif len(label) <= 28:
+            font_path = os.path.join(font_dir, 'Teko-ExtraBold.ttf')
+            size = 58
+        else:
+            font_path = os.path.join(font_dir, 'Teko-ExtraBold.ttf')
+            size = 42
+        try:
+            font = ImageFont.truetype(font_path, size)
+        except Exception:
+            font = ImageFont.load_default()
+
+        tmp = Image.new('RGBA', (8, 8), (0, 0, 0, 0))
+        td = ImageDraw.Draw(tmp)
+        while size >= 22:
+            try:
+                font = ImageFont.truetype(font_path, size)
+            except Exception:
+                break
+            bbox = td.textbbox((0, 0), label, font=font)
+            if (bbox[2] - bbox[0]) <= max_width - 24:
+                break
+            size -= 2
+        bbox = td.textbbox((0, 0), label, font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        pad_x, pad_y = 22, 14
+        W = tw + pad_x * 2 + 36
+        H = th + pad_y * 2 + 20
+        x, y = pad_x - bbox[0], pad_y - bbox[1] + 2
+        canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(canvas)
+        # High-contrast athletic title (reference): pure bright white fill,
+        # thick dark outline so it pops on any theme mast (incl. gold).
+        dark = (20, 12, 8)
+        white = (255, 255, 255)
+        gold = self._report_hex_rgb(outline, (245, 197, 66))
+        # Soft white glow behind
+        glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(glow)
+        for dx, dy in ((-4, 0), (4, 0), (0, -4), (0, 4), (-3, -3), (3, 3), (-3, 3), (3, -3)):
+            gdraw.text((x + dx, y + dy), label, font=font, fill=(255, 255, 255, 70))
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=3))
+        canvas = Image.alpha_composite(glow, canvas)
+        draw = ImageDraw.Draw(canvas)
+        # Thick dark outline (3px)
+        for dx in range(-3, 4):
+            for dy in range(-3, 4):
+                if dx * dx + dy * dy <= 10:
+                    draw.text((x + dx, y + dy), label, font=font, fill=dark + (255,))
+        # Thin gold accent ring
+        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):
+            draw.text((x + dx, y + dy), label, font=font, fill=gold + (255,))
+        # Pure bright white body
+        draw.text((x, y), label, font=font, fill=white + (255,))
+        # forward athletic slant
+        lean = 0.18
+        w, h = canvas.size
+        canvas = canvas.transform(
+            (w + int(h * lean), h),
+            Image.AFFINE,
+            (1, lean, -int(h * lean), 0, 1, 0),
+            resample=Image.BICUBIC,
+        )
+        buf = io.BytesIO()
+        canvas.save(buf, format='PNG', optimize=True)
+        return Markup(
+            'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+        )
+
+    @api.model
+    def report_category_bar_png(self, text, ink='#12031F', bar='#FFFFFF', max_width=480):
+        """Bright white slanted category/location bar (high-contrast Rajdhani)."""
+        import base64
+        import io
+        import os
+        from markupsafe import Markup
+        from PIL import Image, ImageDraw, ImageFont
+
+        label = ' '.join((text or '').upper().split())
+        if not label:
+            return Markup('')
+        font_dir = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            'static', 'src', 'assets', 'fonts',
+        )
+        font_path = os.path.join(font_dir, 'Rajdhani-Bold.ttf')
+        size = 24
+        try:
+            font = ImageFont.truetype(font_path, size)
+        except Exception:
+            font = ImageFont.load_default()
+        tmp = ImageDraw.Draw(Image.new('RGB', (8, 8)))
+        while size >= 14:
+            try:
+                font = ImageFont.truetype(font_path, size)
+            except Exception:
+                break
+            bb = tmp.textbbox((0, 0), label, font=font)
+            if (bb[2] - bb[0]) <= max_width - 70:
+                break
+            size -= 1
+        bb = tmp.textbbox((0, 0), label, font=font)
+        tw, th = bb[2] - bb[0], bb[3] - bb[1]
+        H = max(36, th + 16)
+        W = min(max_width, tw + 78)
+        skew = 18
+        img = Image.new('RGBA', (W + skew + 10, H + 8), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        # Force bright bar + near-black ink for punch (reference look)
+        bar_rgb = (255, 255, 255)
+        ink_rgb = self._report_hex_rgb(ink, (18, 3, 31))
+        # Prefer deep ink; if theme ink is light, force near-black
+        if sum(ink_rgb) > 420:
+            ink_rgb = (18, 8, 28)
+        gold = (245, 197, 66)
+        pts = [
+            (skew, 3),
+            (W + skew - 4, 3),
+            (W - 4, H + 1),
+            (4, H + 1),
+        ]
+        # Gold rim then bright white fill
+        draw.polygon([(p[0] - 1, p[1] - 1) for p in pts], fill=gold + (255,))
+        draw.polygon(pts, fill=bar_rgb + (255,))
+        # subtle top highlight stripe
+        draw.line([(skew + 6, 5), (W + skew - 12, 5)], fill=(255, 255, 255, 255), width=2)
+        # trailing speed ticks in gold
+        for i, oy in enumerate((8, 16, 24)):
+            if oy + 4 < H:
+                x1 = W + skew - 14 - i * 4
+                draw.line([(x1, oy), (W + skew - 1, oy + 3)], fill=gold + (255,), width=2)
+        tx = skew + 24 - bb[0]
+        ty = (H - th) // 2 - bb[1] + 1
+        draw.text((tx, ty), label, font=font, fill=ink_rgb + (255,))
+        buf = io.BytesIO()
+        img.save(buf, format='PNG', optimize=True)
+        return Markup(
+            'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+        )
+
+    @api.model
+    def report_team_strip_bg(self, primary='#4B0BAA', primary_dark='#25005C'):
+        """Angular team-info strip with silver edge and gold diagonal guides."""
+        import base64
+        import io
+        from markupsafe import Markup
+        from PIL import Image, ImageDraw
+
+        deep = self._report_hex_rgb(primary_dark, (37, 0, 92))
+        mid = self._report_hex_rgb(primary, (75, 11, 170))
+        W, H = 1200, 92
+        img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        # slanted ends (~18px)
+        cut = 22
+        body = [
+            (cut, 4),
+            (W - 4, 4),
+            (W - cut, H - 4),
+            (4, H - 4),
+        ]
+        # fill gradient simulation
+        mask = Image.new('L', (W, H), 0)
+        ImageDraw.Draw(mask).polygon(body, fill=255)
+        grad = Image.new('RGB', (W, H), deep)
+        gdraw = ImageDraw.Draw(grad)
+        for y in range(H):
+            col = self._report_blend(deep, mid, y / float(max(H - 1, 1)) * 0.55)
+            gdraw.line([(0, y), (W, y)], fill=col)
+        img.paste(grad, (0, 0), mask)
+        draw = ImageDraw.Draw(img)
+        # silver border
+        draw.line(body + [body[0]], fill=(217, 217, 229, 220), width=2)
+        # gold diagonal separators at ~42% and ~70%
+        gold = (245, 197, 66, 230)
+        for x in (int(W * 0.42), int(W * 0.70)):
+            draw.line([(x + 10, 10), (x - 6, H - 10)], fill=gold, width=3)
+        buf = io.BytesIO()
+        img.save(buf, format='PNG', optimize=True)
+        return Markup(
+            'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+        )
+
+    @api.model
+    def report_champ_ribbon_svg(self, light='#FFE9A0', gold='#F5C542', dark='#C4921A'):
+        """Metallic championship ribbon (gold) for TEAM SQUAD ROSTER."""
+        return self.report_ribbon_svg(light=light, gold=gold, dark=dark)
+
     # ------------------------------------------------------------------
     #  Premium PDF iconography
     # ------------------------------------------------------------------
@@ -246,6 +673,67 @@ class AuctionPointUnit(models.Model):
         return Markup('data:image/svg+xml;base64,' + b64)
 
     @api.model
+    def report_cloud_title_svg(self, fill='#8B5A2B', edge='#FFF7E6'):
+        """Cloudy blot behind the tournament name (PNG data URI).
+
+        Drawn with overlapping circles (not a stretched SVG) so the silhouette
+        stays soft and cloud-like at banner aspect ratios. Primary fill with a
+        lighter rim; title text is overlaid in HTML (same pattern as the ribbon).
+        """
+        import base64
+        import io
+        from markupsafe import Markup
+        from PIL import Image, ImageDraw
+
+        def _hex_rgb(value, fallback=(139, 90, 43)):
+            raw = (value or '').lstrip('#')
+            if len(raw) == 3:
+                raw = ''.join(c * 2 for c in raw)
+            try:
+                return tuple(int(raw[i:i + 2], 16) for i in (0, 2, 4))
+            except Exception:
+                return fallback
+
+        fill_rgb = _hex_rgb(fill)
+        edge_rgb = _hex_rgb(edge, (255, 247, 230))
+        # Wide canvas matching the masthead banner aspect (~7.5:1)
+        W, H = 860, 116
+        # (cx, cy, r) — classic cloud puffs along the top + body
+        lobes = (
+            (70, 72, 48),
+            (150, 48, 54),
+            (250, 36, 62),
+            (360, 30, 68),
+            (470, 34, 64),
+            (580, 42, 58),
+            (680, 52, 52),
+            (780, 70, 46),
+            (200, 78, 50),
+            (320, 82, 56),
+            (450, 84, 58),
+            (590, 80, 52),
+            (430, 70, 120),  # soft body fill under the puffs
+        )
+
+        def _paint(scale, color):
+            layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(layer)
+            for cx, cy, r in lobes:
+                rr = r * scale
+                box = (cx - rr, cy - rr, cx + rr, cy + rr)
+                draw.ellipse(box, fill=color + (255,))
+            return layer
+
+        canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        canvas.alpha_composite(_paint(1.12, edge_rgb))
+        canvas.alpha_composite(_paint(1.0, fill_rgb))
+        buf = io.BytesIO()
+        canvas.save(buf, format='PNG', optimize=True)
+        return Markup(
+            'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+        )
+
+    @api.model
     def report_sport_hero_icon(self, sport, color):
         """Faint masthead silhouette, adapted to the game (cricket bat, etc.)."""
         name = {
@@ -257,12 +745,12 @@ class AuctionPointUnit(models.Model):
         return self.report_pdf_icon(name, color)
 
     @api.model
-    def report_sport_silhouette(self, sport, bg_color=None):
-        """Blue action-silhouette for the masthead, chosen by game/sport.
+    def report_sport_silhouette(self, sport, bg_color=None, tint=None):
+        """Action silhouette for the masthead, chosen by game/sport.
 
-        Transparent PNG assets (black knocked out) are composited onto the
-        theme page wash (``bg_color``) so wkhtmltopdf shows no alpha box and
-        the figure blends with the tinted header.
+        Transparent PNG assets are composited onto ``bg_color``. When ``tint``
+        is set (e.g. white/silver for dark headers), opaque pixels are recolored
+        while alpha is preserved — matching the reference light-on-dark hero.
         """
         import base64
         import io
@@ -283,6 +771,37 @@ class AuctionPointUnit(models.Model):
             if not path:
                 return ''
             fg = Image.open(path).convert('RGBA')
+            if tint:
+                # Transparent canvas + solid white figure (no plate / left border).
+                # Feather the left side so the hero soft-blends into the mast.
+                tint_rgb = self._report_hex_rgb(tint, (255, 255, 255))
+                r, g, b, a = fg.split()
+                a_body = a.point(lambda p: 255 if p >= 32 else 0)
+                body = Image.new('RGB', fg.size, tint_rgb)
+                out = Image.merge('RGBA', (*body.split(), a_body))
+                box = out.getbbox()
+                if box:
+                    pad = 4
+                    l, t, rgt, btm = box
+                    out = out.crop((
+                        max(0, l - pad), max(0, t - pad),
+                        min(out.size[0], rgt + pad), min(out.size[1], btm + pad),
+                    ))
+                # Soft left fade (~28% width) so the figure blends into the mast
+                fade_w = max(16, int(out.size[0] * 0.28))
+                pixels = out.load()
+                for x in range(fade_w):
+                    # ease-in so the hard vertical edge disappears
+                    t = x / float(fade_w)
+                    factor = t * t
+                    for y in range(out.size[1]):
+                        r0, g0, b0, a0 = pixels[x, y]
+                        if a0:
+                            pixels[x, y] = (r0, g0, b0, int(a0 * factor))
+                buf = io.BytesIO()
+                out.save(buf, format='PNG', optimize=True)
+                return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+            # Legacy: bake onto solid wash
             hex_bg = (bg_color or '#EAF0F9').lstrip('#')
             if len(hex_bg) == 3:
                 hex_bg = ''.join(c * 2 for c in hex_bg)
@@ -361,33 +880,38 @@ class AuctionPointUnit(models.Model):
     def report_player_role_meta(self, line, sport):
         """Role/position badge metadata for one roster line.
 
-        ``line`` is an ``auction.auction.player`` record; ``sport`` is the
-        tournament ``tournament_type``. The value shown adapts to the game:
-        cricket -> role, football -> playing position, kabaddi -> role,
-        badminton -> event category. Returns label + badge colours + icon.
+        ``line`` may be ``auction.auction.player`` or ``auction.team.player``;
+        ``sport`` is the tournament ``tournament_type``. The value shown adapts
+        to the game: cricket -> role, football -> playing position,
+        kabaddi -> role, badminton -> event category.
         """
         sport = sport or 'cricket'
-        player = line.player_id if line else self.env['auction.team.player']
+        if line and getattr(line, '_name', None) == 'auction.team.player':
+            player = line
+            fallback_role = player.role or ''
+        else:
+            player = line.player_id if line else self.env['auction.team.player']
+            fallback_role = (line.role if line else '') or ''
         label = ''
         key = 'default'
         if sport == 'football':
             label = (player.dominant_position_id.name
-                     if player and player.dominant_position_id else '') or (line.role or '')
+                     if player and player.dominant_position_id else '') or fallback_role
             key = self._report_football_key(label)
         elif sport == 'kabaddi':
             raw = player.kabaddi_role if player else ''
             if raw:
                 label = dict(player._fields['kabaddi_role'].selection).get(raw, '')
-            label = label or (line.role or '')
+            label = label or fallback_role
             key = self._report_kabaddi_key(raw, label)
         elif sport == 'badminton':
             raw = player.badminton_category if player else ''
             if raw:
                 label = dict(player._fields['badminton_category'].selection).get(raw, '')
-            label = label or (line.role or '')
+            label = label or fallback_role
             key = self._report_badminton_key(raw or label)
         else:  # cricket (default)
-            label = (line.role or '') or (player.role if player else '')
+            label = fallback_role or (player.role if player else '')
             key = self._report_cricket_key(label)
         pal = self._ROLE_PALETTE.get(key) or self._ROLE_PALETTE['default']
         icon = self.report_pdf_icon(pal['icon'], pal['fg']) if pal.get('icon') else ''
@@ -397,6 +921,109 @@ class AuctionPointUnit(models.Model):
             'bg': pal['bg'],
             'icon': icon,
         }
+
+    @api.model
+    def report_roster_squad_size(self, auction, blank=False):
+        """Total squad size = auction sheet players + icon players not on sheet.
+
+        For the blank template, use max auction slots + icon extras so the
+        header shows full intended squad capacity.
+        """
+        if not auction:
+            return 0
+        auction.ensure_one()
+        on_sheet = set(auction.player_ids.mapped('player_id').ids)
+        icon_extra = len(
+            (auction.team_id.key_player_ids or self.env['auction.team.player']).filtered(
+                lambda p: p.id not in on_sheet
+            )
+        )
+        if blank:
+            return int(auction.max_players or 0) + icon_extra
+        return len(auction.player_ids) + icon_extra
+
+    @api.model
+    def report_roster_squad_rows(self, auction):
+        """Squad rows for Print Roster: icon/reserved players first, then auction.
+
+        Icon players from the team's key-player list that are not already on
+        the auction sheet appear first. Reserved/icon rows show the tier name
+        in the points column instead of a sold-for amount.
+        """
+        if not auction:
+            return []
+        auction.ensure_one()
+        sport = (auction.tournament_id.tournament_type or 'cricket')
+        tournament = auction.tournament_id
+        auction_lines = auction.player_ids
+        on_sheet = set(auction_lines.mapped('player_id').ids)
+
+        def _initials(name):
+            parts = (name or '').split()[:2]
+            return ''.join([(p[:1] if p else '') for p in parts]).upper() or '#'
+
+        def _photo_uri(binary):
+            if not binary:
+                return ''
+            try:
+                from odoo.tools.image import image_data_uri
+                return image_data_uri(binary)
+            except Exception:
+                import base64
+                raw = binary if isinstance(binary, (bytes, bytearray)) else str(binary).encode('ascii')
+                return 'data:image/png;base64,' + (
+                    raw.decode('ascii') if isinstance(binary, str) else base64.b64encode(raw).decode('ascii')
+                )
+
+        def _is_reserved_or_icon(player):
+            if not player:
+                return False
+            if player.icon_player:
+                return True
+            tier = player.tier_id
+            return bool(tier and getattr(tier, 'is_an_icon_tier', False))
+
+        rows = []
+        icons = (auction.team_id.key_player_ids or self.env['auction.team.player']).filtered(
+            lambda p: p.id not in on_sheet
+        ).sorted(key=lambda p: ((p.name or '').lower(), p.id))
+        def _tier_label(player):
+            name = (player.tier_id.name if player and player.tier_id else '') or ''
+            return name.strip().upper()
+
+        for player in icons:
+            tier_name = _tier_label(player)
+            rows.append({
+                'name': player.name or '',
+                'photo_uri': _photo_uri(player.photo),
+                'initials': _initials(player.name),
+                'contact': player.contact or '',
+                'points_is_tier': True,
+                'tier_label': tier_name,
+                'points_html': '',
+                'is_icon': True,
+                'rmeta': self.report_player_role_meta(player, sport),
+            })
+
+        for line in auction_lines:
+            player = line.player_id
+            reserved = _is_reserved_or_icon(player)
+            tier_name = _tier_label(player) if reserved else ''
+            points_html = ''
+            if not reserved and tournament:
+                points_html = tournament.format_points_pdf(line.points or 0)
+            rows.append({
+                'name': (player.name if player else '') or '',
+                'photo_uri': _photo_uri(player.photo if player else False),
+                'initials': _initials(player.name if player else ''),
+                'contact': line.contact or (player.contact if player else '') or '',
+                'points_is_tier': reserved,
+                'tier_label': tier_name,
+                'points_html': points_html,
+                'is_icon': bool(player and player.icon_player),
+                'rmeta': self.report_player_role_meta(line, sport),
+            })
+        return rows
 
     @api.model
     def report_pdf_icon(self, name, color='#C6A15B'):

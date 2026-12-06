@@ -362,8 +362,8 @@ class AuctionTeamPlayer(models.Model):
     )
     squad_poster_icon_label = fields.Char(
         string="Squad Poster Icon Label",
-        help="Custom text for the gold ICON capsule on the squad poster "
-             "(e.g. ICON PLAYER, CAPTAIN). Empty uses the default.",
+        help="Custom text for the gold icon capsule on the squad poster "
+             "(e.g. CAPTAIN). Empty uses the player's tier name.",
     )
     photo_card = fields.Binary(
         string='Photo (Card Print)',

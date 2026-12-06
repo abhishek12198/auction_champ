@@ -4710,6 +4710,58 @@ class Auction(http.Controller):
         unsold = Player.search_count(domain + [('state', '=', 'unsold')])
         return registrations, sold, unsold
 
+    def _live_board_top_bids(self, tournament, db_name, limit=10):
+        """Highest sold bids for the finished live-board profile (icon tier excluded)."""
+        if not tournament:
+            return []
+        try:
+            lines = tournament.sudo()._top_bid_pool()[: max(1, int(limit or 10))]
+        except Exception:
+            _logger.debug('live board top bids failed', exc_info=True)
+            return []
+        is_football = tournament.tournament_type == 'football'
+        out = []
+        for rank, line in enumerate(lines, 1):
+            player = line.player_id
+            if not player:
+                continue
+            team = line.auction_id.team_id or player.assigned_team_id
+            role = (player.role or '').strip()
+            if is_football and player.dominant_position_id:
+                role = (player.dominant_position_id.name or role or '').strip()
+            try:
+                role = tournament._top_bid_role(player) or role
+            except Exception:
+                pass
+            points = int(line.points or 0)
+            try:
+                points_label = tournament.format_points(points) or ''
+            except Exception:
+                points_label = '{:,}'.format(points) if points else ''
+            photo_url = ''
+            if _pj_has_binary(player, 'photo'):
+                # Hero (rank 1) gets a larger public crop; list rows stay square.
+                photo_url = self._live_board_image_url(
+                    db_name, 'auction.team.player', player.id, 'photo',
+                    sz='hero' if rank == 1 else 'sq',
+                )
+            team_logo_url = ''
+            if team and _pj_has_binary(team, 'logo'):
+                team_logo_url = self._live_board_image_url(
+                    db_name, 'auction.team', team.id, 'logo',
+                )
+            out.append({
+                'rank': rank,
+                'name': (player.name or '').strip(),
+                'role': (role or 'Player').strip(),
+                'points': points,
+                'points_label': points_label,
+                'photo_url': photo_url,
+                'team_name': (team.name if team else '') or '',
+                'team_logo_url': team_logo_url,
+            })
+        return out
+
     def _render_live_board_profile(self, tournament, db_name, theme, profile_url=None, back_url=None):
         """Public tournament profile shown after the auction is finished."""
         logo_url = ''
@@ -4742,6 +4794,8 @@ class Auction(http.Controller):
             season = ''
         registrations, sold_count, unsold_count = self._live_board_profile_stats(tournament)
         teams = self._live_board_squad_teams(tournament, db_name)
+        top_bids = self._live_board_top_bids(tournament, db_name, limit=10)
+        highest_bid = top_bids[0] if top_bids else None
         roles = sorted({
             (player.get('role') or '').strip()
             for team in teams
@@ -4766,6 +4820,8 @@ class Auction(http.Controller):
             'unsold_count': unsold_count,
             'team_count': len(teams),
             'teams': teams,
+            'top_bids': top_bids,
+            'highest_bid': highest_bid,
             'roles': roles,
             'squads_url': '/%s/%s/auction/squads' % (db_name, tournament.slug),
             'profile_url': profile_url or (
@@ -6705,9 +6761,13 @@ class Auction(http.Controller):
                     ages.append(int(p.age))
                 except Exception:
                     pass
+            # Capsule default = reserved/icon tier name (not hardcoded "ICON PLAYER")
+            icon_badge_default = (tier_name or 'ICON').upper()
             icon_label = (getattr(p, 'squad_poster_icon_label', None) or '').strip()
             if not icon_label:
-                icon_label = 'ICON PLAYER'
+                icon_label = icon_badge_default
+            else:
+                icon_label = icon_label.upper()
             players_out.append({
                 'id': p.id,
                 'name': (p.name or '').upper(),
@@ -6724,6 +6784,7 @@ class Auction(http.Controller):
                 'squad_no': jersey,
                 'is_icon': is_icon,
                 'icon_badge': icon_label,
+                'icon_badge_default': icon_badge_default,
                 'is_wk': self._sp_is_wk(role),
                 'points': int(pts or 0),
                 'category': self._sp_category(role, sport),

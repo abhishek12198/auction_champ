@@ -299,7 +299,11 @@
   var nat = { w: 1, h: 1 };
   var hitsEnabled = true;
   var syncTimer = null;
-  var DEFAULT_ICON_BADGE = 'ICON PLAYER';
+  function defaultIconBadge(card) {
+    var fromAttr = card && card.getAttribute('data-icon-badge-default');
+    if (fromAttr && String(fromAttr).trim()) return String(fromAttr).trim().toUpperCase();
+    return 'ICON';
+  }
 
   function isIconCard(card) {
     return !!(card && (card.classList.contains('is-icon') || card.querySelector('.sp-card-icon-badge')));
@@ -314,12 +318,12 @@
     var fromAttr = card && card.getAttribute('data-icon-badge');
     if (fromAttr) return fromAttr;
     var el = card && card.querySelector('.sp-card-icon-badge-txt');
-    return (el && el.textContent) || DEFAULT_ICON_BADGE;
+    return (el && el.textContent) || defaultIconBadge(card);
   }
 
   function applyBadgeToCard(card, text) {
     if (!card || !isIconCard(card)) return;
-    var txt = (text || '').trim() || DEFAULT_ICON_BADGE;
+    var txt = (text || '').trim() || defaultIconBadge(card);
     txt = txt.slice(0, 28).toUpperCase();
     var el = card.querySelector('.sp-card-icon-badge-txt');
     if (el) el.textContent = txt;
@@ -650,8 +654,9 @@
       var full = (window.__spFullPhotos && window.__spFullPhotos[photoKey(active)]) || '';
       applyToCard(active, draft, full);
       if (isIconCard(active)) {
-        applyBadgeToCard(active, DEFAULT_ICON_BADGE);
-        if (badgeInput) badgeInput.value = DEFAULT_ICON_BADGE;
+        var resetBadge = defaultIconBadge(active);
+        applyBadgeToCard(active, resetBadge);
+        if (badgeInput) badgeInput.value = resetBadge;
       }
       var pid = active.getAttribute('data-player-id');
       if (pid) persistCrops([String(pid)]);
