@@ -87,19 +87,28 @@
             'min-width:0',
         ].join(';');
 
-        // Col 1 row 1 — Match number badge
+        // Col 1 — Match number (+ optional time for newer fixtures)
+        var numWrap = document.createElement('div');
+        numWrap.style.cssText = 'grid-area:1/1/3/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;';
         var num = document.createElement('span');
         num.className = 'fmc-n';
         num.textContent = 'M' + (idx + 1);
-        num.style.cssText = 'color:' + GOLD + ';font-size:.65rem;font-weight:800;text-align:center;background:rgba(255,213,79,0.13);border-radius:4px;padding:2px 4px;grid-area:1/1;align-self:center;white-space:nowrap;';
+        num.style.cssText = 'color:' + GOLD + ';font-size:.65rem;font-weight:800;text-align:center;background:rgba(255,213,79,0.13);border-radius:4px;padding:2px 4px;white-space:nowrap;';
+        numWrap.appendChild(num);
+        if (match.time_label || match.time) {
+            var timeEl = document.createElement('span');
+            timeEl.textContent = match.time_label || match.time;
+            timeEl.style.cssText = 'color:' + GOLD + ';font-size:.58rem;font-weight:700;white-space:nowrap;';
+            numWrap.appendChild(timeEl);
+        }
 
         // Col 2 row 1 — Team A logo
-        var logoA = logoEl(match.team_a);
+        var logoA = logoEl(match.team_a || {});
         logoA.style.cssText += 'grid-area:1/2;align-self:center;justify-self:center;';
 
         // Col 3 row 1 — Team A name
         var nameA = document.createElement('span');
-        nameA.textContent = match.team_a.name;
+        nameA.textContent = (match.team_a && match.team_a.name) || 'TBD';
         nameA.style.cssText = 'color:#fff;font-size:.8rem;font-weight:600;grid-area:1/3;align-self:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
 
         // Col 4 row 1 — VS
@@ -109,11 +118,11 @@
 
         // Col 5 row 1 — Team B name (right-aligned)
         var nameB = document.createElement('span');
-        nameB.textContent = match.team_b.name;
+        nameB.textContent = (match.team_b && match.team_b.name) || 'TBD';
         nameB.style.cssText = 'color:#fff;font-size:.8rem;font-weight:600;grid-area:1/5;align-self:center;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
 
         // Col 6 row 1 — Team B logo
-        var logoB = logoEl(match.team_b);
+        var logoB = logoEl(match.team_b || {});
         logoB.style.cssText += 'grid-area:1/6;align-self:center;justify-self:center;';
 
         // Col 7 row 1 — Drag handle
@@ -121,12 +130,13 @@
         handle.textContent = '⠿';
         handle.style.cssText = 'color:#555;font-size:.85rem;text-align:center;grid-area:1/7;align-self:center;cursor:grab;';
 
-        // Col 2-7 row 2 — Group label
+        // Col 2-7 row 2 — Group / stage label
         var grp = document.createElement('span');
-        grp.textContent = match.group || '';
+        var stageBit = match.stage_label ? (match.stage_label + ' · ') : '';
+        grp.textContent = stageBit + (match.group || '');
         grp.style.cssText = 'color:#555;font-size:.6rem;letter-spacing:.5px;grid-area:2/2/3/8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:center;';
 
-        card.appendChild(num);
+        card.appendChild(numWrap);
         card.appendChild(logoA);
         card.appendChild(nameA);
         card.appendChild(vs);

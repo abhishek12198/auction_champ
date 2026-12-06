@@ -876,27 +876,38 @@
       gap: 12px;
     }
     .tp-pool {
-      border: 1px solid var(--tp-line);
+      --pool-c: var(--tp-accent);
+      border: 1px solid color-mix(in srgb, var(--pool-c) 28%, var(--tp-line));
       border-radius: 16px;
       overflow: hidden;
-      background: var(--tp-card);
+      background:
+        linear-gradient(180deg, color-mix(in srgb, var(--pool-c) 8%, var(--tp-card)), var(--tp-card));
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--pool-c) 12%, transparent);
       min-width: 0;
     }
+    .tp-pool:nth-child(6n+1) { --pool-c: #1565c0; }
+    .tp-pool:nth-child(6n+2) { --pool-c: #d4831a; }
+    .tp-pool:nth-child(6n+3) { --pool-c: #0f766e; }
+    .tp-pool:nth-child(6n+4) { --pool-c: #7c3aed; }
+    .tp-pool:nth-child(6n+5) { --pool-c: #be123c; }
+    .tp-pool:nth-child(6n+6) { --pool-c: #1d4ed8; }
     .tp-pool-hd {
       display: flex;
       align-items: baseline;
       gap: 8px;
       flex-wrap: wrap;
       padding: 12px 14px;
-      border-bottom: 1px solid var(--tp-line);
-      background: color-mix(in srgb, var(--tp-accent) 12%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--pool-c) 28%, transparent);
+      color: #fff;
+      background:
+        linear-gradient(135deg, color-mix(in srgb, var(--pool-c) 92%, #000), var(--pool-c));
     }
     .tp-pool-k {
       font-size: 0.68rem;
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--tp-muted);
+      color: rgba(255, 255, 255, 0.78);
     }
     .tp-pool-name {
       font-family: 'Rajdhani', 'Montserrat', sans-serif;
@@ -904,13 +915,18 @@
       font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
+      color: #fff;
     }
     .tp-pool-count {
       margin-left: auto;
       font-size: 0.72rem;
       font-weight: 800;
-      color: var(--tp-muted);
+      color: rgba(255, 255, 255, 0.86);
       text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: rgba(0, 0, 0, 0.12);
     }
     .tp-pool-list { display: grid; gap: 0; }
     .tp-pool-team {
@@ -918,15 +934,19 @@
       align-items: center;
       gap: 10px;
       padding: 10px 14px;
-      border-top: 1px solid color-mix(in srgb, var(--tp-line) 70%, transparent);
+      border-top: 1px solid color-mix(in srgb, var(--pool-c) 14%, var(--tp-line));
+      background: color-mix(in srgb, var(--pool-c) 4%, transparent);
       min-width: 0;
+    }
+    .tp-pool-team:nth-child(even) {
+      background: color-mix(in srgb, var(--pool-c) 9%, transparent);
     }
     .tp-pool-team:first-child { border-top: 0; }
     .tp-pool-no {
       flex: 0 0 22px;
       font-size: 0.78rem;
       font-weight: 800;
-      color: var(--tp-muted);
+      color: var(--pool-c);
     }
     .tp-pool-logo,
     .tp-pool-ph {
@@ -934,7 +954,8 @@
       height: 34px;
       border-radius: 10px;
       object-fit: contain;
-      background: var(--tp-field);
+      background: #fff;
+      border: 1px solid color-mix(in srgb, var(--pool-c) 22%, var(--tp-line));
       flex: 0 0 34px;
     }
     .tp-pool-ph {
@@ -942,7 +963,8 @@
       place-items: center;
       font-size: 0.72rem;
       font-weight: 800;
-      color: var(--tp-field-ink);
+      color: var(--pool-c);
+      background: color-mix(in srgb, var(--pool-c) 12%, #fff);
     }
     .tp-pool-team-name {
       font-family: 'Rajdhani', 'Montserrat', sans-serif;
@@ -951,6 +973,7 @@
       text-transform: uppercase;
       overflow-wrap: anywhere;
       min-width: 0;
+      color: var(--tp-ink);
     }
     .tp-fx-sub {
       margin: 0 0 12px;
@@ -960,29 +983,74 @@
     .tp-fx-list { display: grid; gap: 8px; }
     .tp-fx-sec {
       margin-top: 8px;
-      padding: 8px 4px 2px;
+      padding: 8px 10px;
       font-size: 0.78rem;
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--tp-accent);
+      color: #fff;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0d1b2a, #1565c0);
+      box-shadow: 0 6px 14px rgba(21, 101, 192, 0.18);
     }
     .tp-fx-sec:first-child { margin-top: 0; }
     .tp-fx {
       display: grid;
-      grid-template-columns: 42px minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-columns: 56px minmax(0, 1fr) auto minmax(0, 1fr);
       gap: 10px;
       align-items: center;
       padding: 12px;
-      border: 1px solid var(--tp-line);
+      border: 1px solid color-mix(in srgb, #1565c0 22%, var(--tp-line));
       border-radius: 14px;
-      background: var(--tp-card);
+      background:
+        linear-gradient(180deg, color-mix(in srgb, #1565c0 7%, var(--tp-card)), var(--tp-card));
+      box-shadow: 0 8px 18px rgba(13, 27, 42, 0.06);
+    }
+    .tp-fx-num {
+      display: grid;
+      gap: 4px;
+      justify-items: center;
+    }
+    .tp-fx-time {
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #d4831a;
+      white-space: nowrap;
+    }
+    .tp-fx-stage {
+      display: inline-block;
+      margin-bottom: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #1565c0;
+    }
+    .tp-fx-stage-semi_final { background: #d4831a; color: #0d1b2a; }
+    .tp-fx-stage-final { background: linear-gradient(180deg, #f5a623, #d4831a); color: #0d1b2a; }
+    .tp-fx:nth-child(even) {
+      background:
+        linear-gradient(180deg, color-mix(in srgb, #d4831a 8%, var(--tp-card)), var(--tp-card));
+      border-color: color-mix(in srgb, #d4831a 24%, var(--tp-line));
     }
     .tp-fx-n {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
       font-size: 0.72rem;
       font-weight: 900;
       letter-spacing: 0.04em;
-      color: var(--tp-muted);
+      color: #fff;
+      background: linear-gradient(160deg, #1565c0, #0d1b2a);
+    }
+    .tp-fx:nth-child(even) .tp-fx-n {
+      background: linear-gradient(160deg, #f5a623, #d4831a);
+      color: #0d1b2a;
     }
     .tp-fx-side {
       display: flex;
@@ -992,11 +1060,34 @@
     }
     .tp-fx-side.right { justify-content: flex-end; text-align: right; }
     .tp-fx-side.right .tp-pool-team-name { order: -1; }
+    .tp-fx-vs-wrap {
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+    }
     .tp-fx-vs {
+      min-width: 42px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      text-align: center;
       font-size: 0.72rem;
       font-weight: 900;
       letter-spacing: 0.08em;
-      color: var(--tp-accent);
+      color: #0d1b2a;
+      background: linear-gradient(180deg, #f5a623, #d4831a);
+      box-shadow: 0 4px 10px rgba(212, 131, 26, 0.28);
+    }
+    html[data-theme="website"] .tp-panel[data-panel="pools"],
+    html[data-theme="website"] .tp-panel[data-panel="fixtures"] {
+      background:
+        radial-gradient(80% 50% at 0% 0%, rgba(21, 101, 192, 0.08), transparent 55%),
+        radial-gradient(70% 45% at 100% 0%, rgba(212, 131, 26, 0.08), transparent 50%),
+        #f7fafc;
+      border-color: #d7e3f4;
+    }
+    html[data-theme="website"] .tp-pool-logo,
+    html[data-theme="website"] .tp-pool-ph {
+      background: #fff;
     }
     .tp-split { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr); gap: 16px; }
     .tp-dl { margin: 0; display: grid; gap: 8px; }
@@ -1270,16 +1361,16 @@
         gap: 8px;
       }
       .tp-fx {
-        grid-template-columns: 32px minmax(0, 1fr);
+        grid-template-columns: 48px minmax(0, 1fr);
         grid-template-areas:
           "n a"
           ". vs"
           ". b";
         gap: 6px 8px;
       }
-      .tp-fx-n { grid-area: n; }
+      .tp-fx-num { grid-area: n; }
       .tp-fx-side:first-of-type { grid-area: a; }
-      .tp-fx-vs { grid-area: vs; justify-self: center; }
+      .tp-fx-vs-wrap { grid-area: vs; justify-self: center; }
       .tp-fx-side.right {
         grid-area: b;
         justify-content: flex-start;
@@ -1858,8 +1949,13 @@
             </t>
             <t t-set="team_a" t-value="match.get('team_a') or {}"/>
             <t t-set="team_b" t-value="match.get('team_b') or {}"/>
-            <article class="tp-fx">
-              <span class="tp-fx-n">M<t t-esc="match_index + 1"/></span>
+            <article t-attf-class="tp-fx #{match.get('stage') and ('tp-fx-stage-card-' + match.get('stage')) or ''}">
+              <div class="tp-fx-num">
+                <span class="tp-fx-n">M<t t-esc="match_index + 1"/></span>
+                <t t-if="match.get('time_label') or match.get('time')">
+                  <span class="tp-fx-time"><t t-esc="match.get('time_label') or match.get('time')"/></span>
+                </t>
+              </div>
               <div class="tp-fx-side">
                 <t t-if="team_a.get('logo_url')">
                   <img class="tp-pool-logo" t-att-data-src="team_a.get('logo_url')" t-att-alt="team_a.get('name')" loading="lazy"/>
@@ -1869,7 +1965,12 @@
                 </t>
                 <span class="tp-pool-team-name"><t t-esc="team_a.get('name')"/></span>
               </div>
-              <span class="tp-fx-vs">VS</span>
+              <div class="tp-fx-vs-wrap">
+                <t t-if="match.get('stage_label') and match.get('stage') != 'league'">
+                  <span t-attf-class="tp-fx-stage tp-fx-stage-#{match.get('stage')}"><t t-esc="match.get('stage_label')"/></span>
+                </t>
+                <span class="tp-fx-vs">VS</span>
+              </div>
               <div class="tp-fx-side right">
                 <t t-if="team_b.get('logo_url')">
                   <img class="tp-pool-logo" t-att-data-src="team_b.get('logo_url')" t-att-alt="team_b.get('name')" loading="lazy"/>

@@ -42,6 +42,13 @@ import random
 from odoo import models, fields, api
 from odoo.exceptions import UserError
 
+_FX_STAGE_LABELS = {
+    'league': 'League',
+    'quarter_final': 'Quarter Final',
+    'semi_final': 'Semi Final',
+    'final': 'Final',
+}
+
 
 class TeamPoolNameLine(models.TransientModel):
     _name = 'auction.team.pool.name.line'
@@ -80,6 +87,39 @@ class TeamPoolWizard(models.TransientModel):
         help='How many league matches each team should play. '
              'Default = (teams in that team\'s pool) − 1. '
              'Opponents are chosen randomly from the eligible pool for the selected fixture type.',
+    )
+    match_start_time = fields.Char(
+        string='First Match Start Time',
+        default='08:00',
+        help='24-hour clock, e.g. 08:00. Used to stamp every fixture match.',
+    )
+    match_duration_minutes = fields.Integer(
+        string='One Match Time (minutes)',
+        default=30,
+        help='Duration of one match. Next match starts after this many minutes '
+             '(plus any gap).',
+    )
+    match_gap_minutes = fields.Integer(
+        string='Gap Between Matches (minutes)',
+        default=0,
+        help='Extra minutes between the end of one match and the start of the next.',
+    )
+    knockout_break_minutes = fields.Integer(
+        string='Break Before Knockouts (minutes)',
+        default=0,
+        help='Extra gap inserted once between the last league match and the first knockout.',
+    )
+    match_date = fields.Date(
+        string='Match Day',
+        help='Optional first calendar day for the schedule. Times past midnight roll to the next day.',
+    )
+    enable_quarter_final = fields.Boolean(string='Quarter Finals', default=False)
+    enable_semi_final = fields.Boolean(string='Semi Finals', default=False)
+    enable_final = fields.Boolean(string='Final', default=False)
+    qualifiers_per_pool = fields.Integer(
+        string='Qualifiers per Pool',
+        default=2,
+        help='How many teams from each pool advance into the first knockout round.',
     )
     fixture_html = fields.Html(string='Fixture Schedule', readonly=True, sanitize=False)
 
@@ -813,6 +853,314 @@ class TeamPoolWizard(models.TransientModel):
 
         return matches
 
+    # ── schedule + knockout helpers ───────────────────────────────────────
+
+    def _place_label(self, place):
+        return {1: '1st', 2: '2nd', 3: '3rd'}.get(int(place), '%dth' % int(place))
+
+    def _parse_hhmm(self, value, default='08:00'):
+        """Parse 'HH:MM' / 'H:MM' / '8:00 AM' into minutes from midnight."""
+        raw = (value or default or '08:00').strip()
+        upper = raw.upper().replace('.', '')
+        ampm = None
+        if upper.endswith('AM') or upper.endswith('PM'):
+            ampm = 'PM' if upper.endswith('PM') else 'AM'
+            upper = upper[:-2].strip()
+        parts = upper.replace(' ', '').split(':')
+        try:
+            hour = int(parts[0])
+            minute = int(parts[1]) if len(parts) > 1 else 0
+        except (TypeError, ValueError, IndexError):
+            return self._parse_hhmm(default, '08:00') if value != default else 8 * 60
+        if ampm:
+            hour = hour % 12
+            if ampm == 'PM':
+                hour += 12
+        hour = max(0, min(23, hour))
+        minute = max(0, min(59, minute))
+        return hour * 60 + minute
+
+    def _format_hhmm(self, minutes):
+        minutes = int(minutes or 0) % (24 * 60)
+        return '%02d:%02d' % (minutes // 60, minutes % 60)
+
+    def _format_time_label(self, minutes, day_offset=0):
+        minutes = int(minutes or 0) % (24 * 60)
+        hour24 = minutes // 60
+        minute = minutes % 60
+        suffix = 'AM' if hour24 < 12 else 'PM'
+        hour12 = hour24 % 12 or 12
+        label = '%d:%02d %s' % (hour12, minute, suffix)
+        day_offset = int(day_offset or 0)
+        if day_offset > 0:
+            label = 'Day %d · %s' % (day_offset + 1, label)
+        return label
+
+    def _placeholder_team(self, name):
+        name = (name or 'TBD').strip() or 'TBD'
+        initials = ''.join(w[0].upper() for w in name.split()[:2]) or '?'
+        return {
+            'id': False,
+            'name': name,
+            'initials': initials[:3],
+            'logo_url': False,
+            'placeholder': True,
+        }
+
+    def _normalize_schedule(self, schedule=None):
+        """Build schedule options. Missing keys use safe defaults (old fixtures unaffected)."""
+        src = schedule if isinstance(schedule, dict) else {}
+        if not src:
+            src = {
+                'start_time': getattr(self, 'match_start_time', None) or '08:00',
+                'duration_minutes': getattr(self, 'match_duration_minutes', None) or 30,
+                'gap_minutes': getattr(self, 'match_gap_minutes', None) or 0,
+                'knockout_break_minutes': getattr(self, 'knockout_break_minutes', None) or 0,
+                'match_date': getattr(self, 'match_date', None) or False,
+                'enable_quarter_final': getattr(self, 'enable_quarter_final', False),
+                'enable_semi_final': getattr(self, 'enable_semi_final', False),
+                'enable_final': getattr(self, 'enable_final', False),
+                'qualifiers_per_pool': getattr(self, 'qualifiers_per_pool', None) or 2,
+            }
+        duration = max(1, int(src.get('duration_minutes') or 30))
+        gap = max(0, int(src.get('gap_minutes') or 0))
+        ko_break = max(0, int(src.get('knockout_break_minutes') or 0))
+        qualifiers = max(1, int(src.get('qualifiers_per_pool') or 2))
+        match_date = src.get('match_date') or False
+        if match_date and not isinstance(match_date, str):
+            try:
+                match_date = fields.Date.to_string(match_date)
+            except Exception:
+                match_date = False
+        return {
+            'start_time': self._format_hhmm(self._parse_hhmm(src.get('start_time') or '08:00')),
+            'duration_minutes': duration,
+            'gap_minutes': gap,
+            'knockout_break_minutes': ko_break,
+            'match_date': match_date or False,
+            'enable_quarter_final': bool(src.get('enable_quarter_final')),
+            'enable_semi_final': bool(src.get('enable_semi_final')),
+            'enable_final': bool(src.get('enable_final')),
+            'qualifiers_per_pool': qualifiers,
+        }
+
+    def _seed_qualifier_labels(self, pools, pool_labels, qualifiers):
+        labels = []
+        for pi, pool in enumerate(pools, start=1):
+            if not pool:
+                continue
+            pool_name = pool_labels.get(pi, self._pool_label(pi))
+            max_q = min(int(qualifiers), len(pool))
+            for q in range(1, max_q + 1):
+                labels.append('%s %s' % (self._place_label(q), pool_name))
+        return labels
+
+    def _pair_labels(self, labels):
+        labels = list(labels or [])
+        if len(labels) < 2:
+            return []
+        if len(labels) % 2 == 1:
+            labels.append('Bye')
+        pairs = []
+        n = len(labels)
+        for i in range(n // 2):
+            pairs.append((labels[i], labels[n - 1 - i]))
+        return pairs
+
+    def _winner_labels(self, count, prefix):
+        return ['Winner %s%d' % (prefix, i) for i in range(1, int(count) + 1)]
+
+    def _knockout_match_dicts(self, pools, schedule):
+        """Placeholder knockout matches appended after league (only when toggles are on)."""
+        schedule = self._normalize_schedule(schedule)
+        qf_on = schedule['enable_quarter_final']
+        sf_on = schedule['enable_semi_final']
+        final_on = schedule['enable_final']
+        if not (qf_on or sf_on or final_on):
+            return []
+
+        pool_labels = self._get_pool_labels()
+        qualifiers = schedule['qualifiers_per_pool']
+        seeds = self._seed_qualifier_labels(pools, pool_labels, qualifiers)
+        advancing = len(seeds)
+        if advancing < 2 and (qf_on or sf_on or final_on):
+            raise UserError(
+                'Not enough qualifying slots for knockouts. '
+                'Add pools/teams or lower Qualifiers per Pool.'
+            )
+
+        out = []
+
+        def _add_pairs(pairs, stage, section):
+            for idx, (la, lb) in enumerate(pairs, start=1):
+                out.append({
+                    'group': '%s  —  Match %d' % (section, idx),
+                    'section': section,
+                    'stage': stage,
+                    'stage_label': _FX_STAGE_LABELS.get(stage, section),
+                    'team_a': self._placeholder_team(la),
+                    'team_b': self._placeholder_team(lb),
+                })
+
+        qf_count = 0
+        if qf_on:
+            if advancing < 4:
+                raise UserError(
+                    'Quarter Finals need at least 4 advancing teams '
+                    '(pools × qualifiers). Lower stages, or turn QF off and use Semi/Final.'
+                )
+            qf_pairs = self._pair_labels(seeds)
+            _add_pairs(qf_pairs, 'quarter_final', 'Quarter Finals')
+            qf_count = len(qf_pairs)
+
+        sf_count = 0
+        if sf_on:
+            if qf_on:
+                sf_labels = self._winner_labels(qf_count, 'QF')
+            else:
+                sf_labels = seeds
+            sf_pairs = self._pair_labels(sf_labels)
+            if not sf_pairs:
+                raise UserError('Semi Finals need at least 2 advancing sides.')
+            _add_pairs(sf_pairs, 'semi_final', 'Semi Finals')
+            sf_count = len(sf_pairs)
+
+        if final_on:
+            if sf_on:
+                final_pairs = self._pair_labels(self._winner_labels(sf_count, 'SF'))
+            elif qf_on:
+                # Final from QF winners when SF skipped: take first two QF winners
+                final_pairs = self._pair_labels(self._winner_labels(min(2, qf_count), 'QF'))
+            else:
+                final_pairs = self._pair_labels(seeds[:2] if len(seeds) >= 2 else [
+                    'Finalist 1', 'Finalist 2'
+                ])
+            if not final_pairs:
+                final_pairs = [('Finalist 1', 'Finalist 2')]
+            # Exactly one final match
+            _add_pairs(final_pairs[:1], 'final', 'Final')
+
+        return out
+
+    def _assign_match_times(self, matches, schedule):
+        """Stamp sequential times onto matches. Safe no-op on empty list."""
+        schedule = self._normalize_schedule(schedule)
+        step = schedule['duration_minutes'] + schedule['gap_minutes']
+        t = self._parse_hhmm(schedule['start_time'])
+        day = 0
+        prev_stage = None
+        ko_break = schedule['knockout_break_minutes']
+        for match in matches or []:
+            stage = match.get('stage') or 'league'
+            if (
+                prev_stage == 'league'
+                and stage != 'league'
+                and ko_break
+            ):
+                t += ko_break
+            while t >= 24 * 60:
+                t -= 24 * 60
+                day += 1
+            match['stage'] = stage
+            match['stage_label'] = match.get('stage_label') or _FX_STAGE_LABELS.get(
+                stage, 'League'
+            )
+            match['time_minutes'] = int(t)
+            match['day_offset'] = int(day)
+            match['time'] = self._format_hhmm(t)
+            match['time_label'] = self._format_time_label(t, day)
+            t += step
+            prev_stage = stage
+        return matches
+
+    def _serialize_match_team(self, team):
+        """Persist real team id, or placeholder name for knockout slots."""
+        team = team or {}
+        tid = team.get('id')
+        if tid:
+            return {'id': int(tid)}
+        return {
+            'id': False,
+            'name': team.get('name') or 'TBD',
+            'initials': team.get('initials') or '?',
+            'placeholder': True,
+        }
+
+    def _serialize_fixture_match(self, match):
+        """Write match JSON. Keeps legacy fields; adds schedule fields when present."""
+        match = match or {}
+        row = {
+            'group': match.get('group') or '',
+            'section': match.get('section') or '',
+            'team_a': self._serialize_match_team(match.get('team_a')),
+            'team_b': self._serialize_match_team(match.get('team_b')),
+        }
+        # Optional newer fields — only stored when present so old readers stay fine
+        for key in (
+            'stage', 'stage_label', 'time', 'time_label',
+            'time_minutes', 'day_offset',
+        ):
+            if match.get(key) not in (None, False, ''):
+                row[key] = match.get(key)
+        return row
+
+    def _hydrate_match_team(self, team, team_map):
+        """Resolve stored team ref. Placeholders and missing optional fields are OK."""
+        team = team or {}
+        tid = int(team.get('id') or 0)
+        if tid and tid in team_map:
+            return team_map[tid]
+        if tid and tid not in team_map:
+            return None  # deleted team
+        # Placeholder / TBD side (knockouts) — keep as stored
+        if team.get('placeholder') or team.get('name') or not tid:
+            return {
+                'id': False,
+                'name': team.get('name') or 'TBD',
+                'initials': team.get('initials') or '?',
+                'logo_url': False,
+                'placeholder': True,
+            }
+        return None
+
+    def _build_fixture_payload(self, pools, schedule=None):
+        """League matches + optional knockouts + times for generate actions."""
+        schedule = self._normalize_schedule(schedule)
+        league_tuples = self._generate_matches(pools)
+        if not league_tuples and not (
+            schedule['enable_quarter_final']
+            or schedule['enable_semi_final']
+            or schedule['enable_final']
+        ):
+            return []
+
+        cache = {}
+
+        def _payload(team):
+            if team.id not in cache:
+                # Client-shaped payload when available; fall back to wizard dict
+                if hasattr(self, '_client_team_payload'):
+                    cache[team.id] = self._client_team_payload(team)
+                else:
+                    cache[team.id] = self._team_dict(team)
+            return cache[team.id]
+
+        matches = []
+        for ta, tb, grp in league_tuples:
+            matches.append({
+                'group': grp,
+                'section': grp.split('  —  ')[0].strip() if '  —  ' in grp else grp,
+                'stage': 'league',
+                'stage_label': 'League',
+                'team_a': _payload(ta),
+                'team_b': _payload(tb),
+            })
+        matches.extend(self._knockout_match_dicts(pools, schedule))
+        if not matches:
+            return []
+        self._assign_match_times(matches, schedule)
+        return matches
+
     def _team_dict(self, team):
         b64 = None
         if team.logo:
@@ -827,17 +1175,19 @@ class TeamPoolWizard(models.TransientModel):
         """Generate fixture schedule — embeds JSON into fixture_html for the DnD board."""
         self.ensure_one()
         pools = self._load_pools()
-        matches = self._generate_matches(pools)
-        if not matches:
+        schedule = self._normalize_schedule()
+        matches_data = self._build_fixture_payload(pools, schedule)
+        if not matches_data:
             raise UserError(
                 'No matches could be generated. '
                 'Check pool size vs. outside count, or choose a different fixture type.'
             )
 
         # Collect tournament name + subtitle for the DnD header
-        all_teams = [ta for ta, _, __ in matches] + [tb for _, tb, __ in matches]
+        flat_teams = [t for pool in pools for t in pool]
         tournament = next(
-            (t.tournament_id.name for t in all_teams if t.tournament_id), 'Fixture Schedule'
+            (t.tournament_id.name for t in flat_teams if t.tournament_id),
+            'Fixture Schedule',
         )
         type_labels = {
             'pool_rr':        'Pool Round Robin  (N = %s)' % self.outside_pool_count,
@@ -845,24 +1195,22 @@ class TeamPoolWizard(models.TransientModel):
             'custom_outside': 'Custom Cross Pool  (N = %s)' % self.outside_pool_count,
         }
         subtitle = type_labels.get(self.fixture_type, '')
+        ko_bits = []
+        if schedule['enable_quarter_final']:
+            ko_bits.append('QF')
+        if schedule['enable_semi_final']:
+            ko_bits.append('SF')
+        if schedule['enable_final']:
+            ko_bits.append('Final')
+        if ko_bits:
+            subtitle = (subtitle + ' + ' if subtitle else '') + ' / '.join(ko_bits)
 
-        # Cache team dicts — each team can appear in many matches; avoid re-reading logos
-        _team_cache = {}
-        def _team_dict_cached(team):
-            if team.id not in _team_cache:
-                _team_cache[team.id] = self._team_dict(team)
-            return _team_cache[team.id]
-
-        matches_data = [
-            {
-                'group': grp,
-                'section': grp.split('  —  ')[0].strip() if '  —  ' in grp else grp,
-                'team_a': _team_dict_cached(ta),
-                'team_b': _team_dict_cached(tb),
-            }
-            for ta, tb, grp in matches
-        ]
-        payload = json.dumps({'tournament': tournament, 'subtitle': subtitle, 'matches': matches_data})
+        payload = json.dumps({
+            'tournament': tournament,
+            'subtitle': subtitle,
+            'schedule': schedule,
+            'matches': matches_data,
+        })
 
         # Embed JSON in a hidden textarea so fixture_dnd.js can read it
         self.fixture_html = (
@@ -929,7 +1277,12 @@ class TeamPoolWizard(models.TransientModel):
 
     @api.model
     def _client_refresh_fixture(self, fixture_data):
-        """Rebuild fixture match team payloads from current team records."""
+        """Rebuild fixture match team payloads from current team records.
+
+        Backward compatible: fixtures saved before schedule/knockout fields still
+        load as league matches with no times. Placeholders keep their stored names.
+        Does not rewrite the DB — callers decide when to write.
+        """
         if not fixture_data:
             return False
         matches_in = fixture_data.get('matches') or []
@@ -945,19 +1298,30 @@ class TeamPoolWizard(models.TransientModel):
         }
         matches = []
         for m in matches_in:
-            ta = (m.get('team_a') or {})
-            tb = (m.get('team_b') or {})
-            ta_id = int(ta.get('id') or 0)
-            tb_id = int(tb.get('id') or 0)
-            if ta_id not in team_map or tb_id not in team_map:
+            ta = self._hydrate_match_team(m.get('team_a') or {}, team_map)
+            tb = self._hydrate_match_team(m.get('team_b') or {}, team_map)
+            if not ta or not tb:
+                # Skip only when a *real* team id was stored but the team was deleted.
                 continue
-            matches.append({
+            row = {
                 'group': m.get('group') or '',
                 'section': m.get('section') or '',
-                'team_a': team_map[ta_id],
-                'team_b': team_map[tb_id],
-            })
-        return {
+                'team_a': ta,
+                'team_b': tb,
+            }
+            # Preserve optional schedule fields when present; omit when absent (legacy JSON)
+            stage = m.get('stage')
+            if stage:
+                row['stage'] = stage
+                row['stage_label'] = (
+                    m.get('stage_label')
+                    or _FX_STAGE_LABELS.get(stage, 'League')
+                )
+            for key in ('time', 'time_label', 'time_minutes', 'day_offset'):
+                if m.get(key) not in (None, False, ''):
+                    row[key] = m.get(key)
+            matches.append(row)
+        result = {
             'tournament': fixture_data.get('tournament') or '',
             'subtitle': fixture_data.get('subtitle') or '',
             'fixture_type': fixture_data.get('fixture_type') or 'pool_rr',
@@ -965,6 +1329,10 @@ class TeamPoolWizard(models.TransientModel):
             'outside_ns': fixture_data.get('outside_ns') or False,
             'matches': matches,
         }
+        # Pass through schedule meta only if the saved fixture already had it
+        if isinstance(fixture_data.get('schedule'), dict) and fixture_data.get('schedule'):
+            result['schedule'] = fixture_data.get('schedule')
+        return result
 
     @api.model
     def _client_tournament_filter_meta(self):
@@ -1163,14 +1531,13 @@ class TeamPoolWizard(models.TransientModel):
         for m in (fixture_data or {}).get('matches') or []:
             ta = m.get('team_a') or {}
             tb = m.get('team_b') or {}
-            if not ta.get('id') or not tb.get('id'):
+            # Real teams need ids; knockout placeholders keep name-only sides
+            if not (
+                (ta.get('id') or ta.get('placeholder') or ta.get('name'))
+                and (tb.get('id') or tb.get('placeholder') or tb.get('name'))
+            ):
                 continue
-            matches.append({
-                'group': m.get('group') or '',
-                'section': m.get('section') or '',
-                'team_a': {'id': int(ta['id'])},
-                'team_b': {'id': int(tb['id'])},
-            })
+            matches.append(self._serialize_fixture_match(m))
         if not matches:
             raise UserError('Fixture has no valid matches to publish.')
         fix_payload = {
@@ -1183,6 +1550,8 @@ class TeamPoolWizard(models.TransientModel):
         raw_ns = (fixture_data or {}).get('outside_ns')
         if isinstance(raw_ns, (list, tuple)) and raw_ns:
             fix_payload['outside_ns'] = self._coerce_match_counts(raw_ns, len(raw_ns))
+        if isinstance((fixture_data or {}).get('schedule'), dict) and (fixture_data or {}).get('schedule'):
+            fix_payload['schedule'] = (fixture_data or {}).get('schedule')
         try:
             tournament.write({
                 'pool_draw_json': json.dumps(pool_payload),
@@ -1419,14 +1788,12 @@ class TeamPoolWizard(models.TransientModel):
         for m in fixture_data.get('matches') or []:
             ta = m.get('team_a') or {}
             tb = m.get('team_b') or {}
-            if not ta.get('id') or not tb.get('id'):
+            if not (
+                (ta.get('id') or ta.get('placeholder') or ta.get('name'))
+                and (tb.get('id') or tb.get('placeholder') or tb.get('name'))
+            ):
                 continue
-            matches.append({
-                'group': m.get('group') or '',
-                'section': m.get('section') or '',
-                'team_a': {'id': int(ta['id'])},
-                'team_b': {'id': int(tb['id'])},
-            })
+            matches.append(self._serialize_fixture_match(m))
         if not matches:
             raise UserError('Fixture has no valid matches to save.')
 
@@ -1442,6 +1809,8 @@ class TeamPoolWizard(models.TransientModel):
             payload['outside_ns'] = self._coerce_match_counts(
                 raw_ns, len(structure) or len(raw_ns)
             )
+        if isinstance(fixture_data.get('schedule'), dict) and fixture_data.get('schedule'):
+            payload['schedule'] = fixture_data.get('schedule')
         refreshed = self._client_refresh_fixture(payload)
         tournament.write({
             'fixture_schedule_json': json.dumps(payload),
@@ -1458,19 +1827,34 @@ class TeamPoolWizard(models.TransientModel):
 
     @api.model
     def client_generate_fixture(self, structure, pool_names=None,
-                                fixture_type='pool_rr', outside_pool_count=1):
-        """Build fixture match list for the client DnD board."""
+                                fixture_type='pool_rr', outside_pool_count=1,
+                                schedule=None):
+        """Build fixture match list for the client DnD board.
+
+        ``schedule`` is optional (start time, duration, knockout toggles). Older
+        callers that omit it still get league-only fixtures with default timing.
+        Existing tournament JSON is only replaced when the client saves/publishes.
+        """
         if not structure:
             raise UserError('Generate pools first before creating a fixture.')
 
         counts = self._coerce_match_counts(outside_pool_count, len(structure))
-        wiz = self.create({
+        sched = schedule if isinstance(schedule, dict) else {}
+        wiz_vals = {
             'team_ids': [(6, 0, [tid for pool in structure for tid in pool])],
             'selected_team_count': sum(len(p) for p in structure),
             'pool_count': len(structure),
             'pool_structure_json': json.dumps(structure),
             'fixture_type': fixture_type or 'pool_rr',
             'outside_pool_count': counts[0] if counts else 1,
+            'match_start_time': sched.get('start_time') or '08:00',
+            'match_duration_minutes': int(sched.get('duration_minutes') or 30),
+            'match_gap_minutes': int(sched.get('gap_minutes') or 0),
+            'knockout_break_minutes': int(sched.get('knockout_break_minutes') or 0),
+            'enable_quarter_final': bool(sched.get('enable_quarter_final')),
+            'enable_semi_final': bool(sched.get('enable_semi_final')),
+            'enable_final': bool(sched.get('enable_final')),
+            'qualifiers_per_pool': int(sched.get('qualifiers_per_pool') or 2),
             'pool_name_ids': [
                 (0, 0, {
                     'pool_index': i,
@@ -1482,19 +1866,23 @@ class TeamPoolWizard(models.TransientModel):
                 })
                 for i in range(1, len(structure) + 1)
             ],
-        })
+        }
+        if sched.get('match_date'):
+            wiz_vals['match_date'] = sched.get('match_date')
+        wiz = self.create(wiz_vals)
         wiz = wiz.with_context(match_counts=counts)
         pools = wiz._load_pools()
-        matches = wiz._generate_matches(pools)
-        if not matches:
+        schedule_norm = wiz._normalize_schedule(sched)
+        matches_data = wiz._build_fixture_payload(pools, schedule_norm)
+        if not matches_data:
             raise UserError(
                 'No matches could be generated. '
                 'Check pool size vs. outside count, or choose a different fixture type.'
             )
 
-        all_teams = [ta for ta, _, __ in matches] + [tb for _, tb, __ in matches]
+        flat_teams = [t for pool in pools for t in pool]
         tournament = next(
-            (t.tournament_id.name for t in all_teams if t.tournament_id),
+            (t.tournament_id.name for t in flat_teams if t.tournament_id),
             'Fixture Schedule',
         )
         type_labels = {
@@ -1510,28 +1898,23 @@ class TeamPoolWizard(models.TransientModel):
                 for i in range(1, len(counts) + 1)
             ]
             subtitle = 'Pool Round Robin (%s)' % ', '.join(bits)
-        cache = {}
+        ko_bits = []
+        if schedule_norm['enable_quarter_final']:
+            ko_bits.append('QF')
+        if schedule_norm['enable_semi_final']:
+            ko_bits.append('SF')
+        if schedule_norm['enable_final']:
+            ko_bits.append('Final')
+        if ko_bits:
+            subtitle = (subtitle + ' + ' if subtitle else '') + ' / '.join(ko_bits)
 
-        def _payload(team):
-            if team.id not in cache:
-                cache[team.id] = self._client_team_payload(team)
-            return cache[team.id]
-
-        matches_data = [
-            {
-                'group': grp,
-                'section': grp.split('  —  ')[0].strip() if '  —  ' in grp else grp,
-                'team_a': _payload(ta),
-                'team_b': _payload(tb),
-            }
-            for ta, tb, grp in matches
-        ]
         result = {
             'tournament': tournament,
             'subtitle': subtitle,
             'fixture_type': wiz.fixture_type,
             'outside_n': wiz.outside_pool_count,
             'outside_ns': counts,
+            'schedule': schedule_norm,
             'matches': matches_data,
         }
         # Live-publish to projector (5s reveal to match console)

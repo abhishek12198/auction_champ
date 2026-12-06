@@ -119,14 +119,27 @@
                             name="outside_pool_count"
                             string="Matches per Team (League)"
                         />
+                        <field name="match_start_time"/>
+                        <field name="match_duration_minutes"/>
+                    </group>
+                    <group string="Knockout Stages" col="6">
+                        <field name="enable_quarter_final" string="Quarter Final" widget="boolean"/>
+                        <field name="enable_semi_final" string="Semi Final" widget="boolean"/>
+                        <field name="enable_final" string="Final" widget="boolean"/>
+                    </group>
+                    <group string="More Options">
+                        <field name="match_gap_minutes"/>
+                        <field name="knockout_break_minutes"/>
+                        <field name="qualifiers_per_pool"/>
+                        <field name="match_date"/>
                     </group>
                     <p class="text-muted" style="font-size:.8rem;margin:-6px 0 10px;">
-                        Default is <b>(teams in pool) − 1</b>. Every team gets
-                        <b>exactly</b> this many matches; opponents are chosen randomly.
+                        Default league N is <b>(teams in pool) − 1</b>.
+                        Start time + match duration stamp every fixture (M1, M2…).
+                        Knockouts append as placeholders after league matches.
+                        Existing saved fixtures on the tournament are not changed until you generate and save again.
                         <br/>
-                        <b>Note:</b> With an odd pool size (e.g. 3 teams), an odd N such as 1 is
-                        impossible — the generator auto-adjusts to the nearest valid value (usually 2).
-                        Prefer even N for odd-sized pools. Cross-pool modes need equal pool sizes.
+                        <b>Note:</b> Odd pool size + odd N auto-adjusts. Cross-pool modes need equal pool sizes.
                     </p>
                     <div class="o_row">
                         <button

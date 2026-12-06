@@ -4912,12 +4912,20 @@ class Auction(http.Controller):
         if fixture:
             matches = []
             for match in fixture.get('matches') or []:
-                matches.append({
+                row = {
                     'group': match.get('group') or '',
                     'section': match.get('section') or '',
                     'team_a': _public_team(dict(match.get('team_a') or {})),
                     'team_b': _public_team(dict(match.get('team_b') or {})),
-                })
+                }
+                # Optional schedule fields — legacy fixtures simply omit these
+                for key in (
+                    'stage', 'stage_label', 'time', 'time_label',
+                    'time_minutes', 'day_offset',
+                ):
+                    if match.get(key) not in (None, False, ''):
+                        row[key] = match.get(key)
+                matches.append(row)
             if matches:
                 public_fixture = {
                     'tournament': fixture.get('tournament') or '',
@@ -4925,6 +4933,8 @@ class Auction(http.Controller):
                     'fixture_type': fixture.get('fixture_type') or '',
                     'matches': matches,
                 }
+                if isinstance(fixture.get('schedule'), dict) and fixture.get('schedule'):
+                    public_fixture['schedule'] = fixture.get('schedule')
         return {
             'pools': public_pools,
             'fixture': public_fixture,
