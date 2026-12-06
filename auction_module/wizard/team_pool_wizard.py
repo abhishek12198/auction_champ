@@ -38,9 +38,14 @@
 
 # wizard/team_pool_wizard.py
 import json
+import logging
 import random
+
 from odoo import models, fields, api
 from odoo.exceptions import UserError
+from odoo.tools import sql as sql_tools
+
+_logger = logging.getLogger(__name__)
 
 _FX_STAGE_LABELS = {
     'league': 'League',
@@ -122,6 +127,67 @@ class TeamPoolWizard(models.TransientModel):
         help='How many teams from each pool advance into the first knockout round.',
     )
     fixture_html = fields.Html(string='Fixture Schedule', readonly=True, sanitize=False)
+
+    @api.model
+    def _auto_init(self):
+        """Avoid DuplicateColumn when schedule fields already exist in public.
+
+        Production upgrades can leave columns on ``auction_team_pool_wizard``
+        while ``information_schema`` rows from another schema hide them in
+        Odoo's column map, so the next upgrade retries ``ADD COLUMN`` and
+        fails. Scope introspection to ``current_schema`` (public).
+        """
+        cr = self._cr
+        cr.execute("SET search_path TO public")
+
+        def _table_columns(cr, tablename):
+            cr.execute(
+                """
+                SELECT column_name, udt_name, character_maximum_length, is_nullable
+                  FROM information_schema.columns
+                 WHERE table_schema = current_schema()
+                   AND table_name = %s
+                """,
+                (tablename,),
+            )
+            return {row['column_name']: row for row in cr.dictfetchall()}
+
+        orig_table_columns = sql_tools.table_columns
+        sql_tools.table_columns = _table_columns
+        cr.execute("SAVEPOINT ac_pool_wizard_auto_init")
+        try:
+            super()._auto_init()
+            cr.execute("RELEASE SAVEPOINT ac_pool_wizard_auto_init")
+        except Exception as err:
+            cr.execute("ROLLBACK TO SAVEPOINT ac_pool_wizard_auto_init")
+            msg = str(err)
+            if 'already exists' not in msg and 'DuplicateColumn' not in type(err).__name__:
+                raise
+            _logger.warning(
+                "auction.team.pool.wizard schedule columns already present; "
+                "ensuring IF NOT EXISTS then continuing (%s)",
+                err,
+            )
+            # Last resort for a partial prior upgrade: create only missing cols.
+            for col, typ in (
+                ('match_start_time', 'varchar'),
+                ('match_duration_minutes', 'int4'),
+                ('match_gap_minutes', 'int4'),
+                ('knockout_break_minutes', 'int4'),
+                ('match_date', 'date'),
+                ('enable_quarter_final', 'bool'),
+                ('enable_semi_final', 'bool'),
+                ('enable_final', 'bool'),
+                ('qualifiers_per_pool', 'int4'),
+            ):
+                cr.execute(
+                    """
+                    ALTER TABLE auction_team_pool_wizard
+                    ADD COLUMN IF NOT EXISTS %s %s
+                    """ % (col, typ)
+                )
+        finally:
+            sql_tools.table_columns = orig_table_columns
 
     # ── helpers ──────────────────────────────────────────────────────────
 
