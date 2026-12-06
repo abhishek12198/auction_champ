@@ -10,7 +10,7 @@
     <t t-set="og_page_key" t-value="'live_board'"/>
     <t t-set="og_record" t-value="tournament"/>
   </t>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&amp;family=Rajdhani:wght@600;700&amp;display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;0,900;1,800;1,900&amp;family=Oswald:wght@500;600;700&amp;family=Rajdhani:wght@600;700&amp;display=swap" rel="stylesheet"/>
   <t t-call="auction_module.live_board_public_style"/>
   <style>
     [hidden] { display: none !important; }
@@ -301,6 +301,28 @@
       min-height: 44px;
     }
     .tp-btn-gold { background: linear-gradient(180deg, var(--tp-accent2), var(--tp-accent)); color: var(--tp-on); }
+    .tp-btn-squad {
+      width: 100%;
+      margin-top: auto;
+      min-height: 40px;
+      padding: 8px 6px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      border-radius: 10px;
+      color: #0d1b2a;
+      background: linear-gradient(180deg, #f5a623, #d4831a);
+      box-shadow:
+        0 0 0 2px rgba(212, 131, 26, 0.35),
+        0 8px 16px rgba(212, 131, 26, 0.35);
+    }
+    .tp-btn-squad:hover,
+    .tp-btn-squad:focus {
+      transform: translateY(-1px);
+      box-shadow:
+        0 0 0 2px rgba(212, 131, 26, 0.5),
+        0 10px 18px rgba(212, 131, 26, 0.42);
+    }
     .tp-btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
     .tp-link-actions {
       display: flex;
@@ -392,7 +414,7 @@
     }
     .tp-note { margin: 14px 0 0; color: rgba(255,255,255,0.78); font-size: 0.9rem; line-height: 1.5; max-width: 640px; }
     .tp-strip, .tp-panel, .tp-stat, .tp-team, .tp-squad, .tp-sold,
-    .tp-highbid, .tp-bid, .tp-icon-card, .tp-icon-group {
+    .tp-highbid, .tp-icon-group {
       background: var(--tp-card);
       color: var(--tp-ink);
       border: 1px solid var(--tp-line);
@@ -459,61 +481,18 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
-    .tp-icon-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      border-radius: 16px;
-      padding: 14px 12px 12px;
-      min-width: 0;
-      overflow: hidden;
+    .tp-icon-grid .tp-pcard,
+    .tp-icon-grid .tp-pcard:nth-child(n+7) {
+      grid-column: auto;
     }
-    .tp-icon-card .tp-photo {
-      width: 100%;
-      max-width: 132px;
-      margin: 0 auto 10px;
+    .tp-pcard--icon .tp-pcard-photo {
+      margin-top: 10px;
     }
-    .tp-icon-card .tp-photo img,
-    .tp-icon-ph {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      height: auto;
-      border-radius: 14px;
-      object-fit: cover;
-      object-position: center top;
-      background: var(--tp-field);
-      display: block;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+    .tp-pcard--icon .tp-pcard-role {
+      margin-bottom: 10px;
     }
-    .tp-icon-ph {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 2.2rem;
-      font-weight: 800;
-      color: var(--tp-field-ink);
-    }
-    .tp-icon-card b {
-      display: block;
-      margin: 0 0 6px;
-      font-family: 'Rajdhani', 'Montserrat', sans-serif;
-      font-size: 1.05rem;
-      line-height: 1.1;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      overflow-wrap: anywhere;
-    }
-    .tp-icon-card .tp-pmeta {
-      margin: 0 0 8px;
-      justify-content: center;
-    }
-    .tp-icon-card .tp-teamline {
-      justify-content: center;
-      width: 100%;
-      margin: 0;
+    .tp-pcard--icon .tp-pcard-team {
+      margin-bottom: 10px;
     }
     .tp-reg-grid {
       display: grid;
@@ -676,145 +655,283 @@
       font-weight: 800;
       letter-spacing: 0.02em;
     }
-    /* Hierarchical Top 10: 3 + 3 + 4 across a 12-col grid */
+    .tp-bid-tier {
+      margin-bottom: 18px;
+    }
+    .tp-bid-tier:last-child { margin-bottom: 0; }
+    .tp-bid-tier-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0d1b2a, #1565c0);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(21, 101, 192, 0.16);
+    }
+    .tp-bid-tier-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #f5a623;
+      box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.22);
+    }
+    .tp-bid-tier-head strong {
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .tp-bid-tier-count {
+      margin-left: auto;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      opacity: 0.9;
+    }
+    /* Power Picks trading cards — 3 + 3 + 4 on a 12-col grid */
     .tp-bids {
       display: grid;
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 14px;
+      gap: 12px;
     }
-    .tp-bid {
+    .tp-pcard {
+      --pc-navy: #0d2a66;
+      --pc-gold: #f0c14b;
+      --pc-gold2: #e0a820;
+      --pc-maroon: #7a1428;
+      --pc-maroon2: #4d0c18;
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: center;
-      border-radius: 18px;
-      padding: 16px 12px 14px;
       min-width: 0;
       overflow: hidden;
       grid-column: span 4; /* rows 1–2 → 3 cards */
+      border-radius: 14px;
+      border: 2px solid var(--pc-gold);
+      background:
+        radial-gradient(120% 70% at 50% 18%, rgba(21, 101, 192, 0.14), transparent 58%),
+        linear-gradient(180deg, #ffffff 0%, #f7fafc 62%, #ffffff 100%);
+      box-shadow:
+        0 0 0 1px rgba(240, 193, 75, 0.28),
+        0 8px 18px rgba(13, 27, 42, 0.12);
+      padding: 6px 6px 0;
+      color: var(--pc-navy);
     }
-    .tp-bid:nth-child(n+7) {
+    .tp-pcard:nth-child(n+7) {
       grid-column: span 3; /* last row → 4 cards */
     }
-    .tp-bid-medal {
+    .tp-pcard-medal {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      width: 36px;
-      height: 36px;
+      top: 7px;
+      left: 7px;
+      z-index: 3;
+      width: 30px;
+      height: 30px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
+      font-size: 0.95rem;
       line-height: 1;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-      z-index: 2;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
     }
-    .tp-bid.is-gold .tp-bid-medal {
+    .tp-pcard.is-gold .tp-pcard-medal {
       background: linear-gradient(160deg, #fff3c4, #f5c542 55%, #c4921a);
-      color: #5c4310;
-      border: 2px solid #ffe9a0;
+      border: 1.5px solid #ffe9a0;
     }
-    .tp-bid.is-silver .tp-bid-medal {
+    .tp-pcard.is-silver .tp-pcard-medal {
       background: linear-gradient(160deg, #f4f7fb, #c5ced8 55%, #8a96a4);
-      color: #2a3440;
-      border: 2px solid #e8eef5;
+      border: 1.5px solid #e8eef5;
     }
-    .tp-bid.is-bronze .tp-bid-medal {
+    .tp-pcard.is-bronze .tp-pcard-medal {
       background: linear-gradient(160deg, #f7d7b8, #d0894a 55%, #9a5a28);
-      color: #3f2410;
-      border: 2px solid #f0c9a0;
+      border: 1.5px solid #f0c9a0;
     }
-    .tp-bid.is-gold {
-      border-color: color-mix(in srgb, #f5c542 55%, var(--tp-line));
-      box-shadow: 0 10px 28px rgba(245, 197, 66, 0.18);
-    }
-    .tp-bid.is-silver {
-      border-color: color-mix(in srgb, #c5ced8 55%, var(--tp-line));
-    }
-    .tp-bid.is-bronze {
-      border-color: color-mix(in srgb, #d0894a 45%, var(--tp-line));
-    }
-    .tp-bid-rank {
+    .tp-pcard-rank {
       position: absolute;
-      top: 10px;
-      right: 10px;
-      min-width: 28px;
-      height: 28px;
-      padding: 0 7px;
+      top: 7px;
+      right: 7px;
+      z-index: 3;
+      min-width: 34px;
+      height: 22px;
+      padding: 0 8px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 0.95rem;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 0.82rem;
       font-weight: 800;
-      background: color-mix(in srgb, var(--tp-accent) 16%, transparent);
-      color: var(--tp-accent);
-      border: 1px solid color-mix(in srgb, var(--tp-accent) 40%, transparent);
-      z-index: 2;
+      letter-spacing: 0.02em;
+      color: #1a1404;
+      background: linear-gradient(180deg, #fff3c4, var(--pc-gold) 50%, var(--pc-gold2));
+      border: 1.5px solid #ffe9a0;
+      box-shadow: 0 3px 8px rgba(196, 146, 26, 0.28);
     }
-    .tp-bid .tp-photo {
-      width: 100%;
+    .tp-pcard-photo {
+      width: 82%;
       max-width: 148px;
-      margin: 4px auto 10px;
-    }
-    .tp-bid .tp-photo img,
-    .tp-bid-ph {
-      width: 100%;
+      margin: 14px auto 4px;
+      border-radius: 12px;
+      border: 3px solid #fff;
+      box-shadow: 0 6px 14px rgba(13, 42, 102, 0.16);
+      overflow: hidden;
+      background: #e8eef8;
       aspect-ratio: 1 / 1;
-      height: auto;
-      border-radius: 16px;
+    }
+    .tp-pcard-photo img {
+      width: 100%;
+      height: 100%;
       object-fit: cover;
       object-position: center top;
-      background: var(--tp-field);
       display: block;
-      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
     }
-    .tp-bid-ph {
+    .tp-pcard-ph {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--pc-navy);
+      background: linear-gradient(160deg, #dbe7f8, #f4f7fb);
+    }
+    .tp-pcard-name {
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Rajdhani', sans-serif;
-      font-size: 2.4rem;
-      font-weight: 800;
-      color: var(--tp-field-ink);
+      gap: 5px;
+      width: 100%;
+      padding: 0 5px;
+      margin: 0 0 4px;
     }
-    .tp-bid b {
-      display: block;
-      margin: 0 0 6px;
+    .tp-pcard-name span {
+      flex: 1 1 0;
+      height: 2px;
+      max-width: 24px;
+      background: linear-gradient(90deg, transparent, var(--pc-gold), transparent);
+      border-radius: 2px;
+    }
+    .tp-pcard-name strong {
+      flex: 0 1 auto;
+      margin: 0;
       font-family: 'Rajdhani', 'Montserrat', sans-serif;
-      font-size: 1.12rem;
-      line-height: 1.1;
+      font-size: clamp(0.95rem, 1.6vw, 1.2rem);
+      font-weight: 800;
       letter-spacing: 0.02em;
+      line-height: 1.05;
       text-transform: uppercase;
+      color: var(--pc-navy);
+      text-align: center;
       overflow-wrap: anywhere;
     }
-    .tp-bid .tp-pmeta {
-      margin: 0 0 8px;
-      justify-content: center;
+    .tp-pcard-role {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 0 auto 5px;
+      padding: 2px 8px 2px 5px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #163a86, var(--pc-navy));
+      color: #fff;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      box-shadow: 0 3px 8px rgba(13, 42, 102, 0.22);
     }
-    .tp-bid .tp-teamline {
-      justify-content: center;
-      margin: 0 0 10px;
-      width: 100%;
+    .tp-pcard-role svg {
+      width: 12px;
+      height: 12px;
+      flex: 0 0 12px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
-    .tp-bid-pts {
+    .tp-pcard-team {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: calc(100% - 10px);
+      margin: 0 5px 5px;
+      min-height: 28px;
+      padding: 3px 6px 3px 3px;
+      border-radius: 7px;
+      border: 1.5px solid var(--pc-gold);
+      background: linear-gradient(90deg, var(--pc-maroon2), var(--pc-maroon) 55%, #9a1c34);
+      box-shadow: 0 5px 12px rgba(77, 12, 24, 0.24);
+    }
+    .tp-pcard-team-logo,
+    .tp-pcard-team-ph {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      flex: 0 0 24px;
+      background: #fff;
+      object-fit: contain;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+    .tp-pcard-team-ph {
+      display: grid;
+      place-items: center;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 0.66rem;
+      font-weight: 800;
+      color: var(--pc-maroon);
+    }
+    .tp-pcard-team b {
+      margin: 0;
+      min-width: 0;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.05;
+      text-transform: uppercase;
+      color: #fff;
+      overflow-wrap: anywhere;
+      border-left: 1px solid rgba(255, 255, 255, 0.45);
+      padding-left: 6px;
+    }
+    .tp-pcard-pts {
+      position: relative;
+      z-index: 2;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      margin-top: auto;
-      padding: 7px 12px;
-      border-radius: 12px;
-      background: linear-gradient(180deg, var(--tp-accent2), var(--tp-accent));
-      color: var(--tp-on);
+      min-width: 62%;
+      margin: 0 auto 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
       font-family: 'Rajdhani', sans-serif;
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       font-weight: 800;
       letter-spacing: 0.02em;
-      white-space: nowrap;
+      line-height: 1;
+      color: var(--pc-navy);
+      background: linear-gradient(180deg, #fff3c4, var(--pc-gold) 48%, var(--pc-gold2));
+      border: 1.5px solid #ffe9a0;
+      box-shadow: 0 5px 12px rgba(196, 146, 26, 0.28);
+    }
+    .tp-pcard-foot {
+      width: 100%;
+      height: 12px;
+      margin-top: auto;
+      background:
+        radial-gradient(120% 140% at 0% 100%, var(--pc-navy) 0 42%, transparent 43%),
+        radial-gradient(120% 140% at 100% 100%, var(--pc-navy) 0 42%, transparent 43%);
+      border-top: 1.5px solid var(--pc-gold);
     }
     .tp-strip {
       display: grid;
@@ -824,14 +941,14 @@
       border-radius: 18px;
       padding: 8px;
     }
-    .tp-fact { display: flex; gap: 10px; align-items: center; padding: 10px; min-width: 0; }
+    .tp-strip .tp-fact { display: flex; gap: 10px; align-items: center; padding: 10px; min-width: 0; }
     .tp-ico {
       width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px;
       display: flex; align-items: center; justify-content: center;
       background: color-mix(in srgb, var(--tp-accent) 18%, transparent); color: var(--tp-accent);
     }
-    .tp-fact b { display: block; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tp-muted); }
-    .tp-fact span { display: block; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+    .tp-strip .tp-fact b { display: block; font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tp-muted); }
+    .tp-strip .tp-fact span { display: block; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
     .tp-stats {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1089,24 +1206,208 @@
     html[data-theme="website"] .tp-pool-ph {
       background: #fff;
     }
-    .tp-split { display: grid; grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr); gap: 16px; }
+    .tp-split { display: grid; grid-template-columns: minmax(280px, 0.95fr) minmax(0, 1.05fr); gap: 18px; align-items: start; }
+    .tp-details {
+      border-radius: 18px;
+      border: 1px solid color-mix(in srgb, var(--tp-accent2) 22%, var(--tp-line));
+      background:
+        radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--tp-accent2) 14%, transparent), transparent 55%),
+        radial-gradient(80% 60% at 100% 0%, color-mix(in srgb, var(--tp-accent) 12%, transparent), transparent 50%),
+        linear-gradient(180deg, color-mix(in srgb, var(--tp-card) 92%, var(--tp-accent2)), var(--tp-card));
+      box-shadow: 0 14px 28px rgba(13, 27, 42, 0.08);
+      padding: 16px;
+      overflow: hidden;
+    }
+    .tp-details-head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 0 0 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid color-mix(in srgb, var(--tp-accent2) 18%, var(--tp-line));
+    }
+    .tp-details-kicker {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--tp-accent2);
+    }
+    .tp-details-head h2 {
+      margin: 0;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--tp-ink);
+    }
+    .tp-facts {
+      display: grid;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .tp-fact {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      gap: 4px 12px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid color-mix(in srgb, var(--tp-accent2) 14%, var(--tp-line));
+      background: color-mix(in srgb, var(--tp-card) 88%, #fff);
+      box-shadow: 0 6px 14px rgba(13, 27, 42, 0.04);
+    }
+    .tp-fact:nth-child(even) {
+      border-color: color-mix(in srgb, var(--tp-accent) 20%, var(--tp-line));
+      background: color-mix(in srgb, var(--tp-accent) 6%, var(--tp-card));
+    }
+    .tp-details .tp-fact-ico {
+      grid-row: 1 / span 2;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      background: linear-gradient(160deg, var(--tp-accent2), color-mix(in srgb, var(--tp-accent2) 55%, #0d1b2a));
+      box-shadow: 0 6px 12px color-mix(in srgb, var(--tp-accent2) 28%, transparent);
+      overflow: hidden;
+    }
+    .tp-details .tp-fact-ico svg {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      display: block;
+      flex: 0 0 auto;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .tp-details .tp-fact:nth-child(even) .tp-fact-ico {
+      color: #0d1b2a;
+      background: linear-gradient(160deg, #f5a623, var(--tp-accent));
+      box-shadow: 0 6px 12px color-mix(in srgb, var(--tp-accent) 30%, transparent);
+    }
+    .tp-fact-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--tp-muted);
+      line-height: 1.1;
+    }
+    .tp-fact-value {
+      margin: 0;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--tp-ink);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .tp-detail-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tp-metric {
+      border-radius: 14px;
+      padding: 12px 12px 11px;
+      border: 1px solid color-mix(in srgb, var(--tp-accent2) 16%, var(--tp-line));
+      background: linear-gradient(180deg, color-mix(in srgb, var(--tp-accent2) 10%, var(--tp-card)), var(--tp-card));
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .tp-metric:nth-child(even) {
+      border-color: color-mix(in srgb, var(--tp-accent) 22%, var(--tp-line));
+      background: linear-gradient(180deg, color-mix(in srgb, var(--tp-accent) 12%, var(--tp-card)), var(--tp-card));
+    }
+    .tp-metric em {
+      font-style: normal;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--tp-muted);
+    }
+    .tp-metric strong {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--tp-ink);
+      line-height: 1;
+    }
+    html[data-theme="website"] .tp-details {
+      background:
+        radial-gradient(90% 70% at 0% 0%, rgba(21, 101, 192, 0.1), transparent 55%),
+        radial-gradient(80% 60% at 100% 0%, rgba(212, 131, 26, 0.1), transparent 50%),
+        #ffffff;
+      border-color: #d7e3f4;
+    }
+    html[data-theme="website"] .tp-fact {
+      background: #f7fafc;
+      border-color: #d7e3f4;
+    }
+    html[data-theme="website"] .tp-fact:nth-child(even) {
+      background: #fff8ef;
+      border-color: #f0d7b0;
+    }
+    .tp-details .tp-link-actions {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid color-mix(in srgb, var(--tp-accent2) 16%, var(--tp-line));
+    }
     .tp-dl { margin: 0; display: grid; gap: 8px; }
     .tp-dl div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--tp-line); }
     .tp-dl dt { color: var(--tp-muted); font-weight: 700; }
     .tp-dl dd { margin: 0; font-weight: 800; text-align: right; overflow-wrap: anywhere; }
-    .tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-    .tp-team { border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .tp-team img, .tp-team-ph { width: 64px; height: 64px; border-radius: 14px; object-fit: contain; background: var(--tp-field); }
-    .tp-team-ph { display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .tp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .tp-team {
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      align-items: stretch;
+    }
+    .tp-team img, .tp-team-ph {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: contain;
+      background: var(--tp-field);
+      align-self: flex-start;
+    }
+    .tp-team-ph {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
     .tp-team h3 {
       margin: 0;
-      font-size: 1.02rem;
+      font-size: 0.82rem;
+      line-height: 1.15;
       text-transform: uppercase;
       letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
     }
-    .tp-squad-head strong {
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
+    .tp-team .tp-muted {
+      font-size: 0.66rem;
+      line-height: 1.3;
     }
     .tp-highbid-team,
     .tp-teamline {
@@ -1115,26 +1416,160 @@
     }
     .tp-muted { color: var(--tp-muted); font-size: 0.84rem; line-height: 1.4; }
     .tp-team .tp-btn { margin-top: auto; }
-    .tp-squad { border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
+    .tp-squad {
+      border-radius: 16px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      border: 1px solid var(--tp-line);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+    }
     .tp-squad-head {
       width: 100%;
+      appearance: none;
       display: flex;
       align-items: center;
       gap: 12px;
       text-align: left;
-      background: transparent;
       border: 0;
-      padding: 14px;
+      padding: 12px 14px;
       font: inherit;
-      color: inherit;
+      color: var(--tp-ink);
       cursor: pointer;
-      min-height: 72px;
+      min-height: 76px;
+      background:
+        linear-gradient(105deg,
+          color-mix(in srgb, var(--tp-accent) 22%, transparent) 0%,
+          transparent 42%),
+        linear-gradient(180deg,
+          color-mix(in srgb, var(--tp-accent2) 10%, var(--tp-card)),
+          var(--tp-card));
+      box-shadow: inset 4px 0 0 var(--tp-accent);
+      transition: background 0.15s ease, box-shadow 0.15s ease;
     }
-    .tp-squad-head img, .tp-squad-ph { width: 52px; height: 52px; border-radius: 12px; object-fit: contain; background: var(--tp-field); flex: 0 0 52px; }
-    .tp-squad-ph { display: flex; align-items: center; justify-content: center; }
-    .tp-squad-head strong { display: block; }
-    .tp-caret { margin-left: auto; color: var(--tp-muted); }
-    .tp-squad-body { display: none; padding: 0 14px 14px; }
+    .tp-squad-head:hover {
+      background:
+        linear-gradient(105deg,
+          color-mix(in srgb, var(--tp-accent) 30%, transparent) 0%,
+          transparent 48%),
+        linear-gradient(180deg,
+          color-mix(in srgb, var(--tp-accent2) 16%, var(--tp-card)),
+          var(--tp-card));
+    }
+    .tp-squad.is-open .tp-squad-head {
+      background:
+        linear-gradient(105deg,
+          color-mix(in srgb, var(--tp-accent) 34%, transparent) 0%,
+          transparent 50%),
+        linear-gradient(180deg,
+          color-mix(in srgb, var(--tp-accent) 18%, var(--tp-card)),
+          var(--tp-card));
+      box-shadow:
+        inset 4px 0 0 var(--tp-accent),
+        inset 0 -1px 0 var(--tp-line);
+    }
+    .tp-squad-logo {
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: var(--tp-field);
+      border: 2px solid color-mix(in srgb, var(--tp-accent) 55%, transparent);
+      box-shadow: 0 6px 14px color-mix(in srgb, var(--tp-accent) 18%, transparent);
+    }
+    .tp-squad-logo img,
+    .tp-squad-ph {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .tp-squad-ph {
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      background: color-mix(in srgb, var(--tp-accent) 14%, var(--tp-field));
+    }
+    .tp-squad-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .tp-squad-head strong {
+      display: block;
+      margin: 0;
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+      text-transform: uppercase;
+      color: var(--tp-ink);
+      overflow-wrap: anywhere;
+    }
+    .tp-squad-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .tp-squad-owner {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--tp-accent) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--tp-accent) 35%, transparent);
+      color: var(--tp-ink);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+    .tp-squad-owner::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex: 0 0 6px;
+      background: var(--tp-accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--tp-accent) 25%, transparent);
+    }
+    .tp-squad-count {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--tp-accent2), var(--tp-accent));
+      color: var(--tp-on);
+      font-family: 'Rajdhani', 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--tp-accent) 28%, transparent);
+    }
+    .tp-caret {
+      flex: 0 0 auto;
+      margin-left: 2px;
+      color: var(--tp-accent);
+      font-size: 1rem;
+      line-height: 1;
+      transition: transform 0.15s ease;
+    }
+    .tp-squad.is-open .tp-caret { transform: rotate(180deg); }
+    .tp-squad-body { display: none; padding: 12px 14px 14px; }
     .tp-squad.is-open .tp-squad-body { display: block; }
     .tp-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
     .tp-player { min-width: 0; }
@@ -1342,19 +1777,28 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
       }
-      .tp-bid,
-      .tp-bid:nth-child(n+7) {
+      .tp-pcard,
+      .tp-pcard:nth-child(n+7) {
         grid-column: auto;
       }
-      .tp-bid { padding: 12px 8px 10px; border-radius: 14px; }
-      .tp-bid-medal { width: 28px; height: 28px; font-size: 0.92rem; top: 8px; left: 8px; }
-      .tp-bid-rank { min-width: 24px; height: 24px; font-size: 0.8rem; top: 8px; right: 8px; }
-      .tp-bid .tp-photo { max-width: 100%; }
-      .tp-bid b { font-size: 0.88rem; }
-      .tp-bid-pts { font-size: 0.95rem; padding: 5px 9px; }
+      .tp-pcard { border-radius: 12px; padding: 7px 5px 0; }
+      .tp-pcard-medal { width: 26px; height: 26px; font-size: 0.82rem; top: 6px; left: 6px; }
+      .tp-pcard-rank { min-width: 30px; height: 20px; font-size: 0.7rem; top: 6px; right: 6px; padding: 0 6px; }
+      .tp-pcard-photo { width: 80%; max-width: 120px; margin-top: 12px; border-width: 2px; border-radius: 10px; }
+      .tp-pcard-name strong { font-size: 0.86rem; }
+      .tp-pcard-role { font-size: 0.54rem; padding: 2px 7px 2px 4px; letter-spacing: 0.06em; }
+      .tp-pcard-team { min-height: 26px; margin-bottom: 4px; }
+      .tp-pcard-team-logo, .tp-pcard-team-ph { width: 22px; height: 22px; flex-basis: 22px; }
+      .tp-pcard-team b { font-size: 0.62rem; }
+      .tp-pcard-pts { font-size: 0.86rem; padding: 3px 9px; min-width: 68%; }
+      .tp-pcard-foot { height: 10px; }
       .tp-icon-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
+      }
+      .tp-icon-grid .tp-pcard,
+      .tp-icon-grid .tp-pcard:nth-child(n+7) {
+        grid-column: auto;
       }
       .tp-pool-grid {
         grid-template-columns: 1fr;
@@ -1389,8 +1833,6 @@
       .tp-icon-head { padding: 8px 10px; min-height: 48px; gap: 8px; }
       .tp-icon-head strong { font-size: 0.95rem; }
       .tp-icon-body { padding: 0 8px 10px; }
-      .tp-icon-card { padding: 10px 8px; border-radius: 12px; }
-      .tp-icon-card b { font-size: 0.88rem; }
       .tp-tab {
         min-height: 38px;
         min-width: 0;
@@ -1402,21 +1844,36 @@
         border-radius: 12px;
       }
       .tp-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
       }
       .tp-players, .tp-sold-list {
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 6px;
       }
-      .tp-team { padding: 8px; gap: 6px; }
-      .tp-team img, .tp-team-ph { width: 42px; height: 42px; border-radius: 10px; }
-      .tp-team h3 { font-size: 0.82rem; }
+      .tp-team { padding: 6px; gap: 4px; border-radius: 10px; }
+      .tp-team img, .tp-team-ph { width: 34px; height: 34px; border-radius: 8px; }
+      .tp-team-ph { font-size: 16px; }
+      .tp-team h3 { font-size: 0.68rem; line-height: 1.1; }
+      .tp-team .tp-muted { font-size: 0.56rem; line-height: 1.25; }
       .tp-muted { font-size: 0.7rem; }
+      .tp-btn-squad {
+        min-height: 36px;
+        padding: 6px 4px;
+        font-size: 0.58rem;
+        letter-spacing: 0.04em;
+        border-radius: 8px;
+        box-shadow:
+          0 0 0 2px rgba(212, 131, 26, 0.45),
+          0 6px 12px rgba(212, 131, 26, 0.4);
+      }
       .tp-squad { margin-bottom: 8px; border-radius: 12px; }
-      .tp-squad-head { padding: 8px; min-height: 52px; gap: 8px; font-size: 0.82rem; }
-      .tp-squad-head img, .tp-squad-ph { width: 36px; height: 36px; flex-basis: 36px; border-radius: 8px; }
-      .tp-squad-body { padding: 0 6px 8px; }
+      .tp-squad-head { padding: 10px; min-height: 64px; gap: 8px; }
+      .tp-squad-logo { width: 40px; height: 40px; flex-basis: 40px; border-radius: 10px; }
+      .tp-squad-head strong { font-size: 0.98rem; letter-spacing: 0.04em; }
+      .tp-squad-owner { font-size: 0.62rem; padding: 2px 7px; }
+      .tp-squad-count { font-size: 0.68rem; padding: 5px 8px; }
+      .tp-squad-body { padding: 8px 8px 10px; }
       .tp-player, .tp-sold { text-align: center; }
       .tp-player b, .tp-sold b { margin-top: 4px; font-size: 0.72rem; line-height: 1.05; overflow-wrap: anywhere; }
       .tp-player b::after, .tp-sold b::after { width: 14px; height: 2px; margin: 3px auto 0; }
@@ -1613,22 +2070,90 @@
         </article>
       </t>
       <div class="tp-split">
-        <div>
-          <h2>Tournament details</h2>
-          <dl class="tp-dl">
-            <div><dt>Name</dt><dd><t t-esc="tournament.name"/></dd></div>
-            <t t-if="sport_label"><div><dt>Sport</dt><dd><t t-esc="sport_label"/></dd></div></t>
-            <div><dt>Start</dt><dd><t t-esc="date_start or 'To be announced'"/></dd></div>
-            <t t-if="date_end"><div><dt>End</dt><dd><t t-esc="date_end"/></dd></div></t>
-            <div><dt>Venue</dt><dd><t t-esc="venue or 'To be announced'"/></dd></div>
-            <t t-if="organizer_name"><div><dt>Organizer</dt><dd><t t-esc="organizer_name"/></dd></div></t>
-            <div><dt>Registered</dt><dd><t t-esc="registrations"/></dd></div>
-            <t t-if="auction_complete">
-              <div><dt>Sold</dt><dd><t t-esc="sold_count"/></dd></div>
-              <div><dt>Unsold</dt><dd><t t-esc="unsold_count"/></dd></div>
+        <div class="tp-details">
+          <div class="tp-details-head">
+            <span class="tp-details-kicker">Overview</span>
+            <h2>Tournament details</h2>
+          </div>
+          <div class="tp-facts">
+            <div class="tp-fact">
+              <span class="tp-fact-ico" aria-hidden="true" title="Tournament">
+                <svg viewBox="0 0 24 24"><path d="M8 4h8v3a4 4 0 0 1-8 0V4z"/><path d="M8 5H5a2 2 0 0 0 2 4h1"/><path d="M16 5h3a2 2 0 0 1-2 4h-1"/><path d="M12 11v4"/><path d="M9 19h6"/><path d="M12 15v4"/></svg>
+              </span>
+              <span class="tp-fact-label">Name</span>
+              <p class="tp-fact-value"><t t-esc="tournament.name"/></p>
+            </div>
+            <t t-if="sport_label">
+              <div class="tp-fact">
+                <span class="tp-fact-ico" aria-hidden="true" title="Sport">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a12 12 0 0 1 0 18"/><path d="M12 3a12 12 0 0 0 0 18"/><path d="M3.5 9h17"/><path d="M3.5 15h17"/></svg>
+                </span>
+                <span class="tp-fact-label">Sport</span>
+                <p class="tp-fact-value"><t t-esc="sport_label"/></p>
+              </div>
             </t>
-            <div><dt>Teams</dt><dd><t t-esc="team_count"/></dd></div>
-          </dl>
+            <div class="tp-fact">
+              <span class="tp-fact-ico" aria-hidden="true" title="Start date">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M8 14h3"/><path d="M13 14h3"/></svg>
+              </span>
+              <span class="tp-fact-label">Start</span>
+              <p class="tp-fact-value"><t t-esc="date_start or 'To be announced'"/></p>
+            </div>
+            <t t-if="date_end">
+              <div class="tp-fact">
+                <span class="tp-fact-ico" aria-hidden="true" title="End date">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M9 15l2 2 4-4"/></svg>
+                </span>
+                <span class="tp-fact-label">End</span>
+                <p class="tp-fact-value"><t t-esc="date_end"/></p>
+              </div>
+            </t>
+            <div class="tp-fact">
+              <span class="tp-fact-ico" aria-hidden="true" title="Venue">
+                <svg viewBox="0 0 24 24"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              </span>
+              <span class="tp-fact-label">Venue</span>
+              <p class="tp-fact-value"><t t-esc="venue or 'To be announced'"/></p>
+            </div>
+            <t t-if="organizer_uid_name">
+              <div class="tp-fact">
+                <span class="tp-fact-ico" aria-hidden="true" title="Organizer">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 19a7 7 0 0 1 14 0"/></svg>
+                </span>
+                <span class="tp-fact-label">Organizer</span>
+                <p class="tp-fact-value"><t t-esc="organizer_uid_name"/></p>
+              </div>
+            </t>
+            <t t-if="organizer_name">
+              <div class="tp-fact">
+                <span class="tp-fact-ico" aria-hidden="true" title="Organizer name">
+                  <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <span class="tp-fact-label">Organizer Name</span>
+                <p class="tp-fact-value"><t t-esc="organizer_name"/></p>
+              </div>
+            </t>
+          </div>
+          <div class="tp-detail-metrics">
+            <div class="tp-metric">
+              <em>Registered</em>
+              <strong><t t-esc="registrations"/></strong>
+            </div>
+            <div class="tp-metric">
+              <em>Teams</em>
+              <strong><t t-esc="team_count"/></strong>
+            </div>
+            <t t-if="auction_complete">
+              <div class="tp-metric">
+                <em>Sold</em>
+                <strong><t t-esc="sold_count"/></strong>
+              </div>
+              <div class="tp-metric">
+                <em>Unsold</em>
+                <strong><t t-esc="unsold_count"/></strong>
+              </div>
+            </t>
+          </div>
           <t t-if="show_registration_cta or show_live_board_link">
             <div class="tp-link-actions" aria-label="Public tournament links">
               <t t-if="show_registration_link">
@@ -1672,7 +2197,7 @@
                   </t>
                 </div>
                 <t t-if="auction_complete">
-                  <button type="button" class="tp-btn tp-btn-gold" t-att-data-open-team="'team-%s' % team_index">VIEW SQUAD</button>
+                  <button type="button" class="tp-btn tp-btn-squad" t-att-data-open-team="'team-%s' % team_index">VIEW SQUAD</button>
                 </t>
               </article>
             </t>
@@ -1708,41 +2233,108 @@
 
     <t t-if="auction_complete">
       <section class="tp-panel" data-panel="topbids">
-        <t t-if="not top_bids">
+        <t t-if="top_bids_grouped">
+          <div id="tp-bids-list">
+            <t t-foreach="top_bid_groups" t-as="group">
+              <div class="tp-bid-tier">
+                <div class="tp-bid-tier-head">
+                  <span class="tp-bid-tier-dot"
+                        t-attf-style="background:{{ group.get('tier_color') or '#f5a623' }};
+                                      box-shadow:0 0 0 3px color-mix(in srgb, {{ group.get('tier_color') or '#f5a623' }} 25%, transparent);"/>
+                  <strong><t t-esc="group.get('tier_name')"/></strong>
+                  <span class="tp-bid-tier-count"><t t-esc="group.get('count') or 0"/> PICKS</span>
+                </div>
+                <div class="tp-bids">
+                  <t t-foreach="group.get('bids') or []" t-as="bid">
+                    <t t-set="bid_rank" t-value="bid.get('rank') or 0"/>
+                    <article t-att-class="'tp-pcard' + (' is-gold' if bid_rank == 1 else '') + (' is-silver' if bid_rank == 2 else '') + (' is-bronze' if bid_rank == 3 else '')">
+                      <t t-if="bid_rank == 1">
+                        <span class="tp-pcard-medal" title="Gold" aria-label="Gold medal">🥇</span>
+                      </t>
+                      <t t-elif="bid_rank == 2">
+                        <span class="tp-pcard-medal" title="Silver" aria-label="Silver medal">🥈</span>
+                      </t>
+                      <t t-elif="bid_rank == 3">
+                        <span class="tp-pcard-medal" title="Bronze" aria-label="Bronze medal">🥉</span>
+                      </t>
+                      <div class="tp-pcard-rank">#<t t-esc="bid_rank"/></div>
+                      <div class="tp-pcard-photo">
+                        <t t-if="bid.get('photo_url')">
+                          <img t-att-data-src="bid.get('photo_url')" t-att-alt="bid.get('name')" loading="lazy"/>
+                        </t>
+                        <t t-else="">
+                          <div class="tp-pcard-ph"><t t-esc="(bid.get('name') or '?')[:1]"/></div>
+                        </t>
+                      </div>
+                      <div class="tp-pcard-name">
+                        <span/><strong><t t-esc="bid.get('name')"/></strong><span/>
+                      </div>
+                      <div class="tp-pcard-role">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l9-9"/><path d="M12.5 8.5l3 3"/><path d="M14 7l3 3 2.5-2.5a2.1 2.1 0 10-3-3L14 7z"/><circle cx="6.2" cy="17.8" r="1.4"/></svg>
+                        <span><t t-esc="bid.get('role') or 'PLAYER'"/></span>
+                      </div>
+                      <div class="tp-pcard-team">
+                        <t t-if="bid.get('team_logo_url')">
+                          <img class="tp-pcard-team-logo" t-att-src="bid.get('team_logo_url')" alt=""/>
+                        </t>
+                        <t t-else="">
+                          <span class="tp-pcard-team-ph"><t t-esc="(bid.get('team_name') or 'TM')[:2]"/></span>
+                        </t>
+                        <b><t t-esc="bid.get('team_name') or '—'"/></b>
+                      </div>
+                      <div class="tp-pcard-pts"><t t-esc="bid.get('points_label') or '—'"/></div>
+                      <div class="tp-pcard-foot" aria-hidden="true"/>
+                    </article>
+                  </t>
+                </div>
+              </div>
+            </t>
+          </div>
+        </t>
+        <t t-elif="not top_bids">
           <p class="tp-muted">No sold bids yet.</p>
         </t>
         <t t-else="">
           <div class="tp-bids" id="tp-bids-list">
             <t t-foreach="top_bids" t-as="bid">
               <t t-set="bid_rank" t-value="bid.get('rank') or 0"/>
-              <article t-att-class="'tp-bid' + (' is-gold' if bid_rank == 1 else '') + (' is-silver' if bid_rank == 2 else '') + (' is-bronze' if bid_rank == 3 else '')">
-                <t t-if="bid_rank == 1">
-                  <span class="tp-bid-medal" title="Gold" aria-label="Gold medal">🥇</span>
-                </t>
-                <t t-elif="bid_rank == 2">
-                  <span class="tp-bid-medal" title="Silver" aria-label="Silver medal">🥈</span>
-                </t>
-                <t t-elif="bid_rank == 3">
-                  <span class="tp-bid-medal" title="Bronze" aria-label="Bronze medal">🥉</span>
-                </t>
-                <div class="tp-bid-rank">#<t t-esc="bid_rank"/></div>
-                <div class="tp-photo">
+              <article t-att-class="'tp-pcard' + (' is-gold' if bid_rank == 1 else '') + (' is-silver' if bid_rank == 2 else '') + (' is-bronze' if bid_rank == 3 else '')">
+              <t t-if="bid_rank == 1">
+                <span class="tp-pcard-medal" title="Gold" aria-label="Gold medal">🥇</span>
+              </t>
+              <t t-elif="bid_rank == 2">
+                <span class="tp-pcard-medal" title="Silver" aria-label="Silver medal">🥈</span>
+              </t>
+              <t t-elif="bid_rank == 3">
+                <span class="tp-pcard-medal" title="Bronze" aria-label="Bronze medal">🥉</span>
+              </t>
+                <div class="tp-pcard-rank">#<t t-esc="bid_rank"/></div>
+                <div class="tp-pcard-photo">
                   <t t-if="bid.get('photo_url')">
                     <img t-att-data-src="bid.get('photo_url')" t-att-alt="bid.get('name')" loading="lazy"/>
                   </t>
                   <t t-else="">
-                    <div class="tp-bid-ph"><t t-esc="(bid.get('name') or '?')[:1]"/></div>
+                    <div class="tp-pcard-ph"><t t-esc="(bid.get('name') or '?')[:1]"/></div>
                   </t>
                 </div>
-                <b><t t-esc="bid.get('name')"/></b>
-                <div class="tp-pmeta">
-                  <t t-if="bid.get('role')"><span class="tp-role"><t t-esc="bid.get('role')"/></span></t>
+                <div class="tp-pcard-name">
+                  <span/><strong><t t-esc="bid.get('name')"/></strong><span/>
                 </div>
-                <div class="tp-teamline">
-                  <t t-if="bid.get('team_logo_url')"><img t-att-src="bid.get('team_logo_url')" alt=""/></t>
-                  <span><t t-esc="bid.get('team_name')"/></span>
+                <div class="tp-pcard-role">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l9-9"/><path d="M12.5 8.5l3 3"/><path d="M14 7l3 3 2.5-2.5a2.1 2.1 0 10-3-3L14 7z"/><circle cx="6.2" cy="17.8" r="1.4"/></svg>
+                  <span><t t-esc="bid.get('role') or 'PLAYER'"/></span>
                 </div>
-                <div class="tp-bid-pts"><t t-esc="bid.get('points_label') or '—'"/></div>
+                <div class="tp-pcard-team">
+                  <t t-if="bid.get('team_logo_url')">
+                    <img class="tp-pcard-team-logo" t-att-src="bid.get('team_logo_url')" alt=""/>
+                  </t>
+                  <t t-else="">
+                    <span class="tp-pcard-team-ph"><t t-esc="(bid.get('team_name') or 'TM')[:2]"/></span>
+                  </t>
+                  <b><t t-esc="bid.get('team_name') or '—'"/></b>
+                </div>
+                <div class="tp-pcard-pts"><t t-esc="bid.get('points_label') or '—'"/></div>
+                <div class="tp-pcard-foot" aria-hidden="true"/>
               </article>
             </t>
           </div>
@@ -1768,27 +2360,32 @@
               <div class="tp-icon-body">
                 <div class="tp-icon-grid">
                   <t t-foreach="group.get('players')" t-as="player">
-                    <article class="tp-icon-card">
-                      <div class="tp-photo">
+                    <article class="tp-pcard tp-pcard--icon">
+                      <div class="tp-pcard-photo">
                         <t t-if="player.get('photo_url')">
                           <img t-att-data-src="player.get('photo_url')" t-att-alt="player.get('name')" loading="lazy"/>
                         </t>
                         <t t-else="">
-                          <div class="tp-icon-ph"><t t-esc="(player.get('name') or '?')[:1]"/></div>
+                          <div class="tp-pcard-ph"><t t-esc="(player.get('name') or '?')[:1]"/></div>
                         </t>
                       </div>
-                      <b><t t-esc="player.get('name')"/></b>
-                      <div class="tp-pmeta">
-                        <t t-if="player.get('role')">
-                          <span class="tp-role"><t t-esc="player.get('role')"/></span>
-                        </t>
+                      <div class="tp-pcard-name">
+                        <span/><strong><t t-esc="player.get('name')"/></strong><span/>
                       </div>
-                      <div class="tp-teamline">
+                      <div class="tp-pcard-role">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l9-9"/><path d="M12.5 8.5l3 3"/><path d="M14 7l3 3 2.5-2.5a2.1 2.1 0 10-3-3L14 7z"/><circle cx="6.2" cy="17.8" r="1.4"/></svg>
+                        <span><t t-esc="player.get('role') or 'PLAYER'"/></span>
+                      </div>
+                      <div class="tp-pcard-team">
                         <t t-if="player.get('team_logo_url')">
-                          <img t-att-src="player.get('team_logo_url')" alt=""/>
+                          <img class="tp-pcard-team-logo" t-att-src="player.get('team_logo_url')" alt=""/>
                         </t>
-                        <span><t t-esc="player.get('team_name') or '—'"/></span>
+                        <t t-else="">
+                          <span class="tp-pcard-team-ph"><t t-esc="(player.get('team_name') or 'TM')[:2]"/></span>
+                        </t>
+                        <b><t t-esc="player.get('team_name') or '—'"/></b>
                       </div>
+                      <div class="tp-pcard-foot" aria-hidden="true"/>
                     </article>
                   </t>
                 </div>
@@ -1805,18 +2402,24 @@
       <t t-foreach="teams" t-as="team">
         <article class="tp-squad" t-att-id="'team-%s' % team_index" t-att-class="'tp-squad' + (' is-open' if team_index == 0 else '')">
           <button type="button" class="tp-squad-head" data-toggle-squad="1">
-            <t t-if="team.get('logo_url')">
-              <img t-att-src="team.get('logo_url')" alt=""/>
-            </t>
-            <t t-else=""><span class="tp-squad-ph">🛡️</span></t>
-            <span>
+            <span class="tp-squad-logo">
+              <t t-if="team.get('logo_url')">
+                <img t-att-src="team.get('logo_url')" alt=""/>
+              </t>
+              <t t-else=""><span class="tp-squad-ph">🛡️</span></t>
+            </span>
+            <span class="tp-squad-copy">
               <strong><t t-esc="team.get('name')"/></strong>
-              <span class="tp-muted">
-                <t t-if="team.get('owner_name')"><t t-esc="team.get('owner_name')"/> · </t>
-                <t t-esc="team.get('squad_count') or 0"/> players
+              <span class="tp-squad-meta">
+                <t t-if="team.get('owner_name')">
+                  <span class="tp-squad-owner"><t t-esc="team.get('owner_name')"/></span>
+                </t>
               </span>
             </span>
-            <span class="tp-caret">▾</span>
+            <span class="tp-squad-count">
+              <t t-esc="team.get('squad_count') or 0"/> PLAYERS
+            </span>
+            <span class="tp-caret" aria-hidden="true">▾</span>
           </button>
           <div class="tp-squad-body">
             <t t-if="team.get('players')">

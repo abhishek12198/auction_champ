@@ -4710,15 +4710,9 @@ class Auction(http.Controller):
         unsold = Player.search_count(domain + [('state', '=', 'unsold')])
         return registrations, sold, unsold
 
-    def _live_board_top_bids(self, tournament, db_name, limit=10):
-        """Highest sold bids for the finished live-board profile (icon tier excluded)."""
-        if not tournament:
-            return []
-        try:
-            lines = tournament.sudo()._top_bid_pool()[: max(1, int(limit or 10))]
-        except Exception:
-            _logger.debug('live board top bids failed', exc_info=True)
-            return []
+    def _live_board_serialize_top_bid_lines(self, lines, tournament, db_name,
+                                             hero_first=True):
+        """Turn auction.auction.player lines into Power Pick card payloads."""
         is_football = tournament.tournament_type == 'football'
         out = []
         for rank, line in enumerate(lines, 1):
@@ -4741,9 +4735,10 @@ class Auction(http.Controller):
             photo_url = ''
             if _pj_has_binary(player, 'photo'):
                 # Hero (rank 1) gets a larger public crop; list rows stay square.
+                use_hero = bool(hero_first and rank == 1)
                 photo_url = self._live_board_image_url(
                     db_name, 'auction.team.player', player.id, 'photo',
-                    sz='hero' if rank == 1 else 'sq',
+                    sz='hero' if use_hero else 'sq',
                 )
             team_logo_url = ''
             if team and _pj_has_binary(team, 'logo'):
@@ -4752,15 +4747,93 @@ class Auction(http.Controller):
                 )
             out.append({
                 'rank': rank,
-                'name': (player.name or '').strip(),
-                'role': (role or 'Player').strip(),
+                'name': (player.name or '').strip().upper(),
+                'role': (role or 'Player').strip().upper(),
                 'points': points,
                 'points_label': points_label,
                 'photo_url': photo_url,
-                'team_name': (team.name if team else '') or '',
+                'team_name': ((team.name if team else '') or '').strip().upper(),
                 'team_logo_url': team_logo_url,
             })
         return out
+
+    def _live_board_top_bids(self, tournament, db_name, limit=10, tier=None):
+        """Highest sold bids for the finished live-board profile (icon tier excluded)."""
+        if not tournament:
+            return []
+        try:
+            lines = tournament.sudo()._top_bid_pool(tier)[: max(1, int(limit or 10))]
+        except Exception:
+            _logger.debug('live board top bids failed', exc_info=True)
+            return []
+        return self._live_board_serialize_top_bid_lines(
+            lines, tournament, db_name, hero_first=True,
+        )
+
+    def _live_board_power_picks(self, tournament, db_name, limit=10):
+        """Power Picks for the profile tab.
+
+        One auction tier with sales → flat overall list (no tier headers).
+        Two or more auction tiers with sales → tier-wise sections.
+        Icon/reserved tiers stay excluded (same as overall top bids).
+        """
+        empty = {'grouped': False, 'bids': [], 'groups': []}
+        if not tournament:
+            return empty
+        limit = max(1, int(limit or 10))
+        try:
+            Tier = request.env['auction.player.tier'].sudo()
+            auction_tiers = Tier.search([
+                ('tournament_id', '=', tournament.id),
+                ('is_an_icon_tier', '=', False),
+            ], order='sequence asc, name asc, id asc')
+            tiers_with_sales = []
+            for tier in auction_tiers:
+                pool = tournament.sudo()._top_bid_pool(tier)
+                if pool:
+                    tiers_with_sales.append((tier, pool))
+        except Exception:
+            _logger.debug('live board power picks tiers failed', exc_info=True)
+            return {
+                'grouped': False,
+                'bids': self._live_board_top_bids(tournament, db_name, limit=limit),
+                'groups': [],
+            }
+
+        if len(tiers_with_sales) <= 1:
+            return {
+                'grouped': False,
+                'bids': self._live_board_top_bids(tournament, db_name, limit=limit),
+                'groups': [],
+            }
+
+        groups = []
+        for tier, pool in tiers_with_sales:
+            lines = pool[:limit]
+            bids = self._live_board_serialize_top_bid_lines(
+                lines, tournament, db_name, hero_first=True,
+            )
+            if not bids:
+                continue
+            groups.append({
+                'tier_id': tier.id,
+                'tier_name': (tier.name or 'Tier').strip().upper(),
+                'tier_color': (tier.color or '') or '',
+                'count': len(bids),
+                'bids': bids,
+            })
+        if len(groups) <= 1:
+            # Safety: fall back to flat if only one group actually rendered
+            return {
+                'grouped': False,
+                'bids': self._live_board_top_bids(tournament, db_name, limit=limit),
+                'groups': [],
+            }
+        return {
+            'grouped': True,
+            'bids': [],
+            'groups': groups,
+        }
 
     def _live_board_icon_groups(self, tournament, db_name):
         """Reserved/icon players grouped by icon-tier category for the profile tab."""
@@ -4806,10 +4879,10 @@ class Auction(http.Controller):
                     db_name, 'auction.team', team.id, 'logo',
                 )
             row = {
-                'name': (player.name or '').strip(),
-                'role': (role or 'Player').strip(),
+                'name': (player.name or '').strip().upper(),
+                'role': (role or 'Player').strip().upper(),
                 'photo_url': photo_url,
-                'team_name': (team.name if team else '') or '',
+                'team_name': ((team.name if team else '') or '').strip().upper(),
                 'team_logo_url': team_logo_url,
             }
             if tier and tier.id in buckets:
@@ -4980,11 +5053,24 @@ class Auction(http.Controller):
             season = ''
         registrations, sold_count, unsold_count = self._live_board_profile_stats(tournament)
         teams = self._live_board_squad_teams(tournament, db_name)
-        top_bids = (
-            self._live_board_top_bids(tournament, db_name, limit=10)
+        power_picks = (
+            self._live_board_power_picks(tournament, db_name, limit=10)
+            if auction_complete else {'grouped': False, 'bids': [], 'groups': []}
+        )
+        top_bids = power_picks.get('bids') or []
+        top_bid_groups = power_picks.get('groups') or []
+        top_bids_grouped = bool(power_picks.get('grouped') and top_bid_groups)
+        # Overview "highest bid" always uses overall (cross-tier) ranking
+        overall_top = (
+            self._live_board_top_bids(tournament, db_name, limit=1)
             if auction_complete else []
         )
-        highest_bid = top_bids[0] if top_bids else None
+        if top_bids_grouped:
+            highest_bid = overall_top[0] if overall_top else None
+        else:
+            highest_bid = top_bids[0] if top_bids else (
+                overall_top[0] if overall_top else None
+            )
         icon_groups = self._live_board_icon_groups(tournament, db_name)
         show_registered = (
             (not auction_complete) and bool(tournament.show_registered_players)
@@ -5032,12 +5118,18 @@ class Auction(http.Controller):
             'sport_label': sport_label,
             'season_label': season,
             'organizer_name': (tournament.organizer_name or '').strip(),
+            'organizer_uid_name': (
+                (tournament.organizer_uid.name or '').strip()
+                if tournament.organizer_uid else ''
+            ),
             'registrations': registrations,
             'sold_count': sold_count,
             'unsold_count': unsold_count,
             'team_count': len(teams),
             'teams': teams,
             'top_bids': top_bids,
+            'top_bids_grouped': top_bids_grouped,
+            'top_bid_groups': top_bid_groups,
             'highest_bid': highest_bid,
             'icon_groups': icon_groups,
             'roles': roles,
