@@ -74,7 +74,8 @@
       </a>
       <div class="hud-logo-center">
         <t t-if="player.tournament_id and player.tournament_id.logo">
-          <img class="tourn-logo" t-att-src="image_data_uri(player.tournament_id.logo)" alt="Tournament Logo"/>
+          <img class="tourn-logo" alt="Tournament Logo"
+               t-att-src="'/%s/auction/public/image/auction.tournament/%s/logo' % (db_name, player.tournament_id.id) if db_name else image_data_uri(player.tournament_id.logo)"/>
         </t>
         <div class="hud-tourn-info">
           <div class="hud-tourn-name"><t t-esc="player.tournament_id.name"/></div>
@@ -115,9 +116,11 @@
         <div class="hud-serial-watermark"><t t-esc="player.sl_no"/></div>
         <div class="hud-photo-frame">
           <img class="hud-photo-img"
-               t-att-src="image_data_uri(player.photo)"
+               t-att-src="'/%s/auction/public/image/auction.team.player/%s/photo?sz=ov' % (db_name, player.id) if db_name and player.photo else image_data_uri(player.photo)"
                alt="Player Photo"
-               id="loadImage"/>
+               id="loadImage"
+               decoding="async"
+               fetchpriority="high"/>
           <div class="hud-serial-badge">
             <span class="hud-serial-label">Player No.</span>
             <span class="hud-serial-number"><t t-esc="'%02d' % (player.sl_no or 0)"/></span>
@@ -323,7 +326,7 @@
           </div>
           <div class="hud-bidbar-team" id="hudBidWait">
             <img class="hud-bidbar-logo" id="hudBidLogo" alt=""
-                 t-att-src="image_data_uri(hud_lead.logo) if (hud_lead and hud_lead.logo) else ''"
+                 t-att-src="('/%s/auction/public/image/auction.team/%s/logo' % (db_name, hud_lead.id)) if (db_name and hud_lead and hud_lead.logo) else (image_data_uri(hud_lead.logo) if (hud_lead and hud_lead.logo) else '')"
                  t-att-hidden="None if (hud_lead and hud_lead.logo) else 'hidden'"/>
             <span class="hud-bidbar-teamname" id="hudBidTeam">
               <t t-if="not hud_bid_amt">Waiting for opening bid</t>

@@ -6,6 +6,9 @@
             <head>
                 <meta charset="utf-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <!-- Fires even when the script below never runs (fonts still
+                     pending, or a phone where currentScript is null). -->
+                <meta t-if="redirect_url" http-equiv="refresh" t-attf-content="1;url=#{redirect_url}"/>
                 <t t-call="auction_module.page_head_favicon"/>
                 <title t-esc="loading_title or 'Loading Player Console…'"/>
                 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -366,7 +369,7 @@
                     }
                 </style>
             </head>
-            <body>
+            <body t-att-data-redirect="redirect_url or ''">
                 <div class="ac-sc-load" role="status" aria-live="polite">
                     <t t-if="tournament and tournament.logo">
                         <img class="ac-sc-logo"
@@ -382,9 +385,14 @@
                     <div class="ac-sc-theme-chip" t-esc="(theme or 'lemon').replace('_', ' ').title()"/>
                     <div class="ac-sc-spinner" aria-hidden="true"></div>
                 </div>
-                <script type="text/javascript" t-att-data-redirect="redirect_url"><![CDATA[
+                <script type="text/javascript"><![CDATA[
                     (function () {
-                        var el = document.currentScript;
+                        var url = document.body && document.body.getAttribute('data-redirect');
+                        if (url) {
+                            window.setTimeout(function () {
+                                window.location.replace(url);
+                            }, 450);
+                        }
                         function fitSplash() {
                             var title = document.querySelector('.ac-sc-title');
                             if (!title) return;
@@ -399,14 +407,8 @@
                                 guard += 1;
                             }
                         }
-                        fitSplash();
+                        try { fitSplash(); } catch (e) {}
                         window.addEventListener('resize', fitSplash);
-                        if (!el) { return; }
-                        var url = el.getAttribute('data-redirect');
-                        if (!url) { return; }
-                        window.setTimeout(function () {
-                            window.location.replace(url);
-                        }, 450);
                     })();
                 ]]></script>
             </body>

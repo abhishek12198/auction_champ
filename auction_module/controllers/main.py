@@ -4334,9 +4334,9 @@ class Auction(http.Controller):
         if sz in ('pj', 'bs', 'reg', 'rt', 'sq', 'hero', 'ov'):
             cache_key = (request.env.cr.dbname, model, record_id, field, sz, etag)
             hit = _public_img_cache_get(cache_key)
-            # sq and hero survive a worker restart. hero is the projector
-            # stage JPEG; the first encode is the slow one.
-            if not hit and sz in ('sq', 'hero'):
+            # sq, hero, and ov survive a worker restart. ov is the player
+            # console photo; the first encode is the slow one.
+            if not hit and sz in ('sq', 'hero', 'ov'):
                 hit = _public_thumb_disk_get(request.env.cr.dbname, etag)
                 if hit:
                     _public_img_cache_put(cache_key, hit)
@@ -4398,7 +4398,7 @@ class Auction(http.Controller):
             return request.not_found()
         if cache_key:
             _public_img_cache_put(cache_key, image_bytes)
-            if sz in ('sq', 'hero'):
+            if sz in ('sq', 'hero', 'ov'):
                 _public_thumb_disk_put(request.env.cr.dbname, etag, image_bytes)
         return self._public_image_response(image_bytes, etag=etag, immutable=immutable)
 
