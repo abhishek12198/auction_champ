@@ -3843,7 +3843,7 @@ class Auction(http.Controller):
                 else:
                     target = '/{}/auction/projector/?ready=1'.format(db_name)
                 return self._showcase_loading_page(
-                    target, tournament, title='Loading Players…')
+                    target, tournament, title='Loading Players…', preload_stamp=True)
             theme = (tournament.player_display_template or 'vanilla') if tournament else 'vanilla'
             sport = (tournament.tournament_type or 'cricket') if tournament else 'cricket'
             mode = 'light' if theme in ('lemon', 'strawberry', 'standard') else 'dark'
@@ -4026,7 +4026,7 @@ class Auction(http.Controller):
             })
             return {'ok': True, 'boards': _pj_boards(tournament, db_name)}
 
-    def _showcase_loading_page(self, redirect_url, tournament=None, title=None):
+    def _showcase_loading_page(self, redirect_url, tournament=None, title=None, preload_stamp=False):
         """Lightweight splash before Player Console / Projector loads.
 
         Must render eagerly (lazy=False): callers often use this inside
@@ -4041,6 +4041,7 @@ class Auction(http.Controller):
             'tournament': tournament,
             'theme': theme,
             'loading_title': title or 'Loading Player Console…',
+            'preload_stamp': bool(preload_stamp),
         }, lazy=False)
         return request.make_response(
             html, [('Content-Type', 'text/html; charset=utf-8')]
@@ -4333,7 +4334,9 @@ class Auction(http.Controller):
         if sz in ('pj', 'bs', 'reg', 'rt', 'sq', 'hero', 'ov'):
             cache_key = (request.env.cr.dbname, model, record_id, field, sz, etag)
             hit = _public_img_cache_get(cache_key)
-            if not hit and sz == 'sq':
+            # sq and hero survive a worker restart. hero is the projector
+            # stage JPEG; the first encode is the slow one.
+            if not hit and sz in ('sq', 'hero'):
                 hit = _public_thumb_disk_get(request.env.cr.dbname, etag)
                 if hit:
                     _public_img_cache_put(cache_key, hit)
@@ -4395,7 +4398,7 @@ class Auction(http.Controller):
             return request.not_found()
         if cache_key:
             _public_img_cache_put(cache_key, image_bytes)
-            if sz == 'sq':
+            if sz in ('sq', 'hero'):
                 _public_thumb_disk_put(request.env.cr.dbname, etag, image_bytes)
         return self._public_image_response(image_bytes, etag=etag, immutable=immutable)
 
@@ -9654,9 +9657,11 @@ def _pj_recent_bids(tournament, db_name, player=None, env=None):
         return ''
 
     def _player_photo(p):
-        if p and _pj_has_binary(p, 'photo'):
-            return '/%s/auction/public/image/auction.team.player/%d/photo' % (db_name, p.id)
-        return ''
+        # The rail is a small circle. sz=pj keeps this off the original file,
+        # which used to download beside the sold stamp.
+        if not p:
+            return ''
+        return _pj_player_photo_url(db_name, p, projector_size=True, env=env)
 
     # Prefer structured sale lines (player + team + points)
     sales = env['auction.auction.player'].sudo().search(

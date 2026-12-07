@@ -11,6 +11,7 @@
                 <link rel="preconnect" href="https://fonts.googleapis.com"/>
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
                 <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&amp;family=Barlow:wght@500;700&amp;family=Bebas+Neue&amp;family=Orbitron:wght@700&amp;family=Oswald:wght@600;700&amp;family=Rajdhani:wght@600;700&amp;family=Saira:wght@600;800&amp;display=swap" rel="stylesheet"/>
+                <link t-if="preload_stamp" rel="preload" as="image" href="/auction_module/static/img/sold_overlay_gray.png?v=stamp2"/>
                 <style>
                     html, body {
                         margin: 0;
