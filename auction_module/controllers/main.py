@@ -292,16 +292,10 @@ def auction_backend_home_url(tournament=None):
     (URL action), they loop back to this rules lock screen.
     """
     user = request.env.user
-    # SaaS organizer → Tournament(s)
-    url = _auction_web_menu_action_href(
-        'ac_saas_manager.menu_saas_tournament',
-        'ac_saas_manager.action_saas_tournament',
-    )
-    if url:
-        return url
-    # Administrator → Tournament(s), optionally this tournament's form
-    if user.has_group('auction_module.group_auction_group_admin'):
-        if tournament:
+    # Auction users and SaaS account users (they imply Auction / User)
+    # land on Tournament(s). Administrators can open one tournament's form.
+    if user.has_group('auction_module.group_auction_group'):
+        if tournament and user.has_group('auction_module.group_auction_group_admin'):
             url = _auction_web_action_href(
                 'auction_module.action_auction_tournament', tournament,
             )

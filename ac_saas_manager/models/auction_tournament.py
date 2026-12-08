@@ -87,6 +87,43 @@ class AuctionTournament(models.Model):
         compute='_compute_saas_name_locked',
         help='After create, SaaS users must rename via the Update Tournament Name wizard.',
     )
+    saas_organizer_locked = fields.Boolean(
+        string='Organiser locked',
+        compute='_compute_saas_organizer_locked',
+        help='SaaS account users are the organiser of tournaments they create '
+             'and cannot change Organizer or Organizers.',
+    )
+
+    def _saas_lock_organizer_for_account_user(self):
+        """True when this login is a SaaS organiser, not an admin or manager."""
+        user = self.env.user
+        if user._is_superuser() or user.has_group('base.group_system'):
+            return False
+        if user.has_group('auction_module.group_auction_group_admin'):
+            return False
+        if user.has_group('ac_saas_manager.group_saas_manager'):
+            return False
+        return user.has_group('ac_saas_manager.group_saas_account_user')
+
+    def _saas_account_has_paid(self, account):
+        """True when this account has a live subscription.
+
+        Website signups become an active account only after payment. An admin
+        can also open an account after an offline payment. Draft, suspended,
+        expired, and archived accounts are not paid.
+        """
+        account.ensure_one()
+        return bool(
+            account.active
+            and account.state == 'active'
+            and not account._is_frozen()
+        )
+
+    @api.depends_context('uid')
+    def _compute_saas_organizer_locked(self):
+        locked = self._saas_lock_organizer_for_account_user()
+        for rec in self:
+            rec.saas_organizer_locked = locked
 
     @api.depends('name')
     def _compute_saas_name_locked(self):
@@ -457,17 +494,38 @@ class AuctionTournament(models.Model):
             writes['tournament_id'] = tournament.id
         user.write(writes)
         if hasattr(tournament, 'organizer_uids') and account.user_id not in tournament.organizer_uids:
-            tournament.write({
+            tournament.sudo().write({
                 'organizer_uids': [(4, account.user_id.id)],
                 'organizer_uid': tournament.organizer_uid.id or account.user_id.id,
             })
         return tournament
 
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if self._saas_lock_organizer_for_account_user():
+            uid = self.env.uid
+            if 'organizer_uid' in fields_list:
+                res['organizer_uid'] = uid
+            if 'organizer_uids' in fields_list:
+                res['organizer_uids'] = [uid]
+            if 'organizer_name' in fields_list:
+                res['organizer_name'] = False
+        return res
+
     @api.model_create_multi
     def create(self, vals_list):
         Account = self.env['ac.saas.account']
+        lock_organizer = self._saas_lock_organizer_for_account_user()
         for vals in vals_list:
             account = self._saas_resolve_account(vals)
+            if account and lock_organizer and account.user_id:
+                uid = account.user_id.id
+                vals['organizer_uid'] = uid
+                vals['organizer_uids'] = [(6, 0, [uid])]
+                vals.pop('organizer_name', None)
+                if self._saas_account_has_paid(account):
+                    vals['subscription_paid'] = True
             if account:
                 account.assert_not_frozen(operation='create tournaments')
                 account.assert_can_create_tournament()
@@ -516,6 +574,11 @@ class AuctionTournament(models.Model):
 
     def write(self, vals):
         vals = dict(vals)
+        if not self.env.su and self._saas_lock_organizer_for_account_user():
+            for key in ('organizer_uid', 'organizer_uids', 'organizer_name', 'subscription_paid'):
+                vals.pop(key, None)
+            if not vals:
+                return True
         account = self.env['ac.saas.account']._get_account_for_user()
 
         gated = {

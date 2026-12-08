@@ -24,7 +24,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Poppins:wght@400;500;600;700;800&amp;display=swap"
           rel="stylesheet"/>
     <!-- AuctionChamp custom styles -->
-    <link rel="stylesheet" href="/auction_champ_website/static/src/css/auction_website.css?v=1.0.73"/>
+    <link rel="stylesheet" href="/auction_champ_website/static/src/css/auction_website.css?v=1.0.79"/>
 </head>
 <body>
 
@@ -44,13 +44,10 @@
 
         <div class="ac-nav-desktop">
             <ul class="ac-nav-links">
-                <t t-if="live_tournaments">
-                    <li><a href="#live-auctions" class="ac-nav-live-link"><span class="ac-nav-live-dot"></span>Live Auctions</a></li>
-                </t>
                 <li><a href="/calendar">Calendar</a></li>
-                <li><a href="/games">Games</a></li>
+                <li><a href="#games">Games</a></li>
                 <li><a href="#features">Features</a></li>
-                <li><a href="#how-it-works">How It Works</a></li>
+                <li><a href="#pricing">Pricing</a></li>
                 <li><a href="#faq">FAQ</a></li>
                 <li><a href="#contact">Contact</a></li>
             </ul>
@@ -67,13 +64,10 @@
     <!-- Mobile drawer -->
     <div class="ac-nav-mobile" id="acMobileNav">
         <ul class="ac-nav-mobile-links">
-            <t t-if="live_tournaments">
-                <li><a href="#live-auctions"><span class="ac-nav-live-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff4757;margin-right:6px;animation:ac-pulse 1.5s ease-in-out infinite;"></span>Live Auctions</a></li>
-            </t>
             <li><a href="/calendar">Calendar</a></li>
-            <li><a href="/games">Games</a></li>
+            <li><a href="#games">Games</a></li>
             <li><a href="#features">Features</a></li>
-            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#pricing">Pricing</a></li>
             <li><a href="#faq">FAQ</a></li>
             <li><a href="#contact">Contact</a></li>
         </ul>
@@ -88,53 +82,63 @@
      HERO SECTION
      ================================================================ -->
 <section class="ac-hero" id="home">
-    <figure class="ac-hero-visual">
-        <video t-if="config.hero_video"
-               class="ac-hero-video"
-               autoplay="autoplay"
-               muted="muted"
-               loop="loop"
-               playsinline="playsinline"
-               webkit-playsinline="webkit-playsinline"
-               preload="metadata"
-               poster="/auction_champ_website/static/src/img/hero_demo_premier_league.webp?v=2"
-               aria-hidden="true"
-               t-att-src="config.hero_video_url()"/>
-        <img t-else=""
-             src="/auction_champ_website/static/src/img/hero_demo_premier_league.webp?v=2"
-             alt=""
-             width="1400" height="788"/>
-    </figure>
     <div class="ac-hero-inner">
-        <!-- Hidden for now — set t-if="True" (or remove t-if) to show again -->
-        <div class="ac-hero-badge" t-if="False">
-            🏏 &#160; India's #1 Premier Sports Auction &amp; Tournament Platform
+        <div class="ac-hero-grid">
+            <div class="ac-hero-copy">
+                <p class="ac-hero-kicker">
+                    <span class="ac-hero-kicker-live" aria-hidden="true"/>
+                    Live sports auctions &amp; tournament control
+                </p>
+
+                <h1>
+                    <t t-esc="config.hero_headline or 'The Ultimate Global Platform for Sports Auctions &amp; Tournament Management'"/>
+                </h1>
+
+                <p class="ac-hero-sub">
+                    <t t-esc="config.hero_subheading or 'Registrations, live auctions, squads, fixtures, and results — one platform for match day.'"/>
+                </p>
+
+                <div class="ac-hero-btns">
+                    <a href="#pricing" class="ac-btn ac-btn-primary">Subscribe</a>
+                    <t t-set="how_to_start_id" t-value="config.how_to_start_embed_id() if config else ''"/>
+                    <button type="button"
+                            id="acHowToStartBtn"
+                            class="ac-btn ac-btn-outline ac-btn-how ac-btn-watch-demo"
+                            t-att-data-embed="how_to_start_id or None"
+                            t-att-disabled="None if how_to_start_id else 'disabled'"
+                            t-att-aria-disabled="'false' if how_to_start_id else 'true'"
+                            t-att-title="'How to Subscribe' if how_to_start_id else 'How to Subscribe coming soon'">
+                        <i class="fas fa-play"/>
+                        How to Subscribe
+                    </button>
+                </div>
+            </div>
+
+            <div class="ac-hero-stage">
+                <figure class="ac-hero-media">
+                    <img class="ac-hero-still"
+                         src="/auction_champ_website/static/src/img/hero_demo_premier_league.webp?v=2"
+                         alt="AuctionChamp live auction demo"
+                         width="960" height="540"
+                         loading="eager"
+                         decoding="async"/>
+                    <t t-if="config.hero_video">
+                        <button type="button"
+                                class="ac-hero-play"
+                                t-att-data-src="config.hero_video_url()"
+                                aria-label="Play demo video">
+                            <span class="ac-hero-play-icon" aria-hidden="true"/>
+                        </button>
+                        <video class="ac-hero-video"
+                               playsinline="playsinline"
+                               preload="none"
+                               controls="controls"
+                               hidden="hidden"/>
+                    </t>
+                </figure>
+            </div>
         </div>
 
-        <h1>
-            <t t-esc="config.hero_headline or 'The Ultimate Global Platform for Sports Auctions &amp; Tournament Management'"/>
-        </h1>
-
-        <p class="ac-hero-sub">
-            <t t-esc="config.hero_subheading or 'Manage Player Registrations, Premier Sports Auctions, Teams, Fixtures, Points Tables, Live Updates and Tournament Operations from one powerful platform.'"/>
-        </p>
-
-        <div class="ac-hero-btns">
-            <a href="#pricing" class="ac-btn ac-btn-primary">Subscribe</a>
-            <t t-set="how_to_start_id" t-value="config.how_to_start_embed_id() if config else ''"/>
-            <button type="button"
-                    id="acHowToStartBtn"
-                    class="ac-btn ac-btn-outline ac-btn-how ac-btn-watch-demo"
-                    t-att-data-embed="how_to_start_id or None"
-                    t-att-disabled="None if how_to_start_id else 'disabled'"
-                    t-att-aria-disabled="'false' if how_to_start_id else 'true'"
-                    t-att-title="'How to Subscribe' if how_to_start_id else 'How to Subscribe coming soon'">
-                <i class="fas fa-play"/>
-                How to Subscribe
-            </button>
-        </div>
-
-        <!-- Statistics Strip -->
         <div class="ac-hero-stats">
             <div class="ac-stat-item">
                 <span class="ac-stat-value"
@@ -169,74 +173,22 @@
 </section>
 
 <!-- ================================================================
-     WHY AUCTIONCHAMP
+     SPORTS STRIP
      ================================================================ -->
-<section class="ac-section ac-section-alt" id="why">
+<section class="ac-section ac-section-alt ac-section-tight" id="games">
     <div class="ac-container">
         <div class="ac-text-center">
-            <span class="ac-label">Why Choose Us</span>
-            <h2 class="ac-section-title">One Platform. <span class="hl">Complete Tournament Control.</span></h2>
-            <div class="ac-divider"></div>
-            <p class="ac-section-sub">
-                AuctionChamp helps tournament organizers automate everything — from player
-                registration to the final match report.
+            <span class="ac-label">Sports</span>
+            <h2 class="ac-section-title">Built for <span class="hl">match-day auctions</span></h2>
+            <p class="ac-section-sub ac-section-sub-tight">
+                Pick the sport when you open a tournament. Same auction engine — sport-ready player cards.
             </p>
         </div>
-        <div class="ac-why-grid">
-            <div class="ac-why-card">
-                <div class="ac-why-icon"><i class="fas fa-clock"></i></div>
-                <h3>Save Time</h3>
-                <p>Automate player registrations, auction lots, fixture generation and results publishing — tasks that used to take days now take minutes.</p>
-            </div>
-            <div class="ac-why-card">
-                <div class="ac-why-icon"><i class="fas fa-tasks"></i></div>
-                <h3>Reduce Manual Work</h3>
-                <p>No more spreadsheets or paper forms. AuctionChamp handles data collection, validation, and reporting end to end.</p>
-            </div>
-            <div class="ac-why-card">
-                <div class="ac-why-icon"><i class="fas fa-gavel"></i></div>
-                <h3>Transparent Auctions</h3>
-                <p>Every bid is logged with a timestamp. Teams see live budget tracking and bid history, ensuring complete transparency.</p>
-            </div>
-            <div class="ac-why-card">
-                <div class="ac-why-icon"><i class="fas fa-bolt"></i></div>
-                <h3>Live Tournament Updates</h3>
-                <p>Publish match results, points tables, and statistics the moment a match ends — keep players and fans engaged in real time.</p>
-            </div>
-            <div class="ac-why-card">
-                <div class="ac-why-icon"><i class="fas fa-mobile-alt"></i></div>
-                <h3>Mobile Friendly</h3>
-                <p>Team owners can bid, check standings, and view player cards from any smartphone. No app download required.</p>
-            </div>
-            <div class="ac-why-card">
-                <div class="ac-why-icon"><i class="fas fa-cloud"></i></div>
-                <h3>Cloud Hosted</h3>
-                <p>Your data is securely hosted in the cloud. Access your tournament dashboard from anywhere, anytime, on any device.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="ac-section" id="games">
-    <div class="ac-container">
-        <div class="ac-text-center">
-            <span class="ac-label">Games</span>
-            <h2 class="ac-section-title">Auctions for <span class="hl">cricket, football, kabaddi and badminton</span></h2>
-            <div class="ac-divider"></div>
-            <p class="ac-section-sub">
-                Pick the sport when you open a tournament. The player card matches the game.
-                The live auction, the purse and the squad stay the same.
-            </p>
-        </div>
-        <div class="ac-games-grid" t-if="games">
+        <div class="ac-sports-strip" t-if="games">
             <t t-foreach="games" t-as="item">
-                <a t-att-href="item['href']" class="ac-game-card">
-                    <img t-att-src="item['image']" t-att-alt="item['image_alt']" width="1280" height="720"/>
-                    <div class="ac-game-card-body">
-                        <h3 t-esc="item['name']"/>
-                        <p t-esc="item['card']"/>
-                        <span>See the <t t-esc="item['name']"/> page <i class="fas fa-arrow-right"></i></span>
-                    </div>
+                <a t-att-href="item['href']" class="ac-sport-tile">
+                    <img t-att-src="item['image']" t-att-alt="item['image_alt']" width="640" height="360" loading="lazy"/>
+                    <span class="ac-sport-tile-name" t-esc="item['name']"/>
                 </a>
             </t>
         </div>
@@ -247,443 +199,83 @@
 </section>
 
 <!-- ================================================================
-     FEATURES SECTION
+     FEATURE HIGHLIGHTS
      ================================================================ -->
-<section class="ac-section" id="features">
+<section class="ac-section ac-section-tight" id="features">
     <div class="ac-container">
         <div class="ac-text-center">
-            <span class="ac-label">Platform Features</span>
-            <h2 class="ac-section-title">Everything You Need to <span class="hl">Run a World-Class Tournament</span></h2>
-            <div class="ac-divider"></div>
-            <p class="ac-section-sub">
-                From the first player registration to the trophy presentation — AuctionChamp covers every step.
+            <span class="ac-label">Platform</span>
+            <h2 class="ac-section-title">Everything for <span class="hl">auction night</span></h2>
+            <p class="ac-section-sub ac-section-sub-tight">
+                From registration to the final whistle — without a spreadsheet marathon.
             </p>
         </div>
-        <div class="ac-features-grid">
-
-            <!-- 1 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">01</span>
-                <div class="ac-feature-icon"><i class="fas fa-user-plus"></i></div>
-                <h3>Player Registration Automation</h3>
-                <p>Allow players to register themselves online through a unique public link.</p>
-                <ul class="ac-feature-list">
-                    <li>Public Registration Link</li>
-                    <li>Profile Photo Upload</li>
-                    <li>Playing Role Selection</li>
-                    <li>Batting / Bowling Info</li>
-                    <li>Jersey Size Collection</li>
-                    <li>Approval Workflow</li>
-                    <li>Player Verification</li>
-                </ul>
-            </div>
-
-            <!-- 2 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">02</span>
-                <div class="ac-feature-icon"><i class="fas fa-trophy"></i></div>
-                <h3>Tournament Management</h3>
-                <p>Create and manage tournaments from setup to season-end effortlessly.</p>
-                <ul class="ac-feature-list">
-                    <li>Tournament Setup &amp; Categories</li>
-                    <li>Entry Management</li>
-                    <li>Venue Management</li>
-                    <li>Tournament Rules</li>
-                    <li>Season Management</li>
-                </ul>
-            </div>
-
-            <!-- 3 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">03</span>
-                <div class="ac-feature-icon"><i class="fas fa-users"></i></div>
-                <h3>Team Management</h3>
-                <p>Organise teams, owners, budgets, and rosters in one place.</p>
-                <ul class="ac-feature-list">
-                    <li>Team Creation &amp; Profiles</li>
-                    <li>Owners &amp; Managers</li>
-                    <li>Team Wallet Allocation</li>
-                    <li>Team Logo Management</li>
-                    <li>Player Tracking</li>
-                </ul>
-            </div>
-
-            <!-- 4 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">04</span>
-                <div class="ac-feature-icon"><i class="fas fa-gavel"></i></div>
-                <h3>Premier Sports Auction Engine</h3>
-                <p>The flagship AuctionChamp feature — a complete live bidding system.</p>
-                <ul class="ac-feature-list">
-                    <li>Live Auction Dashboard</li>
-                    <li>Auto Player Lot Generation</li>
-                    <li>Player Categories &amp; Base Points</li>
-                    <li>Bid History Tracking</li>
-                    <li>Sold / Unsold Management</li>
-                    <li>Auction Pause / Resume</li>
-                    <li>Icon Player Management</li>
-                </ul>
-            </div>
-
-            <!-- 5 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">05</span>
-                <div class="ac-feature-icon"><i class="fas fa-desktop"></i></div>
-                <h3>Live Auction Display</h3>
-                <p>A professional full-screen presentation screen for auction events.</p>
-                <ul class="ac-feature-list">
-                    <li>Full Screen Display Mode</li>
-                    <li>Player Photo &amp; Statistics</li>
-                    <li>Current Bid &amp; Winning Team</li>
-                    <li>Auction Countdown Timer</li>
-                    <li>Sponsor Branding</li>
-                    <li>Live Streaming Friendly</li>
-                </ul>
-            </div>
-
-            <!-- 6 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">06</span>
-                <div class="ac-feature-icon"><i class="fas fa-id-card"></i></div>
-                <h3>Player Card Generation</h3>
-                <p>Generate professional digital player profiles instantly.</p>
-                <ul class="ac-feature-list">
-                    <li>Digital Player Cards</li>
-                    <li>QR Code Support</li>
-                    <li>PDF Download</li>
-                    <li>Team Assignment Display</li>
-                    <li>Auction Status</li>
-                </ul>
-            </div>
-
-            <!-- 7 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">07</span>
-                <div class="ac-feature-icon"><i class="fas fa-calendar-alt"></i></div>
-                <h3>Fixture Management</h3>
-                <p>Generate complete match schedules automatically in seconds.</p>
-                <ul class="ac-feature-list">
-                    <li>League &amp; Pool Fixtures</li>
-                    <li>Knockout Fixtures</li>
-                    <li>Semi Final &amp; Final Setup</li>
-                    <li>Round Robin Support</li>
-                    <li>Match Scheduling</li>
-                </ul>
-            </div>
-
-            <!-- 8 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">08</span>
-                <div class="ac-feature-icon"><i class="fas fa-chart-bar"></i></div>
-                <h3>Statistics &amp; Analytics</h3>
-                <p>Advanced tournament insights and performance data.</p>
-                <ul class="ac-feature-list">
-                    <li>Top Batsman &amp; Bowler</li>
-                    <li>MVP Rankings</li>
-                    <li>Team Performance</li>
-                    <li>Auction Analytics</li>
-                    <li>Budget Utilisation Reports</li>
-                </ul>
-            </div>
-
-            <!-- 9 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">09</span>
-                <div class="ac-feature-icon"><i class="fas fa-handshake"></i></div>
-                <h3>Sponsor &amp; Branding</h3>
-                <p>Promote sponsors professionally across the platform.</p>
-                <ul class="ac-feature-list">
-                    <li>Sponsor Banners</li>
-                    <li>Sponsor Pages</li>
-                    <li>Advertisement Slots</li>
-                    <li>Partner Showcase</li>
-                </ul>
-            </div>
-
-            <!-- 10 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">10</span>
-                <div class="ac-feature-icon"><i class="fas fa-globe"></i></div>
-                <h3>Website &amp; Public Portal</h3>
-                <p>A public-facing tournament website ready in minutes.</p>
-                <ul class="ac-feature-list">
-                    <li>Public Tournament Page</li>
-                    <li>Fixtures &amp; Results</li>
-                    <li>Points Table</li>
-                    <li>Team &amp; Player Profiles</li>
-                    <li>Live Updates</li>
-                </ul>
-            </div>
-
-            <!-- 11 -->
-            <div class="ac-feature-card">
-                <span class="ac-feature-num">11</span>
-                <div class="ac-feature-icon"><i class="fas fa-file-download"></i></div>
-                <h3>Reports &amp; Downloads</h3>
-                <p>Generate and export comprehensive tournament reports instantly.</p>
-                <ul class="ac-feature-list">
-                    <li>Auction &amp; Team Reports</li>
-                    <li>Player &amp; Registration Reports</li>
-                    <li>Financial Reports</li>
-                    <li>PDF &amp; Excel Export</li>
-                </ul>
-            </div>
-
+        <div class="ac-highlight-grid">
+            <article class="ac-highlight-card">
+                <div class="ac-highlight-icon"><i class="fas fa-user-plus"></i></div>
+                <h3>Player registration</h3>
+                <p>Public signup link, photo upload, roles, and approval in one flow.</p>
+            </article>
+            <article class="ac-highlight-card">
+                <div class="ac-highlight-icon"><i class="fas fa-gavel"></i></div>
+                <h3>Live auction engine</h3>
+                <p>Real-time bids, purse checks, sold/unsold, and full bid history.</p>
+            </article>
+            <article class="ac-highlight-card">
+                <div class="ac-highlight-icon"><i class="fas fa-desktop"></i></div>
+                <h3>Projector display</h3>
+                <p>Full-screen stage screen built for halls, streams, and sponsors.</p>
+            </article>
+            <article class="ac-highlight-card">
+                <div class="ac-highlight-icon"><i class="fas fa-users"></i></div>
+                <h3>Teams &amp; purses</h3>
+                <p>Owners, wallets, logos, and squad tracking in one place.</p>
+            </article>
+            <article class="ac-highlight-card">
+                <div class="ac-highlight-icon"><i class="fas fa-calendar-alt"></i></div>
+                <h3>Fixtures &amp; results</h3>
+                <p>Generate schedules, publish points tables, keep fans updated live.</p>
+            </article>
+            <article class="ac-highlight-card">
+                <div class="ac-highlight-icon"><i class="fas fa-chart-bar"></i></div>
+                <h3>Stats &amp; reports</h3>
+                <p>Auction analytics, team spend, and exportable tournament reports.</p>
+            </article>
         </div>
     </div>
 </section>
-
-<!-- ================================================================
-     LIVE AUCTION SHOWCASE
-     ================================================================ -->
-<section class="ac-showcase" id="showcase">
-    <div class="ac-showcase-inner">
-        <div class="ac-showcase-content">
-            <span class="ac-label">Live in Action</span>
-            <h2>Experience the Excitement of <span class="hl">Live Premier Sports Auctions</span></h2>
-            <p>
-                AuctionChamp's auction engine brings the IPL-style bidding experience to your local
-                tournament. Real-time bids, live display screens, and automatic budget validation make
-                every auction unforgettable.
-            </p>
-            <ul class="ac-showcase-features">
-                <li><i class="fas fa-check-circle"></i> Real-time bid updates</li>
-                <li><i class="fas fa-check-circle"></i> Full-screen display mode</li>
-                <li><i class="fas fa-check-circle"></i> Auto budget validation</li>
-                <li><i class="fas fa-check-circle"></i> Sold player animation</li>
-                <li><i class="fas fa-check-circle"></i> Live streaming friendly</li>
-                <li><i class="fas fa-check-circle"></i> Bid history log</li>
-            </ul>
-        </div>
-        <div class="ac-showcase-mockup">
-            <i class="fas fa-gavel ac-mockup-icon"></i>
-            <span class="ac-mockup-label">Live Auction Dashboard</span>
-            <span class="ac-mockup-tag">● LIVE</span>
-            <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px; width:100%; max-width:280px;">
-                <div style="background:rgba(245,166,35,.15); border:1px solid rgba(245,166,35,.3); border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
-                    <span style="color:#fff; font-size:.85rem; font-weight:600;">Current Bid</span>
-                    <span style="color:#f5a623; font-size:1rem; font-weight:800;">₹ 85,000</span>
-                </div>
-                <div style="background:rgba(255,255,255,.06); border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between;">
-                    <span style="color:rgba(255,255,255,.6); font-size:.82rem;">Winning Team</span>
-                    <span style="color:#fff; font-size:.82rem; font-weight:600;">Royal XI</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- ================================================================
-     LIVE TOURNAMENTS
-     ================================================================ -->
-<t t-if="live_tournaments">
-<section class="ac-live-section" id="live-auctions">
-    <div class="ac-container">
-        <div class="ac-text-center">
-            <span class="ac-label-live">
-                <span class="ac-live-pulse-dot"></span>
-                Live Right Now
-            </span>
-            <h2 class="ac-section-title-inv">Active <span class="hl-inv">Live Auctions</span></h2>
-            <div class="ac-divider-inv"></div>
-            <p class="ac-section-sub-inv">
-                Live boards that are open now. The player on stage appears here
-                as soon as the auction starts.
-            </p>
-        </div>
-
-        <div class="ac-live-grid" id="acLiveGrid">
-            <t t-foreach="live_tournaments" t-as="lt">
-                <div t-att-class="'ac-live-card' + (' ac-live-break-mode' if lt.get('is_break') else '') + (' ac-live-soon' if lt.get('awaiting_air') and not lt.get('is_break') else '')"
-                     t-att-data-tournament-id="lt.get('tournament_id')"
-                     t-att-data-live-url="lt.get('live_board_url')">
-
-                    <!-- ── Card header: logo + title + LIVE badge ── -->
-                    <div class="ac-live-card-header">
-                        <div class="ac-live-logo-wrap">
-                            <t t-if="lt.get('logo_url')">
-                                <img t-att-src="lt['logo_url']"
-                                     t-att-alt="lt.get('name', '')"
-                                     class="ac-live-logo"/>
-                            </t>
-                            <t t-else="">
-                                <div class="ac-live-logo-placeholder">
-                                    <i class="fas fa-trophy"></i>
-                                </div>
-                            </t>
-                        </div>
-                        <div class="ac-live-header-info">
-                            <div t-att-class="'ac-live-badge' + (' ac-live-badge-soon' if lt.get('awaiting_air') and not lt.get('is_break') else '')">
-                                <span class="ac-live-dot"></span>
-                                <t t-if="lt.get('awaiting_air') and not lt.get('is_break')">ON AIR SOON</t>
-                                <t t-else="">LIVE</t>
-                            </div>
-                            <h3 class="ac-live-name" t-esc="lt.get('name', '')"/>
-                            <p class="ac-live-desc" t-esc="lt.get('description', '')"/>
-                        </div>
-                    </div>
-
-                    <!-- ── Stage: current player / break / idle ── -->
-                    <div class="ac-live-stage">
-                        <t t-if="lt.get('is_break')">
-                            <div class="ac-live-break-screen">
-                                <i class="fas fa-coffee"></i>
-                                <span>Break Time</span>
-                                <small>Auction will resume shortly</small>
-                            </div>
-                        </t>
-                        <t t-elif="lt.get('current_player')">
-                            <t t-set="lp" t-value="lt['current_player']"/>
-                            <div class="ac-live-player">
-                                <div class="ac-live-player-details">
-                                    <div class="ac-live-player-top-row">
-                                        <span class="ac-live-player-sl">#<t t-esc="str(lp.get('sl_no', ''))"/></span>
-                                        <t t-if="lp.get('state') == 'sold'">
-                                            <span class="ac-live-sold-badge">SOLD</span>
-                                        </t>
-                                        <t t-elif="lp.get('state') == 'unsold'">
-                                            <span class="ac-live-unsold-badge">UNSOLD</span>
-                                        </t>
-                                        <t t-elif="lp.get('state') == 'auction'">
-                                            <span class="ac-live-stage-badge">ON STAGE</span>
-                                        </t>
-                                    </div>
-                                    <div class="ac-live-player-name" t-esc="lp.get('name', '')"/>
-                                    <div class="ac-live-player-role" t-esc="lp.get('role', '')"/>
-                                    <t t-if="lp.get('tier_name')">
-                                        <span class="ac-live-tier"
-                                              t-att-style="'background:' + (lp.get('tier_color') or '#2252b5') + '22;color:' + (lp.get('tier_color') or '#2252b5') + ';border-color:' + (lp.get('tier_color') or '#2252b5') + '55;'"
-                                              t-esc="lp['tier_name']"/>
-                                    </t>
-                                    <t t-if="lp.get('state') == 'sold' and lp.get('sold_team_name')">
-                                        <div class="ac-live-sold-info">
-                                            <span class="ac-live-sold-to">&#8594; <t t-esc="lp['sold_team_name']"/></span>
-                                            <span class="ac-live-sold-pts"><t t-esc="str(lp.get('sold_points', 0))"/> pts</span>
-                                        </div>
-                                    </t>
-                                    <t t-if="lp.get('state') == 'auction' and lp.get('base_price')">
-                                        <div class="ac-live-base">
-                                            <span class="ac-live-base-label">Base:</span>
-                                            <span class="ac-live-base-val"><t t-esc="str(lp['base_price'])"/> pts</span>
-                                        </div>
-                                    </t>
-                                </div>
-                            </div>
-                        </t>
-                        <t t-elif="lt.get('awaiting_air')">
-                            <div class="ac-live-air">
-                                <i class="fas fa-broadcast-tower"></i>
-                                <span>On air soon</span>
-                                <t t-if="lt.get('auction_date')">
-                                    <small>Auction date <t t-esc="lt['auction_date']"/></small>
-                                </t>
-                                <t t-else="">
-                                    <small>Auction date to be announced</small>
-                                </t>
-                            </div>
-                        </t>
-                        <t t-else="">
-                            <div class="ac-live-waiting">
-                                <i class="fas fa-gavel"></i>
-                                <span>Next player coming up</span>
-                            </div>
-                        </t>
-                    </div>
-
-                    <!-- ── Latest bid / history message ── -->
-                    <div t-att-class="'ac-live-latest-bid' + ('' if lt.get('current_player') and lt.get('current_bid') and lt['current_bid'].get('message') else ' ac-live-latest-bid-off')">
-                        <i class="fas fa-history"></i>
-                        <span class="ac-live-bid-msg" t-esc="(lt.get('current_bid') or {}).get('message') or ''"/>
-                    </div>
-
-                    <!-- ── Stats strip ── -->
-                    <div class="ac-live-stats">
-                        <div class="ac-live-stat-item">
-                            <span class="ac-live-stat-val" t-esc="str(lt.get('teams_count', 0))"/>
-                            <span class="ac-live-stat-lbl">Teams</span>
-                        </div>
-                        <div class="ac-live-stat-sep"></div>
-                        <div class="ac-live-stat-item">
-                            <span class="ac-live-stat-val" t-esc="str(lt.get('players_sold', 0))"/>
-                            <span class="ac-live-stat-lbl">Sold</span>
-                        </div>
-                        <div class="ac-live-stat-sep"></div>
-                        <div class="ac-live-stat-item">
-                            <span class="ac-live-stat-val" t-esc="str(lt.get('players_in_auction', 0))"/>
-                            <span class="ac-live-stat-lbl">In Auction</span>
-                        </div>
-                    </div>
-
-                    <!-- ── Watch Live: on only after every player has left Draft ── -->
-                    <a t-if="lt.get('watch_live')"
-                       t-att-href="lt.get('live_board_url', '/auction/live-board')"
-                       class="ac-live-cta"
-                       target="_blank" rel="noopener">
-                        <i class="fas fa-play"></i>
-                        Watch Live
-                    </a>
-                    <span t-else=""
-                          class="ac-live-cta ac-live-cta-off"
-                          aria-disabled="true"
-                          title="Watch Live opens once players are moved into the auction">
-                        <i class="fas fa-play"></i>
-                        Watch Live
-                    </span>
-
-                </div>
-            </t>
-        </div>
-    </div>
-</section>
-</t>
 
 <!-- ================================================================
      HOW IT WORKS
      ================================================================ -->
-<section class="ac-section ac-section-alt" id="how-it-works">
+<section class="ac-section ac-section-alt ac-section-tight" id="how-it-works">
     <div class="ac-container">
         <div class="ac-text-center">
             <span class="ac-label">Simple Process</span>
             <h2 class="ac-section-title">How <span class="hl">It Works</span></h2>
-            <div class="ac-divider"></div>
-            <p class="ac-section-sub">Seven simple steps from setup to a successfully completed tournament.</p>
+            <p class="ac-section-sub ac-section-sub-tight">Four steps from setup to a live tournament.</p>
         </div>
         <div class="ac-steps-wrap">
-            <div class="ac-steps">
+            <div class="ac-steps ac-steps-four">
                 <div class="ac-step">
                     <div class="ac-step-num">1</div>
-                    <h3>Create Tournament</h3>
-                    <p>Set up your tournament, categories, venues, and rules</p>
+                    <h3>Create</h3>
+                    <p>Set up the tournament, rules, venues, and categories</p>
                 </div>
                 <div class="ac-step">
                     <div class="ac-step-num">2</div>
-                    <h3>Collect Registrations</h3>
+                    <h3>Register</h3>
                     <p>Share the public link and collect player registrations</p>
                 </div>
                 <div class="ac-step">
                     <div class="ac-step-num">3</div>
-                    <h3>Create Teams</h3>
-                    <p>Add team owners, assign wallets, and set player tiers</p>
+                    <h3>Auction</h3>
+                    <p>Run the live auction with teams, purses, and display screens</p>
                 </div>
                 <div class="ac-step">
                     <div class="ac-step-num">4</div>
-                    <h3>Run Live Auction</h3>
-                    <p>Conduct the live auction with real-time bid tracking</p>
-                </div>
-                <div class="ac-step">
-                    <div class="ac-step-num">5</div>
-                    <h3>Generate Fixtures</h3>
-                    <p>Auto-generate the full match schedule in one click</p>
-                </div>
-                <div class="ac-step">
-                    <div class="ac-step-num">6</div>
-                    <h3>Manage Tournament</h3>
-                    <p>Record results, update points table, track statistics</p>
-                </div>
-                <div class="ac-step">
-                    <div class="ac-step-num">7</div>
-                    <h3>Publish Results</h3>
-                    <p>Share final standings, reports and player stats</p>
+                    <h3>Run</h3>
+                    <p>Generate fixtures, publish results, and close the season</p>
                 </div>
             </div>
         </div>
@@ -849,7 +441,7 @@
 
             <!-- Dynamic FAQ from database -->
             <t t-if="faq_items">
-                <t t-foreach="faq_items" t-as="faq">
+                <t t-foreach="faq_items[:5]" t-as="faq">
                     <div class="ac-faq-item">
                         <div class="ac-faq-q">
                             <span t-esc="faq.question"/>
@@ -898,24 +490,6 @@
                     </div>
                     <div class="ac-faq-a">
                         <p>Yes. AuctionChamp supports league, pool-based, knockout, and round-robin formats. Fixtures are auto-generated based on teams, venues, and your scheduling preferences.</p>
-                    </div>
-                </div>
-                <div class="ac-faq-item">
-                    <div class="ac-faq-q">
-                        <span>Does AuctionChamp support multiple tournaments?</span>
-                        <div class="ac-faq-icon"><i class="fas fa-plus"></i></div>
-                    </div>
-                    <div class="ac-faq-a">
-                        <p>AuctionChamp manages complete tournament seasons. You can run tournaments sequentially and maintain historical player statistics and auction records for every season.</p>
-                    </div>
-                </div>
-                <div class="ac-faq-item">
-                    <div class="ac-faq-q">
-                        <span>Can I host it on my own domain?</span>
-                        <div class="ac-faq-icon"><i class="fas fa-plus"></i></div>
-                    </div>
-                    <div class="ac-faq-a">
-                        <p>AuctionChamp is cloud-hosted. Contact our team to discuss custom domain and white-labelling options available for enterprise clients.</p>
                     </div>
                 </div>
             </t>
@@ -988,14 +562,10 @@
             <h4>Platform</h4>
             <ul>
                 <li><a href="/calendar">Calendar</a></li>
-                <li><a href="/games">Games</a></li>
+                <li><a href="#games">Games</a></li>
                 <li><a href="#features">Features</a></li>
                 <li><a href="#pricing">Pricing</a></li>
                 <li><a href="#how-it-works">How It Works</a></li>
-                <li><a href="#showcase">Live Auction</a></li>
-                <t t-if="live_tournaments">
-                    <li><a href="#live-auctions" style="color:#ff6b7a;">&#9679; Live Now</a></li>
-                </t>
             </ul>
         </div>
 
@@ -1003,7 +573,7 @@
         <div class="ac-footer-col">
             <h4>Company</h4>
             <ul>
-                <li><a href="#why">About Us</a></li>
+                <li><a href="#features">About Us</a></li>
                 <li><a href="#testimonials">Testimonials</a></li>
                 <li><a href="#faq">FAQ</a></li>
                 <li><a href="/privacy-policy">Privacy Policy</a></li>
@@ -1065,7 +635,7 @@
 <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
         crossorigin="anonymous"></script>
-<script src="/auction_champ_website/static/src/js/auction_website.js?v=1.0.61"></script>
+<script src="/auction_champ_website/static/src/js/auction_website.js?v=1.0.63"></script>
 
 </body>
 </html>

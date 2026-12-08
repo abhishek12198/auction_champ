@@ -272,30 +272,39 @@
         document.body.classList.add('ac-video-modal-open');
     }
 
-    /* ── Testimonial videos: load one file, and only after a tap ── */
-    document.querySelectorAll('.ac-testimonial-play').forEach(function (button) {
-        button.addEventListener('click', function () {
-            var media = button.closest('.ac-testimonial-media');
-            var video = media ? media.querySelector('video') : null;
-            if (!media || !video) return;
-            document.querySelectorAll('.ac-testimonial-video').forEach(function (other) {
-                if (other === video) return;
-                other.pause();
-                other.hidden = true;
-                var otherMedia = other.closest('.ac-testimonial-media');
-                if (otherMedia) otherMedia.classList.remove('is-playing');
-            });
-            if (!video.getAttribute('src')) {
-                var still = media.querySelector('img');
-                if (still) video.setAttribute('poster', still.currentSrc || still.src);
-                video.setAttribute('src', button.getAttribute('data-src') || '');
-            }
-            video.hidden = false;
-            media.classList.add('is-playing');
-            var started = video.play();
-            if (started && started.catch) started.catch(function () {});
+    /* ── Click-to-play media: hero demo + testimonials ── */
+    function pauseOtherVideos(activeVideo) {
+        document.querySelectorAll('.ac-hero-video, .ac-testimonial-video').forEach(function (other) {
+            if (other === activeVideo) return;
+            other.pause();
+            other.hidden = true;
+            var otherMedia = other.closest('.ac-hero-media, .ac-testimonial-media');
+            if (otherMedia) otherMedia.classList.remove('is-playing');
         });
-    });
+    }
+
+    function bindClickToPlay(selector, mediaSelector) {
+        document.querySelectorAll(selector).forEach(function (button) {
+            button.addEventListener('click', function () {
+                var media = button.closest(mediaSelector);
+                var video = media ? media.querySelector('video') : null;
+                if (!media || !video) return;
+                pauseOtherVideos(video);
+                if (!video.getAttribute('src')) {
+                    var still = media.querySelector('img');
+                    if (still) video.setAttribute('poster', still.currentSrc || still.src);
+                    video.setAttribute('src', button.getAttribute('data-src') || '');
+                }
+                video.hidden = false;
+                media.classList.add('is-playing');
+                var started = video.play();
+                if (started && started.catch) started.catch(function () {});
+            });
+        });
+    }
+
+    bindClickToPlay('.ac-hero-play', '.ac-hero-media');
+    bindClickToPlay('.ac-testimonial-play', '.ac-testimonial-media');
 
     if (howBtn && howModal) {
         howBtn.addEventListener('click', function (ev) {

@@ -712,14 +712,6 @@ class SellPlayer(models.TransientModel):
             else:
                 auction_line_data.update({'auction_id': auction.id})
                 auction_player_line.write(auction_line_data)
-            notify_msg = '%s sold to %s for %s!' % (
-                player.name, auction.team_id.name, player._history_value(self.final_point)
-            )
-            self.env.user.notify_success(
-                message=notify_msg,
-                title="CONGRATULATIONS!"
-            )
-
             return {'type': 'ir.actions.act_window_close'}
 
         return {'type': 'ir.actions.act_window_close'}

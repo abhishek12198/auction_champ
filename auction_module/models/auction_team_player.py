@@ -977,11 +977,9 @@ class AuctionTeamPlayer(models.Model):
                 'celebration_until': now_dt + timedelta(seconds=sold_secs),
             })
 
-        # Notify operators with real name; live board uses the ??? history message
         notify_msg = '%s sold to %s for %s!' % (
             player.name, auction.team_id.name, player._history_value(final_point)
         )
-        self.env.user.notify_success(message=notify_msg, title='CONGRATULATIONS!')
         queue_remaining = 0
         if player.tournament_id:
             queue_remaining = self.search_count(
@@ -2352,7 +2350,6 @@ class AuctionTeamPlayer(models.Model):
                 message = player.name + ' is Unsold!'
                 player.create_unsold_auction_history( message, tournament_id=player.tournament_id.id,
                                               player=player)
-                self.env.user.notify_success(message)
                 # ── Stamp: record on tournament for the live board ──
                 if player.tournament_id:
                     from datetime import timedelta
@@ -2679,7 +2676,6 @@ class AuctionTeamPlayer(models.Model):
         player.state = 'sold'
         # is_on_stage stays True — cleared on next player call
         self.create_auction_history(team_id.id, message, tournament_id=player.tournament_id.id, player=player)
-        self.env.user.notify_success(message)
 
     def _history_value(self, amount):
         """Format an amount with the tournament unit for history / notify text."""

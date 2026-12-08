@@ -12,6 +12,26 @@
                        options="{'no_create': True}"/>
             </field>
 
+            <!-- SaaS organiser is filled with the login user and cannot be changed.
+                 Organizer Name is hidden; Organizer Contact stays. -->
+            <field name="organizer_uid" position="before">
+                <field name="saas_organizer_locked" invisible="1"/>
+            </field>
+            <field name="organizer_uid" position="attributes">
+                <attribute name="attrs">{'readonly': [('saas_organizer_locked', '=', True)]}</attribute>
+                <attribute name="force_save">1</attribute>
+            </field>
+            <field name="organizer_uids" position="attributes">
+                <attribute name="attrs">{'readonly': [('saas_organizer_locked', '=', True)]}</attribute>
+                <attribute name="force_save">1</attribute>
+            </field>
+            <field name="organizer_name" position="attributes">
+                <attribute name="attrs">{'invisible': [('saas_organizer_locked', '=', True)]}</attribute>
+            </field>
+            <field name="subscription_paid" position="attributes">
+                <attribute name="groups">auction_module.group_auction_group_admin,ac_saas_manager.group_saas_manager</attribute>
+            </field>
+
             <!-- Working tournament (navbar) — banner + switch (no header button; CTA lives in banner) -->
             <xpath expr="//button[@name='action_deactivate_tournament']" position="attributes">
                 <attribute name="groups">!ac_saas_manager.group_saas_account_user</attribute>
@@ -122,6 +142,36 @@
         </field>
     </record>
 
+    <!-- Subscription Paid filters are an admin control -->
+    <record id="view_auction_tournament_search_saas" model="ir.ui.view">
+        <field name="name">auction.tournament.search.saas</field>
+        <field name="model">auction.tournament</field>
+        <field name="inherit_id" ref="auction_module.view_auction_tournament_search"/>
+        <field name="arch" type="xml">
+            <filter name="filter_subscription_paid" position="attributes">
+                <attribute name="groups">auction_module.group_auction_group_admin,ac_saas_manager.group_saas_manager</attribute>
+            </filter>
+            <filter name="filter_subscription_unpaid" position="attributes">
+                <attribute name="groups">auction_module.group_auction_group_admin,ac_saas_manager.group_saas_manager</attribute>
+            </filter>
+            <filter name="groupby_subscription_paid" position="attributes">
+                <attribute name="groups">auction_module.group_auction_group_admin,ac_saas_manager.group_saas_manager</attribute>
+            </filter>
+        </field>
+    </record>
+
+    <!-- Calendar popup: SaaS organisers do not fill Organizer Name -->
+    <record id="view_auction_tournament_calendar_saas" model="ir.ui.view">
+        <field name="name">auction.tournament.calendar.saas</field>
+        <field name="model">auction.tournament</field>
+        <field name="inherit_id" ref="auction_module.view_auction_tournament_calendar"/>
+        <field name="arch" type="xml">
+            <field name="organizer_name" position="attributes">
+                <attribute name="groups">!ac_saas_manager.group_saas_account_user</attribute>
+            </field>
+        </field>
+    </record>
+
     <!-- List: strong working-tournament column -->
     <record id="view_auction_tournament_tree_saas" model="ir.ui.view">
         <field name="name">auction.tournament.tree.saas</field>
@@ -136,6 +186,9 @@
                 <field name="is_saas_active" invisible="1"/>
                 <field name="saas_active_label" string="Navbar"
                          groups="ac_saas_manager.group_saas_account_user"/>
+            </xpath>
+            <xpath expr="//field[@name='subscription_paid']" position="attributes">
+                <attribute name="groups">auction_module.group_auction_group_admin,ac_saas_manager.group_saas_manager</attribute>
             </xpath>
             <xpath expr="//field[@name='tournament_type']" position="after">
                 <button name="action_saas_set_active" type="object"
@@ -157,6 +210,20 @@
         <field name="arch" type="xml">
             <xpath expr="//kanban" position="attributes">
                 <attribute name="class">o_auction_tournament_kanban o_saas_tournament_kanban</attribute>
+            </xpath>
+            <xpath expr="//field[@name='subscription_paid']" position="attributes">
+                <attribute name="groups">auction_module.group_auction_group_admin,ac_saas_manager.group_saas_manager</attribute>
+            </xpath>
+            <xpath expr="//span[hasclass('o_atk_unpaid_badge')]/parent::t" position="replace"/>
+            <xpath expr="//t[@t-if='record.subscription_paid.raw_value']" position="replace">
+                <t groups="auction_module.group_auction_group_admin,ac_saas_manager.group_saas_manager">
+                    <t t-if="record.subscription_paid.raw_value">
+                        <span class="o_atk_paid_badge">Paid</span>
+                    </t>
+                    <t t-else="">
+                        <span class="o_atk_unpaid_badge">Unpaid</span>
+                    </t>
+                </t>
             </xpath>
             <xpath expr="//field[@name='organizer_uid']" position="after">
                 <field name="is_saas_active"/>

@@ -120,8 +120,9 @@ class AuctionTournament(models.Model):
         compute='_compute_slug',
         store=True,
         index=True,
-        help='Auto-generated URL slug used in the player registration link. '
-             'Recomputed automatically when the tournament name changes.',
+        help='Auto-generated from the tournament name and used in public URLs. '
+             'If that slug is already used by another tournament, including '
+             'archived ones, a number is appended (-1, -2, …).',
     )
     description = fields.Char(string="Short Description", required=True)
     venue = fields.Many2one(
@@ -1050,10 +1051,47 @@ class AuctionTournament(models.Model):
             else:
                 tournament.logo_card = False
 
+    def _slug_taken(self, slug, exclude_ids):
+        """True when any tournament, active or archived, already has this slug."""
+        domain = [('slug', '=', slug)]
+        if exclude_ids:
+            domain.append(('id', 'not in', exclude_ids))
+        return bool(self.sudo().with_context(active_test=False).search_count(domain))
+
+    def _unique_slug(self, base, exclude_ids=None, reserved=None):
+        """Plain slug, or base-1, base-2, … when that slug is already used."""
+        base = (base or '').strip('-') or 'tournament'
+        exclude_ids = [i for i in (exclude_ids or []) if isinstance(i, int)]
+        reserved = reserved if reserved is not None else set()
+        candidate = base
+        n = 1
+        while candidate in reserved or self._slug_taken(candidate, exclude_ids):
+            candidate = '%s-%d' % (base, n)
+            n += 1
+            if n > 10000:
+                break
+        return candidate
+
     @api.depends('name')
     def _compute_slug(self):
+        reserved = set()
         for rec in self:
-            rec.slug = _slugify(rec.name or '')
+            base = _slugify(rec.name or '')
+            origin = rec._origin
+            exclude_ids = [origin.id] if origin and isinstance(origin.id, int) else []
+            current = (origin.slug or '') if exclude_ids else ''
+            suffix = current[len(base) + 1:] if base and current.startswith(base + '-') else ''
+            same_name = current == base or (suffix.isdigit() and current == '%s-%s' % (base, int(suffix)))
+            if (
+                same_name
+                and current not in reserved
+                and not self._slug_taken(current, exclude_ids)
+            ):
+                slug = current
+            else:
+                slug = self._unique_slug(base, exclude_ids=exclude_ids, reserved=reserved)
+            rec.slug = slug
+            reserved.add(slug)
 
     @api.depends('slug', 'player_appearance_algorithm', 'auction_rule_ids')
     def _compute_urls(self):
@@ -1928,6 +1966,9 @@ class AuctionTournament(models.Model):
         if (not self.env.su
                 and not self.env.user.has_group('auction_module.group_auction_group_admin')):
             _ALLOWED = {
+                # poster setup: name and the fields the organiser still fills
+                'name', 'description', 'organizer_name', 'organizer_contact',
+                'max_registrations',
                 # tournament venue (city / location + auction hall)
                 'venue', 'auction_date', 'auction_venue',
                 'tournament_dates', 'tournament_date',
@@ -4426,6 +4467,7 @@ class AuctionTournament(models.Model):
         'action_user_settings_teams',
         'action_user_settings_team_auction',
         'action_user_settings_add_team',
+        'action_add_team_ai',
         'action_user_settings_tiers',
         'action_user_settings_tier_players',
         'action_user_settings_advertisers',
