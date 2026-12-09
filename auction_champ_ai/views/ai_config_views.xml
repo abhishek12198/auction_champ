@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_auction_ai_config_form" model="ir.ui.view">
+        <field name="name">auction.ai.config.form</field>
+        <field name="model">auction.ai.config</field>
+        <field name="arch" type="xml">
+            <form string="AI">
+                <header>
+                    <button name="action_test_connection" type="object" string="Test connection" class="oe_highlight"/>
+                    <button name="action_open_requests" type="object" string="Request log"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Auction AI</h1>
+                    </div>
+                    <div class="alert alert-info" role="alert">
+                        Calls use Google Gemini on the free tier. Create a key in Google AI Studio and paste it here. No credit purchase.
+                        A reply is advice for one tournament.
+                        Selling a player, placing a bid, and editing a purse stay on the existing buttons.
+                    </div>
+                    <group>
+                        <group string="Connection">
+                            <field name="enabled"/>
+                            <field name="base_url" placeholder="https://generativelanguage.googleapis.com/v1beta/openai"/>
+                            <field name="api_key" password="True"/>
+                            <field name="model_name" placeholder="gemini-3.5-flash-lite"/>
+                        </group>
+                        <group string="Limits">
+                            <field name="timeout"/>
+                            <field name="max_tokens"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_auction_ai_config" model="ir.actions.act_window">
+        <field name="name">AI</field>
+        <field name="res_model">auction.ai.config</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+</odoo>

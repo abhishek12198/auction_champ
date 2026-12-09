@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_auction_tournament_tree_ai" model="ir.ui.view">
+        <field name="name">auction.tournament.tree.ai</field>
+        <field name="model">auction.tournament</field>
+        <field name="inherit_id" ref="auction_module.view_auction_tournament_tree"/>
+        <field name="arch" type="xml">
+            <tree position="attributes">
+                <attribute name="js_class">auction_tournament_ai_list</attribute>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_auction_tournament_kanban_ai" model="ir.ui.view">
+        <field name="name">auction.tournament.kanban.ai</field>
+        <field name="model">auction.tournament</field>
+        <field name="inherit_id" ref="auction_module.view_auction_tournament_kanban"/>
+        <field name="arch" type="xml">
+            <kanban position="attributes">
+                <attribute name="js_class">auction_tournament_ai_kanban</attribute>
+            </kanban>
+        </field>
+    </record>
+</odoo>

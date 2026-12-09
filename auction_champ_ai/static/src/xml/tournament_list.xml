@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+    <t t-extend="ListView.buttons" t-name="AuctionTournamentAiList.buttons">
+        <t t-jquery="button.o_list_button_add" t-operation="after">
+            <button type="button" class="btn btn-secondary o_auction_ai_create">
+                Create using AI
+            </button>
+        </t>
+    </t>
+
+    <t t-extend="KanbanView.buttons" t-name="AuctionTournamentAiKanban.buttons">
+        <t t-jquery="button.o-kanban-button-new" t-operation="after">
+            <button type="button" class="btn btn-secondary o_auction_ai_create">
+                Create using AI
+            </button>
+        </t>
+    </t>
+</templates>

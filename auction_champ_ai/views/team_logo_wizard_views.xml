@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_auction_ai_team_logo_wizard_form" model="ir.ui.view">
+        <field name="name">auction.ai.team.logo.wizard.form</field>
+        <field name="model">auction.ai.team.logo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Team AI">
+                <div class="alert alert-info" role="alert">
+                    Select several team logos from this phone or computer.
+                    Each logo becomes a team. The team name is read from the logo.
+                    The owner is that name followed by -Owner.
+                </div>
+                <group>
+                    <field name="tournament_id" invisible="1"/>
+                    <field name="logo_ids" widget="many2many_binary" nolabel="1"
+                           options="{'accepted_file_extensions': 'image/*'}"/>
+                </group>
+                <footer>
+                    <button name="action_submit" type="object" string="Create teams" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_auction_tournament_form_team_ai" model="ir.ui.view">
+        <field name="name">auction.tournament.form.team.ai</field>
+        <field name="model">auction.tournament</field>
+        <field name="inherit_id" ref="auction_module.view_auction_tournament_form"/>
+        <field name="arch" type="xml">
+            <field name="team_ids" position="before">
+                <button name="action_add_team_ai"
+                        type="object"
+                        string="Add Team AI"
+                        icon="fa-magic"
+                        class="btn-secondary"
+                        attrs="{'invisible': [('id', '=', False)]}"/>
+            </field>
+        </field>
+    </record>
+</odoo>

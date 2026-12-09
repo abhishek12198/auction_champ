@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_tournament_poster_gaps" model="ir.ui.view">
+        <field name="name">auction.tournament.form.poster.gaps</field>
+        <field name="model">auction.tournament</field>
+        <field name="arch" type="xml">
+            <form string="Tournament">
+                <header>
+                    <button name="action_open_full_tournament" type="object"
+                            string="Open full tournament" class="oe_highlight"
+                            attrs="{'invisible': [('ai_has_gaps', '=', True)]}"/>
+                    <button name="action_open_full_tournament" type="object"
+                            string="Open full tournament"
+                            attrs="{'invisible': [('ai_has_gaps', '=', False)]}"/>
+                </header>
+                <sheet>
+                    <field name="ai_has_gaps" invisible="1"/>
+                    <field name="ai_gap_description" invisible="1"/>
+                    <field name="ai_gap_dates" invisible="1"/>
+                    <field name="ai_gap_venue" invisible="1"/>
+                    <field name="ai_gap_auction_date" invisible="1"/>
+                    <field name="ai_gap_auction_venue" invisible="1"/>
+                    <field name="ai_gap_organizer_name" invisible="1"/>
+                    <field name="ai_gap_organizer_contact" invisible="1"/>
+                    <field name="ai_gap_logo" invisible="1"/>
+                    <field name="ai_gap_max_registrations" invisible="1"/>
+                    <field name="ai_from_poster" invisible="1"/>
+
+                    <div class="alert alert-info" role="alert"
+                         attrs="{'invisible': [('ai_has_gaps', '=', False)]}">
+                        The poster filled the details below. Add only what is still missing.
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         attrs="{'invisible': [('ai_has_gaps', '=', True)]}">
+                        The poster included these details. Nothing else is required to create the tournament.
+                    </div>
+
+                    <group string="From the poster">
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <field name="description" readonly="1"
+                                   attrs="{'invisible': [('ai_gap_description', '=', True)]}"/>
+                            <field name="tournament_date_display" readonly="1" string="Tournament dates"
+                                   attrs="{'invisible': [('ai_gap_dates', '=', True)]}"/>
+                            <field name="auction_date" readonly="1"
+                                   attrs="{'invisible': ['|', ('ai_gap_auction_date', '=', True), ('auction_date', '=', False)]}"/>
+                            <field name="venue" readonly="1"
+                                   attrs="{'invisible': [('ai_gap_venue', '=', True)]}"/>
+                            <field name="max_registrations" readonly="1"
+                                   attrs="{'invisible': [('ai_gap_max_registrations', '=', True)]}"/>
+                            <field name="auction_venue" readonly="1"
+                                   attrs="{'invisible': ['|', ('ai_gap_auction_venue', '=', True), ('auction_venue', '=', False)]}"/>
+                            <field name="organizer_name" readonly="1"
+                                   attrs="{'invisible': [('ai_gap_organizer_name', '=', True)]}"/>
+                            <field name="organizer_contact" readonly="1"
+                                   attrs="{'invisible': [('ai_gap_organizer_contact', '=', True)]}"/>
+                        </group>
+                        <group>
+                            <field name="logo" widget="image" readonly="1"
+                                   attrs="{'invisible': [('ai_gap_logo', '=', True)]}"
+                                   options="{'size': [128, 128]}"/>
+                            <field name="poster_image" widget="image" readonly="1"
+                                   options="{'size': [180, 240]}"/>
+                        </group>
+                    </group>
+
+                    <group string="Still needed" attrs="{'invisible': [('ai_has_gaps', '=', False)]}">
+                        <group>
+                            <field name="description"
+                                   attrs="{'invisible': [('ai_gap_description', '=', False)], 'required': [('ai_gap_description', '=', True)]}"/>
+                            <field name="tournament_dates" widget="date_tags"
+                                   attrs="{'invisible': [('ai_gap_dates', '=', False)], 'required': [('ai_gap_dates', '=', True)]}"/>
+                            <field name="venue"
+                                   attrs="{'invisible': [('ai_gap_venue', '=', False)]}"
+                                   placeholder="Select or create city / location"/>
+                            <field name="max_registrations"
+                                   attrs="{'invisible': [('ai_gap_max_registrations', '=', False)]}"/>
+                            <field name="auction_date"
+                                   attrs="{'invisible': [('ai_gap_auction_date', '=', False)]}"/>
+                            <field name="auction_venue"
+                                   attrs="{'invisible': [('ai_gap_auction_venue', '=', False)]}"
+                                   placeholder="Hall or ground"/>
+                            <field name="organizer_name"
+                                   attrs="{'invisible': [('ai_gap_organizer_name', '=', False)]}"/>
+                            <field name="organizer_contact"
+                                   attrs="{'invisible': [('ai_gap_organizer_contact', '=', False)]}"/>
+                            <field name="logo" widget="image"
+                                   attrs="{'invisible': [('ai_gap_logo', '=', False)]}"
+                                   options="{'size': [128, 128]}"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

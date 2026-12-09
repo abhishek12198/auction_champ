@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_server_ai_squad_poster" model="ir.actions.server">
+        <field name="name">Squad Poster</field>
+        <field name="model_id" ref="auction_module.model_auction_auction"/>
+        <field name="binding_model_id" ref="auction_module.model_auction_auction"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_ai_squad_poster()</field>
+    </record>
+</odoo>

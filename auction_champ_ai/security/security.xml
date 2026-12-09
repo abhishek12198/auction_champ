@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_auction_ai" model="res.groups">
+        <field name="name">AI</field>
+        <field name="category_id" ref="auction_module.auction_categ"/>
+        <field name="comment">Can configure Auction AI and read the request log. Replies do not change players, bids, or purses.</field>
+    </record>
+
+    <record id="auction_module.group_auction_group_admin" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_auction_ai'))]"/>
+    </record>
+</odoo>

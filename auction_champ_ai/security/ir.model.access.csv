@@ -1,0 +1,13 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_auction_ai_config_ai,auction.ai.config.ai,model_auction_ai_config,group_auction_ai,1,1,1,1
+access_auction_ai_config_admin,auction.ai.config.admin,model_auction_ai_config,auction_module.group_auction_group_admin,1,1,1,1
+access_auction_ai_config_system,auction.ai.config.system,model_auction_ai_config,base.group_system,1,1,1,1
+access_auction_ai_request_ai,auction.ai.request.ai,model_auction_ai_request,group_auction_ai,1,0,0,1
+access_auction_ai_request_admin,auction.ai.request.admin,model_auction_ai_request,auction_module.group_auction_group_admin,1,0,0,1
+access_auction_ai_request_system,auction.ai.request.system,model_auction_ai_request,base.group_system,1,1,1,1
+access_auction_ai_poster_wizard_user,auction.ai.poster.wizard.user,model_auction_ai_poster_wizard,auction_module.group_auction_group,1,1,1,1
+access_auction_ai_poster_wizard_admin,auction.ai.poster.wizard.admin,model_auction_ai_poster_wizard,auction_module.group_auction_group_admin,1,1,1,1
+access_auction_ai_poster_wizard_system,auction.ai.poster.wizard.system,model_auction_ai_poster_wizard,base.group_system,1,1,1,1
+access_auction_ai_team_logo_wizard_user,auction.ai.team.logo.wizard.user,model_auction_ai_team_logo_wizard,auction_module.group_auction_group,1,1,1,1
+access_auction_ai_team_logo_wizard_admin,auction.ai.team.logo.wizard.admin,model_auction_ai_team_logo_wizard,auction_module.group_auction_group_admin,1,1,1,1
+access_auction_ai_team_logo_wizard_system,auction.ai.team.logo.wizard.system,model_auction_ai_team_logo_wizard,base.group_system,1,1,1,1

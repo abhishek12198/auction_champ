@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <delete model="ir.ui.view" id="public_live_board_facts"/>
+    <delete model="ir.model.access" id="access_auction_ai_live_fact_admin"/>
+    <delete model="ir.model.access" id="access_auction_ai_live_fact_system"/>
+
+    <menuitem
+        id="menu_auction_ai_poster"
+        name="Tournament from Poster"
+        parent="auction_module.menu_action_auction_conf"
+        action="action_auction_ai_poster_wizard"
+        groups="auction_module.group_auction_group_admin"
+        sequence="39"/>
+
+    <menuitem
+        id="menu_auction_ai_config"
+        name="AI"
+        parent="auction_module.menu_action_auction_conf"
+        action="action_auction_ai_config"
+        groups="auction_module.group_auction_group_admin"
+        sequence="40"/>
+
+    <record id="auction_module.menu_action_auction_tournament" model="ir.ui.menu">
+        <field name="groups_id" eval="[(4, ref('auction_module.group_auction_group'))]"/>
+    </record>
+
+    <!-- Account users already imply Auction / User, so they use the menu above.
+         Leave the SaaS copy hidden so Tournament(s) appears once. -->
+    <record id="ac_saas_manager.menu_saas_tournament" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+
+    <menuitem
+        id="menu_auction_ai_requests"
+        name="AI Requests"
+        parent="auction_module.menu_action_auction_conf"
+        action="action_auction_ai_request"
+        groups="auction_module.group_auction_group_admin"
+        sequence="41"/>
+</odoo>

@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<template id="ai_squad_poster_page" name="Squad Poster">
+<html t-attf-class="#{capture and 'asp-capture' or ''}">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Squad Poster</title>
+<style>
+  <t t-raw="font_css"/>
+  @page { size: 1080px 1440px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b1220; }
+  html.asp-capture, html.asp-capture body { background: #ff00ff !important; }
+  html.asp-capture .asp-bar { display: none; }
+  html.asp-capture .asp-sheet { margin: 0; }
+  .asp-bar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; background: #0b1220; }
+  .asp-bar button { border: 0; border-radius: 6px; background: #f5c542; color: #101828; font: 700 13px/1 'Rajdhani', sans-serif; letter-spacing: .04em; padding: 10px 16px; cursor: pointer; }
+  .asp-sheet {
+    width: 1080px; margin: 0 auto 28px; background:
+      linear-gradient(180deg, color-mix(in srgb, var(--wash) 55%, #fff) 0%, var(--wash) 22%, var(--paper) 62%, color-mix(in srgb, var(--ink) 16%, var(--paper)) 100%);
+    color: #10233f; overflow: hidden; position: relative;
+  }
+  .asp-watermark {
+    position: absolute; z-index: 0; left: 50%; top: 58%; width: 760px; height: auto;
+    transform: translate(-50%, -50%); opacity: .30; pointer-events: none;
+  }
+  .asp-head, .asp-body, .asp-foot { position: relative; z-index: 1; }
+  .asp-head {
+    position: relative; min-height: 148px; padding: 10px 16px 8px; color: #fff;
+    background: var(--ink);
+    display: grid; grid-template-columns: 148px 1fr 150px; gap: 8px; align-items: end;
+  }
+  .asp-stadium { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; opacity: .72; }
+  .asp-head:before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      linear-gradient(105deg, color-mix(in srgb, var(--night) 46%, transparent) 0%, color-mix(in srgb, var(--ink) 34%, transparent) 48%, color-mix(in srgb, var(--night) 42%, transparent) 100%),
+      linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--ink) 18%, transparent) 100%);
+  }
+  .asp-head > *:not(.asp-stadium) { position: relative; z-index: 2; }
+  .asp-head:after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; height: 5px; background: linear-gradient(90deg, transparent, var(--gold), #fff, var(--gold), transparent); }
+  .asp-tlogo, .asp-tlogo-ph { width: 136px; height: 132px; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); }
+  .asp-tlogo-ph { display: grid; place-items: center; font: 800 40px/1 'Teko', sans-serif; }
+  .asp-titles { text-align: center; min-width: 0; align-self: center; }
+  .asp-tname { margin: 0; font-family: 'Anton', 'Oswald', sans-serif; font-weight: 400; font-size: 48px; line-height: 0.9; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.7), 0 3px 10px rgba(0,0,0,.55); }
+  .asp-blurb { margin-top: 3px; font: 700 18px/1 'Oswald', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 2px 8px rgba(0,0,0,.5); }
+  .asp-when { margin-top: 2px; font: 700 16px/1 'Oswald', sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.7), 0 2px 8px rgba(0,0,0,.5); }
+  .asp-hero { justify-self: end; align-self: end; width: 142px; height: 132px; object-fit: contain; object-position: right bottom; }
+  .asp-body { padding: 16px 28px 8px; }
+  .asp-team { display: grid; grid-template-columns: 136px 14px 1fr auto; gap: 8px; align-items: center; }
+  .asp-team-logo, .asp-team-ph { width: 128px; height: 128px; object-fit: contain; }
+  .asp-team-ph { display: grid; place-items: center; font: 400 40px/1 'Anton', sans-serif; color: var(--ink); }
+  .asp-team-rule { width: 3px; height: 86px; justify-self: center; border-radius: 2px; background: linear-gradient(180deg, var(--gold), var(--ink)); }
+  .asp-team-name { margin: 0; font-family: 'Rush Driver', 'Oswald', sans-serif; font-weight: 400; font-style: normal; line-height: 0.82; letter-spacing: .01em; color: var(--tone); text-transform: uppercase; }
+  .asp-owner { display: flex; align-items: center; gap: 12px; }
+  .asp-owner-tx { text-align: right; }
+  .asp-owner-k { display: inline-block; background: var(--gold); color: #1a1404; font: 700 12px/1 'Oswald', sans-serif; letter-spacing: .14em; padding: 4px 8px 3px; }
+  .asp-owner-n { display: block; margin-top: 6px; font: 700 22px/0.95 'Oswald', sans-serif; letter-spacing: .04em; color: var(--tone); text-transform: uppercase; }
+  .asp-owner-photo, .asp-owner-ph { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); background: var(--card); box-shadow: 0 6px 14px rgba(8,20,40,.18); }
+  .asp-owner-ph { display: grid; place-items: center; color: #fff; font: 700 28px/1 'Oswald', sans-serif; }
+  .asp-squad { margin: 14px 0 12px; text-align: center; }
+  .asp-squad span { display: inline-block; min-width: 260px; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 42%, #fff) 0%, var(--ink) 46%, var(--night) 100%); color: #fff; font: 400 28px/1 'Anton', sans-serif; letter-spacing: .14em; padding: 7px 28px 5px; clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+  .asp-icons, .asp-row { display: grid; gap: 12px; }
+  .asp-icons { margin-bottom: 12px; align-items: start; }
+  .asp-icons-row, .asp-icons-one, .asp-icons-two { grid-template-columns: repeat(3, 1fr); }
+  .asp-icons-one .asp-icon { grid-column: 2; }
+  .asp-icons-two .asp-icon:nth-child(1) { grid-column: 1; }
+  .asp-icons-two .asp-icon:nth-child(2) { grid-column: 3; }
+  .asp-row { margin-bottom: 12px; }
+  .asp-row-six { grid-template-columns: repeat(6, 1fr); }
+  .asp-row-fit { grid-template-columns: repeat(var(--cols), 1fr); }
+  .asp-row-one { grid-template-columns: repeat(6, 1fr); }
+  .asp-row-one .asp-card { grid-column: 3 / span 2; width: 50%; justify-self: center; }
+  .asp-row-ends { grid-template-columns: repeat(6, 1fr); }
+  .asp-row-ends .asp-card:nth-child(1) { grid-column: 1; }
+  .asp-row-ends .asp-card:nth-child(2) { grid-column: 6; }
+  .asp-sponsors { position: relative; z-index: 1; margin: 6px 28px 4px; padding: 16px 16px 16px; border-radius: 14px; background: linear-gradient(color-mix(in srgb, #fff 78%, var(--wash)), color-mix(in srgb, #fff 78%, var(--wash))) padding-box, linear-gradient(115deg, var(--gold), #fff 18%, var(--ink) 50%, var(--gold)) border-box; border: 3px solid transparent; box-shadow: 0 8px 20px rgba(8,20,40,.14); }
+  .asp-sponsors:before { content: ""; position: absolute; inset: 6px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--gold) 75%, #fff); pointer-events: none; }
+  .asp-sponsors-lbl { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px 8px 14px; font: 700 16px/1 'Oswald', sans-serif; letter-spacing: .14em; color: var(--night); }
+  .asp-sponsors-lbl:before, .asp-sponsors-lbl:after { content: ""; flex: 1 1 36px; max-width: 88px; height: 2px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .asp-sponsors-lbl:after { background: linear-gradient(90deg, var(--gold), transparent); }
+  .asp-sponsors-row { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 12px; }
+  .asp-sponsor { flex: 1 1 calc((100% - (var(--sponsor-cols, 4) - 1) * 12px) / var(--sponsor-cols, 4)); max-width: calc((100% - (var(--sponsor-cols, 4) - 1) * 12px) / var(--sponsor-cols, 4)); height: var(--sponsor-h, 84px); display: flex; align-items: center; justify-content: center; padding: 8px 14px; background: #fff; border: 1px solid color-mix(in srgb, var(--ink) 28%, var(--gold)); border-radius: 8px; box-shadow: 0 3px 10px rgba(8,20,40,.12); }
+  .asp-sponsor img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .asp-icon, .asp-card { min-width: 0; }
+  .asp-icon { background: linear-gradient(180deg, var(--card), var(--card-deep)); border-radius: 14px 14px 10px 10px; padding: 6px 6px 0; position: relative; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 22px rgba(8,20,40,.22); }
+  .asp-badge { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 2; background: linear-gradient(#fff, var(--gold)); color: #1a1404; font: 700 12px/1 'Oswald', sans-serif; letter-spacing: .12em; padding: 4px 8px 3px; border-radius: 8px; white-space: nowrap; }
+  .asp-shot { position: relative; overflow: hidden; }
+  .asp-icon .asp-shot { border-radius: 10px 10px 0 0; }
+  .asp-card .asp-shot { border-radius: 12px 12px 0 0; }
+  .asp-photo { width: 100%; object-fit: cover; object-position: center 18%; background: rgba(255,255,255,.12); display: block; }
+  .asp-icon .asp-photo { aspect-ratio: 1 / 0.9; border-radius: 10px 10px 0 0; }
+  .asp-ph { display: grid; place-items: center; color: rgba(255,255,255,.8); font: 700 22px/1 'Bebas Neue', sans-serif; }
+  .asp-name { margin-top: -2px; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 48%, #fff) 0%, var(--ink) 46%, var(--night) 100%); color: #fff; text-align: center; font: 700 18px/1.05 'Oswald', sans-serif; letter-spacing: .04em; padding: 8px 4px 6px; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+  .asp-role { display: flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(180deg, #fff 0%, color-mix(in srgb, var(--wash) 70%, #fff) 100%); color: var(--night); font: 700 14px/1.05 'Oswald', sans-serif; letter-spacing: .05em; padding: 7px 4px 6px; border-radius: 0 0 10px 10px; text-transform: uppercase; box-shadow: inset 0 1px 0 #fff; }
+  .asp-card { background: #fff; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.72); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 8px 16px rgba(8,20,40,.16); }
+  .asp-card .asp-photo { aspect-ratio: 1 / 1.05; border-radius: 12px 12px 0 0; }
+  .asp-card .asp-name { font-size: 15px; padding: 6px 3px 5px; }
+  .asp-card .asp-role { font-size: 12px; padding: 5px 3px 4px; }
+  .asp-empty { text-align: center; color: #5c6b80; padding: 28px 0 10px; font: 600 16px/1.4 'Rajdhani', sans-serif; }
+  .asp-foot { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; padding: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 40%, #fff) 0%, var(--ink) 42%, var(--night) 100%); color: #fff; font: 700 14px/1 'Rajdhani', sans-serif; letter-spacing: .22em; box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+  .asp-foot img { height: 26px; }
+  @media print {
+    .asp-bar { display: none; }
+    body { background: #fff; }
+    .asp-sheet { margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="asp-bar" t-if="not capture"><button type="button" onclick="window.print()">Print poster</button></div>
+<t t-foreach="posters" t-as="poster">
+  <article class="asp-sheet" t-attf-style="--ink:#{poster['ink']};--bright:#{poster['bright']};--night:#{poster['night']};--tone:#{poster['tone']};--wash:#{poster['wash']};--paper:#{poster['paper']};--gold:#{poster['gold']};--card:#{poster['card']};--card-deep:#{poster['card_deep']};">
+    <img t-if="poster['watermark']" class="asp-watermark" t-att-src="poster['watermark']" alt=""/>
+    <header class="asp-head">
+      <img t-if="poster['stadium']" class="asp-stadium" t-att-src="poster['stadium']" alt=""/>
+      <t t-if="poster['tournament_logo']"><img class="asp-tlogo" t-att-src="poster['tournament_logo']" alt=""/></t>
+      <t t-else=""><div class="asp-tlogo-ph">AC</div></t>
+      <div class="asp-titles">
+        <h1 class="asp-tname" t-attf-style="font-size:#{poster['title_size']}px"><t t-esc="poster['tournament']"/></h1>
+        <div t-if="poster['blurb']" class="asp-blurb"><t t-esc="poster['blurb']"/></div>
+        <div class="asp-when" t-if="poster['dates'] or poster['venue']">
+          <t t-if="poster['dates']"><t t-esc="poster['dates']"/></t>
+          <t t-if="poster['dates'] and poster['venue']"> · </t>
+          <t t-if="poster['venue']"><t t-esc="poster['venue']"/></t>
+        </div>
+      </div>
+      <img t-if="poster['hero']" class="asp-hero" t-att-src="poster['hero']" alt=""/>
+    </header>
+    <div class="asp-body">
+      <div class="asp-team">
+        <t t-if="poster['team_logo']"><img class="asp-team-logo" t-att-src="poster['team_logo']" alt=""/></t>
+        <t t-else=""><div class="asp-team-ph">T</div></t>
+        <div class="asp-team-rule"></div>
+        <h2 class="asp-team-name" t-attf-style="font-size:#{poster['team_size']}px"><t t-esc="poster['team']"/></h2>
+        <div class="asp-owner">
+          <div class="asp-owner-tx">
+            <span class="asp-owner-k">TEAM OWNER</span>
+            <span class="asp-owner-n"><t t-esc="poster['owner'] or 'OWNER'"/></span>
+          </div>
+          <t t-if="poster['owner_photo']"><img class="asp-owner-photo" t-att-src="poster['owner_photo']" alt=""/></t>
+          <t t-else=""><div class="asp-owner-ph">O</div></t>
+        </div>
+      </div>
+      <div class="asp-squad"><span>SQUAD (<t t-esc="poster['count']"/>)</span></div>
+      <t t-if="not poster['count']"><div class="asp-empty">No players are on this squad yet.</div></t>
+      <div t-if="poster['icons']" t-attf-class="asp-icons asp-icons-#{poster['icon_layout']}">
+        <t t-foreach="poster['icons']" t-as="card">
+          <div class="asp-icon">
+            <div class="asp-badge">ICON PLAYER</div>
+            <div class="asp-shot">
+              <t t-if="card['photo']"><img class="asp-photo" t-att-src="card['photo']" alt=""/></t>
+              <t t-else=""><div class="asp-photo asp-ph">&#9679;</div></t>
+            </div>
+            <div class="asp-name"><t t-esc="card['name']"/></div>
+            <div class="asp-role"><t t-esc="card['role']"/></div>
+          </div>
+        </t>
+      </div>
+      <t t-foreach="poster['rows']" t-as="row">
+        <div t-attf-class="asp-row asp-row-#{row['layout']}" t-attf-style="#{row['style']}">
+          <t t-foreach="row['cards']" t-as="card">
+            <div class="asp-card">
+              <div class="asp-shot">
+                <t t-if="card['photo']"><img class="asp-photo" t-att-src="card['photo']" alt=""/></t>
+                <t t-else=""><div class="asp-photo asp-ph">&#9679;</div></t>
+              </div>
+              <div class="asp-name"><t t-esc="card['name']"/></div>
+              <div class="asp-role"><t t-esc="card['role']"/></div>
+            </div>
+          </t>
+        </div>
+      </t>
+    </div>
+    <div class="asp-sponsors" t-if="poster['sponsors']">
+      <div class="asp-sponsors-lbl">OUR VALUABLE SPONSORS</div>
+      <div class="asp-sponsors-row" t-attf-style="#{poster['sponsor_style']}">
+        <t t-foreach="poster['sponsors']" t-as="sponsor">
+          <div class="asp-sponsor">
+            <img t-att-src="sponsor['logo']" t-att-alt="sponsor['name']"/>
+          </div>
+        </t>
+      </div>
+    </div>
+    <footer class="asp-foot">
+      <span>POWERED BY</span>
+      <img t-if="poster['brand_logo']" t-att-src="poster['brand_logo']" alt="Auction Champ"/>
+    </footer>
+  </article>
+</t>
+</body>
+</html>
+</template>
+</odoo>
