@@ -680,6 +680,7 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
     }
     if (S.payFilter === 'paid')   r = r.filter(function (p) { return p.amount_paid; });
     if (S.payFilter === 'unpaid') r = r.filter(function (p) { return !p.amount_paid; });
+    if (S.payFilter === 'fake')   r = r.filter(function (p) { return !!p.proof_invalid; });
     if (S.teamFilter) {
       r = r.filter(function (p) { return p.team === S.teamFilter; });
     }
@@ -715,7 +716,14 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
   function mkRow(p, idx) {
     var chk = p.amount_paid ? ' checked' : '';
     var paid = p.amount_paid ? '1' : '0';
-    return '<tr>' +
+    var fake = !!p.proof_invalid;
+    var fakeBtn = fake
+      ? '<button type="button" class="pm-mark-unpaid-one" data-unpaid-id="' + p.id + '">Mark Unpaid</button>'
+      : '';
+    var fakeNote = fake
+      ? '<div class="pm-fake-reason" title="' + esc(p.proof_invalid_reason || '') + '">⚠ Fake proof</div>'
+      : '';
+    return '<tr class="' + (fake ? 'pm-row-fake' : '') + '">' +
       '<td>' + (p.sl_no || idx + 1) + '</td>' +
       '<td><div class="pm-player-cell">' +
         '<img class="pm-thumb" ' +
@@ -724,13 +732,14 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
              'loading="lazy" alt="">' +
         '<div><div class="pm-pname">' + esc(p.name) + '</div>' +
         (p.role ? '<div class="pm-prole">' + esc(p.role) + '</div>' : '') +
+        fakeNote +
         '</div></div></td>' +
       '<td>' + contactCell(p) + '</td>' +
       '<td>' +
         '<button class="pm-pay-btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') + '" ' +
                 'data-pay-id="' + p.id + '" data-paid="' + paid + '">' +
           (p.amount_paid ? '&#10003; Paid' : '&#10007; Unpaid') +
-        '</button>' +
+        '</button>' + fakeBtn +
       '</td>' +
       '<td>' + dash(p.team) + '</td>' +
       '<td>' + dash(p.manager) + '</td>' +
@@ -747,7 +756,14 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
   function mkCard(p, idx) {
     var chk  = p.amount_paid ? ' checked' : '';
     var paid = p.amount_paid ? '1' : '0';
-    return '<div class="pm-card pm-card-' + p.state + '">' +
+    var fake = !!p.proof_invalid;
+    var fakeBtn = fake
+      ? '<button type="button" class="pm-mark-unpaid-one" data-unpaid-id="' + p.id + '">Mark Unpaid</button>'
+      : '';
+    var fakeNote = fake
+      ? '<div class="pm-fake-reason">⚠ Fake proof</div>'
+      : '';
+    return '<div class="pm-card pm-card-' + p.state + (fake ? ' pm-card-fake' : '') + '">' +
       '<div class="pm-card-head">' +
         '<img class="pm-card-photo" ' +
              'src="/web/image/auction.team.player/' + p.id + '/photo" ' +
@@ -758,6 +774,7 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
           '<div class="pm-card-meta">' + badge(p.state) +
             (p.role ? '<span style="font-size:.6rem;color:#64748b">' + esc(p.role) + '</span>' : '') +
           '</div>' +
+          fakeNote +
         '</div>' +
         '<span class="pm-card-sl">#' + (p.sl_no || idx + 1) + '</span>' +
       '</div>' +
@@ -769,7 +786,7 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
       '</div>' +
       '<div class="pm-card-pay">' +
         '<span class="pm-card-pay-lbl">Payment Status</span>' +
-        '<div style="display:flex;align-items:center;gap:8px;">' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
           (p.proof_att_id
             ? '<button class="pm-proof-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" title="View payment proof" style="margin-right:3px">&#129534;</button>'
             : '') +
@@ -780,7 +797,7 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
           '<button class="pm-pay-btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') + '" ' +
                   'data-pay-id="' + p.id + '" data-paid="' + paid + '">' +
             (p.amount_paid ? '&#10003; Paid' : '&#10007; Unpaid') +
-          '</button>' +
+          '</button>' + fakeBtn +
         '</div>' +
       '</div>' +
     '</div>';
@@ -1447,6 +1464,25 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
     if (!btn) return;
     openProof(btn.getAttribute('data-id'), btn.getAttribute('data-name'));
   });
+
+  /* Expose hooks for AI Validate proofs (auction_champ_ai) */
+  window.PMAPI = {
+    getPlayers: function () { return PLAYERS; },
+    getState: function () { return S; },
+    render: function (resetPage) { render(!!resetPage); },
+    showToast: showToast,
+    paintFakeBar: function () {
+      var bar = document.getElementById('pm-fake-bar');
+      var countEl = document.getElementById('pm-fake-count');
+      if (!bar) return;
+      var n = 0;
+      for (var i = 0; i < PLAYERS.length; i++) {
+        if (PLAYERS[i].proof_invalid) n++;
+      }
+      if (countEl) countEl.textContent = String(n);
+      bar.style.display = n ? 'flex' : 'none';
+    }
+  };
 
 })();
 //]]>

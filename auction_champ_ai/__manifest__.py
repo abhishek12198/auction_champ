@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'AuctionChamp AI',
-    'version': '1.7.20',
+    'version': '1.7.24',
     'summary': 'AuctionChamp AI on the Gemini free tier. No paid credits.',
     'sequence': 18,
     'description': """
@@ -26,6 +26,8 @@ editing a purse stay on the existing auction buttons.
         'views/team_logo_wizard_views.xml',
         'views/ai_squad_poster_action.xml',
         'views/ai_squad_poster_template.xml',
+        'views/payment_proof_registration.xml',
+        'views/payment_marker_ai.xml',
         'views/menu.xml',
     ],
     'assets': {

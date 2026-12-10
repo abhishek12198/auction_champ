@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="payment_marker_ai"
+              inherit_id="auction_module.payment_marker_template"
+              name="Payment Marker AI Validate Proofs">
+
+        <xpath expr="//div[contains(@class,'pm-nav-actions')]/button[@id='pm-refresh-btn']" position="after">
+            <t t-if="ai_payment_proof_check">
+                <button class="pm-theme-btn" id="pm-validate-proofs-btn"
+                        title="AI-check attached payment screenshots">
+                    ✦ Validate proofs
+                </button>
+            </t>
+        </xpath>
+
+        <xpath expr="//select[@id='pm-pay-filter']" position="inside">
+            <t t-if="ai_payment_proof_check">
+                <option value="fake">⚠ Fake proofs</option>
+            </t>
+        </xpath>
+
+        <xpath expr="//div[@id='pm-sticky-header']/div[contains(@class,'pm-toolbar')]" position="after">
+            <t t-if="ai_payment_proof_check">
+                <div class="pm-fake-bar" id="pm-fake-bar" style="display:none;">
+                    <div class="pm-fake-bar-copy">
+                        <strong id="pm-fake-count">0</strong> fake payment screenshot(s) found.
+                        Review highlighted players and mark them unpaid.
+                    </div>
+                    <div class="pm-fake-bar-acts">
+                        <button type="button" class="pm-page-btn" id="pm-mark-unpaid-bulk"
+                                style="border-color:#f87171;color:#b91c1c;background:#fff1f2;">
+                            Mark all fake as Unpaid
+                        </button>
+                        <button type="button" class="pm-page-btn" id="pm-clear-fake">Clear highlight</button>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+
+        <xpath expr="//script[contains(.,'PM_UNLINK_URL')]" position="after">
+            <t t-if="ai_payment_proof_check">
+                <script type="text/javascript">
+                  var PM_VALIDATE_PROOFS_URL = '<t t-esc="validate_proofs_url or \'\'"/>';
+                  var PM_MARK_UNPAID_URL = '<t t-esc="mark_unpaid_url or \'\'"/>';
+                  var PM_AI_PAYMENT_CHECK = true;
+                </script>
+                <link rel="stylesheet" type="text/css"
+                      href="/auction_champ_ai/static/src/css/payment_marker_ai.css"/>
+                <script src="/auction_champ_ai/static/src/js/payment_marker_ai.js?v=1.7.24"/>
+            </t>
+        </xpath>
+    </template>
+</odoo>

@@ -759,3 +759,59 @@ body.o_pm_sidebar_collapsed .o_action_manager {
         flex: 1;
     }
 }
+
+/* AI fake-proof review */
+.o_pm_app .o_pm_header .o_pm_btn_warn {
+    background: #fff7ed;
+    border-color: #fb923c;
+    color: #c2410c;
+}
+.o_pm_app .o_pm_header .o_pm_btn_warn:hover {
+    background: #ffedd5;
+}
+.o_pm_app .o_pm_btn_danger {
+    background: #fee2e2;
+    border: 1.5px solid #f87171;
+    color: #b91c1c;
+    font-weight: 700;
+}
+.o_pm_app .o_pm_btn_danger:hover {
+    background: #fecaca;
+}
+.o_pm_fake_bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff1f2;
+    border: 1.5px solid #fda4af;
+    color: #9f1239;
+}
+.o_pm_fake_bar_acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.o_pm_row_fake td {
+    background: #fff1f2 !important;
+}
+.o_pm_card_fake {
+    border-color: #fb7185 !important;
+    box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.25);
+}
+.o_pm_fake_reason {
+    margin-top: 2px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #be123c;
+}
+.o_pm_mark_unpaid_one {
+    margin-left: 6px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 0.72rem;
+}

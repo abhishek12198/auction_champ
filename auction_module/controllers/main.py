@@ -3429,6 +3429,9 @@ class Auction(http.Controller):
             'proof_base_url': payload['urls']['proof_base'],
             'upload_url':     payload['urls']['upload'],
             'unlink_url':     payload['urls']['unlink'],
+            'validate_proofs_url': payload['urls'].get('validate_proofs') or '',
+            'mark_unpaid_url': payload['urls'].get('mark_unpaid') or '',
+            'ai_payment_proof_check': bool(payload.get('ai_payment_proof_check')),
             'is_admin':       payload['is_admin'],
             'res_company':    company,
             'embed':          bool(embed),
@@ -7928,7 +7931,7 @@ class Auction(http.Controller):
                 if locked_tier:
                     tiers_all = locked_tier
                 tier_style = self._reg_tier_color_style(locked_tier)
-                html = request.render('auction_module.player_registration_form', {
+                closed_ctx = {
                     'tournament': tournament,
                     'tiers': tiers_all,
                     'theme': theme,
@@ -7953,7 +7956,11 @@ class Auction(http.Controller):
                     'locked_tier_rgb': tier_style['rgb'],
                     'tournament_logo_src': tournament_logo_src,
                     'poster_src': poster_src,
-                }, lazy=False)
+                }
+                closed_ctx = self._registration_form_ctx(closed_ctx, tournament)
+                html = request.render(
+                    'auction_module.player_registration_form', closed_ctx, lazy=False,
+                )
                 return request.make_response(html, [('Content-Type', 'text/html; charset=utf-8')])
 
             if locked_tier:
@@ -7990,6 +7997,7 @@ class Auction(http.Controller):
                 'tournament_logo_src': tournament_logo_src,
                 'poster_src': poster_src,
             }
+            base_ctx = self._registration_form_ctx(base_ctx, tournament)
 
             if request.httprequest.method == 'POST':
                 # Ignore unlock-only posts that somehow reach here
@@ -8038,6 +8046,10 @@ class Auction(http.Controller):
                     vals = _build_player_vals_from_post(
                         request, tournament, locked_tier=locked_tier,
                     )
+                    if vals.get('payment_proof'):
+                        self._registration_validate_payment_proof(
+                            tournament, vals.get('payment_proof'),
+                        )
                     # Enforce per-tier capacity even on the general register form
                     post_tier = locked_tier
                     if not post_tier and vals.get('tier_id'):
@@ -8124,6 +8136,14 @@ class Auction(http.Controller):
     def _registration_payment_get_ctx(self, ctx, tournament, kw):
         """Hook for payment gateway modules to enrich the registration GET context."""
         return ctx
+
+    def _registration_form_ctx(self, ctx, tournament):
+        """Hook to enrich the public registration form context (AI checks, gateways, etc.)."""
+        return ctx
+
+    def _registration_validate_payment_proof(self, tournament, payment_proof_b64):
+        """Optional AI / fraud hooks. Raise ValueError to reject the upload."""
+        return None
 
     def _registration_after_create(self, player, db_name):
         """Hook after a public registration creates a player (notify / WhatsApp / email)."""

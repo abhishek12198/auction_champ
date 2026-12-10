@@ -56,6 +56,10 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             'click th.sortable': '_onThSort',
             'click .o_pm_reveal_btn': '_onRevealContact',
             'click .o_pm_hide_btn': '_onHideContact',
+            'click .o_pm_validate_proofs': '_onValidateProofs',
+            'click .o_pm_mark_unpaid_one': '_onMarkUnpaidOne',
+            'click .o_pm_mark_unpaid_bulk': '_onMarkUnpaidBulk',
+            'click .o_pm_clear_fake': '_onClearFakeFilter',
         },
 
         init: function (parent, action) {
@@ -68,8 +72,10 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             this.tournaments = [];
             this.urls = {};
             this.tournament = {};
+            this.aiPaymentProofCheck = false;
             this.showTournamentFilter = false;
             this.isSaas = false;
+            this._validatingProofs = false;
             this.expanded = localStorage.getItem('pm-expanded') === '1';
             this.revealedContacts = {};
             this.S = {
@@ -148,6 +154,10 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '        <span class="o_pm_btn_ico">↻</span>',
                 '        <span class="o_pm_refresh_lbl">Refresh</span>',
                 '      </button>',
+                '      <button type="button" class="o_pm_btn o_pm_btn_warn o_pm_validate_proofs" title="AI-check attached payment screenshots" style="display:none">',
+                '        <span class="o_pm_btn_ico">✦</span>',
+                '        <span class="o_pm_validate_lbl">Validate proofs</span>',
+                '      </button>',
                 '      <div class="o_pm_export_wrap">',
                 '        <button type="button" class="o_pm_btn o_pm_btn_ghost o_pm_export_btn" title="Export">',
                 '          <span class="o_pm_btn_ico">↓</span>',
@@ -186,6 +196,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '          <option value="all">All</option>',
                 '          <option value="paid">Paid</option>',
                 '          <option value="unpaid">Unpaid</option>',
+                '          <option value="fake">Fake proofs</option>',
                 '        </select>',
                 '      </div>',
                 '      <div class="o_pm_field">',
@@ -224,6 +235,16 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '        <button type="button" class="o_pm_tab" data-state="unsold">Unsold</button>',
                 '      </div>',
                 '      <div class="o_pm_team_chips" id="o_pm_team_chips" style="display:none"></div>',
+                '    </div>',
+                '    <div class="o_pm_fake_bar" id="o_pm_fake_bar" style="display:none">',
+                '      <div class="o_pm_fake_bar_copy">',
+                '        <strong id="o_pm_fake_count">0</strong> fake payment screenshot(s) found.',
+                '        Review highlighted players and mark them unpaid.',
+                '      </div>',
+                '      <div class="o_pm_fake_bar_acts">',
+                '        <button type="button" class="o_pm_btn o_pm_btn_danger o_pm_mark_unpaid_bulk">Mark all fake as Unpaid</button>',
+                '        <button type="button" class="o_pm_btn o_pm_btn_ghost o_pm_clear_fake">Clear highlight</button>',
+                '      </div>',
                 '    </div>',
                 '  </section>',
 
@@ -285,18 +306,25 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                     );
                     return;
                 }
-                self.players = res.players || [];
+                self.players = (res.players || []).map(function (p) {
+                    p.proof_invalid = false;
+                    p.proof_invalid_reason = '';
+                    return p;
+                });
                 self.teams = res.teams || [];
                 self.urls = res.urls || {};
                 self.tournament = res.tournament || {};
                 self.tournaments = res.tournaments || [];
+                self.aiPaymentProofCheck = !!res.ai_payment_proof_check && !!self.urls.validate_proofs;
                 self.showTournamentFilter = false;
                 self.isSaas = !!res.is_saas;
                 self.S.pageSize = res.page_size || 40;
                 self.tournamentId = self.tournament.id || self.tournamentId;
+                if (self.S.payFilter === 'fake') self.S.payFilter = 'all';
                 self._paintHeader();
                 self._paintTournamentFilter();
                 self._paintTeamChips();
+                self._paintAiValidateBtn();
                 self._applyExpand(self.expanded);
                 self._render(true);
             }).guardedCatch(function () {
@@ -325,6 +353,11 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             this.$('.o_pm_theme_lbl').text(
                 this.$el.hasClass('o_pm_dark') ? '🌙 Dark' : '☀️ Light'
             );
+            this._paintAiValidateBtn();
+        },
+
+        _paintAiValidateBtn: function () {
+            this.$('.o_pm_validate_proofs').toggle(!!this.aiPaymentProofCheck);
         },
 
         _paintTournamentFilter: function () {
@@ -375,6 +408,9 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             }
             if (S.payFilter === 'unpaid') {
                 rows = rows.filter(function (p) { return !p.amount_paid; });
+            }
+            if (S.payFilter === 'fake') {
+                rows = rows.filter(function (p) { return !!p.proof_invalid; });
             }
             if (S.teamFilter) {
                 rows = rows.filter(function (p) { return p.team === S.teamFilter; });
@@ -472,18 +508,27 @@ odoo.define('auction_module.PaymentMarker', function (require) {
         _rowHtml: function (p, idx) {
             var paid = p.amount_paid ? '1' : '0';
             var proofBtns = this._proofBtns(p, false);
+            var fake = !!p.proof_invalid;
+            var fakeBtn = fake
+                ? '<button type="button" class="o_pm_btn o_pm_btn_danger o_pm_mark_unpaid_one" data-id="' +
+                  p.id + '" title="Mark this player unpaid">Mark Unpaid</button>'
+                : '';
+            var fakeNote = fake
+                ? '<div class="o_pm_fake_reason" title="' + esc(p.proof_invalid_reason || '') + '">⚠ Fake proof</div>'
+                : '';
             return [
-                '<tr>',
+                '<tr class="' + (fake ? 'o_pm_row_fake' : '') + '">',
                 '<td class="o_pm_col_sl">' + (p.sl_no || idx + 1) + '</td>',
                 '<td><div class="o_pm_player"><img src="/web/image/auction.team.player/' + p.id +
                     '/photo" onerror="this.src=\'/auction_module/static/img/default_icon.png\'" alt=""/>',
                 '<div><div class="o_pm_pname">' + esc(p.name) + '</div>',
                 (p.role ? '<div class="o_pm_prole">' + esc(p.role) + '</div>' : ''),
+                fakeNote,
                 '</div></div></td>',
                 '<td>' + esc(p.masked_contact || p.contact || '') + '</td>',
                 '<td><button type="button" class="o_pm_pay_btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') +
                     '" data-id="' + p.id + '" data-paid="' + paid + '">' +
-                    (p.amount_paid ? '✓ Paid' : '✗ Unpaid') + '</button></td>',
+                    (p.amount_paid ? '✓ Paid' : '✗ Unpaid') + '</button>' + fakeBtn + '</td>',
                 '<td>' + dash(p.team) + '</td>',
                 '<td>' + dash(p.manager) + '</td>',
                 '<td>' + this._badge(p.state) + '</td>',
@@ -525,8 +570,17 @@ odoo.define('auction_module.PaymentMarker', function (require) {
 
         _cardHtml: function (p, idx) {
             var paid = p.amount_paid ? '1' : '0';
+            var fake = !!p.proof_invalid;
+            var fakeBtn = fake
+                ? '<button type="button" class="o_pm_btn o_pm_btn_danger o_pm_mark_unpaid_one" data-id="' +
+                  p.id + '">Mark Unpaid</button>'
+                : '';
+            var fakeNote = fake
+                ? '<div class="o_pm_fake_reason">⚠ Fake proof' +
+                  (p.proof_invalid_reason ? ': ' + esc(p.proof_invalid_reason) : '') + '</div>'
+                : '';
             return [
-                '<article class="o_pm_card">',
+                '<article class="o_pm_card' + (fake ? ' o_pm_card_fake' : '') + '">',
                 '  <div class="o_pm_card_top">',
                 '    <div class="o_pm_player">',
                 '      <img src="/web/image/auction.team.player/' + p.id +
@@ -535,6 +589,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '        <div class="o_pm_card_sl">#' + (p.sl_no || idx + 1) + '</div>',
                 '        <div class="o_pm_pname">' + esc(p.name) + '</div>',
                 (p.role ? '        <div class="o_pm_prole">' + esc(p.role) + '</div>' : ''),
+                fakeNote,
                 '      </div>',
                 '    </div>',
                 '    ' + this._badge(p.state),
@@ -552,7 +607,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '  <div class="o_pm_card_actions">',
                 '    <button type="button" class="o_pm_pay_btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') +
                     '" data-id="' + p.id + '" data-paid="' + paid + '">' +
-                    (p.amount_paid ? '✓ Paid' : '✗ Unpaid') + '</button>',
+                    (p.amount_paid ? '✓ Paid' : '✗ Unpaid') + '</button>' + fakeBtn,
                 '    <div class="o_pm_card_proof">' + this._proofBtns(p, true) + '</div>',
                 '  </div>',
                 '</article>',
@@ -563,6 +618,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             if (resetPage) this.S.page = 1;
             var rows = this._getFiltered();
             this._renderStats(rows);
+            this._paintFakeBar();
             var $tb = this.$('#o_pm_tbody').empty();
             var $cards = this.$('#o_pm_cards').empty();
             var $empty = this.$('#o_pm_empty');
@@ -628,6 +684,165 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             }
             $tb.html(html.join(''));
             $cards.html(cards.join(''));
+        },
+
+        _fakePlayers: function () {
+            return this.players.filter(function (p) { return !!p.proof_invalid; });
+        },
+
+        _paintFakeBar: function () {
+            var fake = this._fakePlayers();
+            var $bar = this.$('#o_pm_fake_bar');
+            if (!fake.length) {
+                $bar.hide();
+                return;
+            }
+            this.$('#o_pm_fake_count').text(String(fake.length));
+            $bar.show();
+        },
+
+        _jsonrpc: function (url, params) {
+            return fetch(url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    jsonrpc: '2.0', id: Date.now(), method: 'call',
+                    params: params || {},
+                }),
+            }).then(function (r) { return r.json(); })
+              .then(function (d) {
+                  if (d.error) {
+                      var msg = (d.error.data && d.error.data.message) || d.error.message || 'Request failed';
+                      return {error: msg};
+                  }
+                  return d.result || {};
+              });
+        },
+
+        _onValidateProofs: function () {
+            var self = this;
+            if (!this.aiPaymentProofCheck || !this.urls.validate_proofs) {
+                this._toast('AI proof validation is not available', false);
+                return;
+            }
+            if (this._validatingProofs) return;
+            var withProof = this.players.filter(function (p) { return !!p.proof_att_id; });
+            if (!withProof.length) {
+                this._toast('No payment screenshots to validate', false);
+                return;
+            }
+            if (!confirm(
+                'AI will check ' + withProof.length +
+                ' payment screenshot(s). Fake proofs will be highlighted so you can mark them unpaid. Continue?'
+            )) {
+                return;
+            }
+            this._validatingProofs = true;
+            this.$('.o_pm_validate_proofs').prop('disabled', true).addClass('saving');
+            this.$('.o_pm_validate_lbl').text('Validating…');
+            this._toast('Validating payment screenshots…', true);
+            this._jsonrpc(this.urls.validate_proofs, {}).then(function (res) {
+                self._validatingProofs = false;
+                self.$('.o_pm_validate_proofs').prop('disabled', false).removeClass('saving');
+                self.$('.o_pm_validate_lbl').text('Validate proofs');
+                if (!res || res.error) {
+                    self._toast((res && res.error) || 'Validation failed', false);
+                    return;
+                }
+                var invalidMap = {};
+                (res.invalid || []).forEach(function (row) {
+                    invalidMap[row.id] = row.reason || 'Invalid payment screenshot.';
+                });
+                self.players.forEach(function (p) {
+                    if (invalidMap[p.id]) {
+                        p.proof_invalid = true;
+                        p.proof_invalid_reason = invalidMap[p.id];
+                    } else {
+                        p.proof_invalid = false;
+                        p.proof_invalid_reason = '';
+                    }
+                });
+                var fakeCount = res.invalid ? res.invalid.length : 0;
+                if (fakeCount) {
+                    self.S.payFilter = 'fake';
+                    self.$('.o_pm_pay_filter').val('fake');
+                    self._toast(
+                        fakeCount + ' fake proof(s) found · ' +
+                        (res.valid || 0) + ' valid · checked ' + (res.checked || 0),
+                        false
+                    );
+                } else {
+                    self.S.payFilter = 'all';
+                    self.$('.o_pm_pay_filter').val('all');
+                    self._toast(
+                        'No fake proofs found · checked ' + (res.checked || 0) +
+                        ' screenshot(s)',
+                        true
+                    );
+                }
+                self._render(true);
+            }).catch(function () {
+                self._validatingProofs = false;
+                self.$('.o_pm_validate_proofs').prop('disabled', false).removeClass('saving');
+                self.$('.o_pm_validate_lbl').text('Validate proofs');
+                self._toast('Validation network error', false);
+            });
+        },
+
+        _markPlayersUnpaid: function (ids) {
+            var self = this;
+            if (!ids || !ids.length) return;
+            if (!this.urls.mark_unpaid) {
+                this._toast('Mark unpaid is not available', false);
+                return;
+            }
+            this._jsonrpc(this.urls.mark_unpaid, {player_ids: ids}).then(function (res) {
+                if (!res || res.error || !res.success) {
+                    self._toast((res && res.error) || 'Could not mark unpaid', false);
+                    return;
+                }
+                var updated = {};
+                (res.updated_ids || ids).forEach(function (id) { updated[id] = true; });
+                self.players.forEach(function (p) {
+                    if (updated[p.id]) {
+                        p.amount_paid = false;
+                        p.proof_invalid = false;
+                        p.proof_invalid_reason = '';
+                    }
+                });
+                self._toast('Marked ' + (res.count || ids.length) + ' player(s) unpaid', true);
+                self._render(false);
+            }).catch(function () {
+                self._toast('Network error', false);
+            });
+        },
+
+        _onMarkUnpaidOne: function (ev) {
+            var pid = parseInt($(ev.currentTarget).data('id'), 10);
+            if (!pid) return;
+            if (!confirm('Mark this player as Unpaid?')) return;
+            this._markPlayersUnpaid([pid]);
+        },
+
+        _onMarkUnpaidBulk: function () {
+            var ids = this._fakePlayers().map(function (p) { return p.id; });
+            if (!ids.length) {
+                this._toast('No fake proofs selected', false);
+                return;
+            }
+            if (!confirm('Mark ' + ids.length + ' player(s) with fake proofs as Unpaid?')) return;
+            this._markPlayersUnpaid(ids);
+        },
+
+        _onClearFakeFilter: function () {
+            this.players.forEach(function (p) {
+                p.proof_invalid = false;
+                p.proof_invalid_reason = '';
+            });
+            this.S.payFilter = 'all';
+            this.$('.o_pm_pay_filter').val('all');
+            this._render(true);
         },
 
         _toast: function (msg, ok) {

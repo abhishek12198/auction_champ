@@ -1,0 +1,48 @@
+.pm-fake-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 14px 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff1f2;
+    border: 1.5px solid #fda4af;
+    color: #9f1239;
+    font-size: 0.88rem;
+}
+
+.pm-fake-bar-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+tr.pm-row-fake td {
+    background: #fff1f2 !important;
+}
+
+.pm-card.pm-card-fake {
+    border-color: #fb7185 !important;
+    box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.25);
+}
+
+.pm-fake-reason {
+    margin-top: 2px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #be123c;
+}
+
+.pm-mark-unpaid-one {
+    margin-left: 6px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: 1.5px solid #f87171;
+    background: #fff1f2;
+    color: #b91c1c;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}

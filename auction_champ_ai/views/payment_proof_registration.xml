@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="player_registration_payment_proof_ai"
+              inherit_id="auction_module.player_registration_form"
+              name="Player Registration Payment Proof AI">
+
+        <xpath expr="//form[@id='playerRegisterForm']" position="attributes">
+            <attribute name="t-att-data-ai-payment-check">'1' if ai_payment_proof_check else '0'</attribute>
+            <attribute name="t-att-data-ai-payment-url">ai_payment_proof_url or ''</attribute>
+        </xpath>
+
+        <xpath expr="//div[@id='paymentSection']/div[contains(@class,'reg-section-header')]" position="after">
+            <t t-if="ai_payment_proof_check">
+                <div class="reg-ai-proof-note" id="regAiProofNote" role="note">
+                    <span class="reg-ai-proof-note-ic" aria-hidden="true">✦</span>
+                    <span class="reg-ai-proof-note-copy">
+                        <strong>AI payment check.</strong>
+                        If you attach a payment proof, registration uses
+                        <em>Validate and Submit</em> to confirm it looks like a real
+                        UPI / payment screenshot. Please upload only a valid payment proof.
+                    </span>
+                </div>
+            </t>
+        </xpath>
+
+        <xpath expr="//script[contains(@src,'player_registration_steps.js')]" position="after">
+            <t t-if="ai_payment_proof_check">
+                <link rel="stylesheet" type="text/css"
+                      href="/auction_champ_ai/static/src/css/payment_proof_validate.css"/>
+                <script src="/auction_champ_ai/static/src/js/payment_proof_validate.js?v=1.7.23"/>
+            </t>
+        </xpath>
+    </template>
+</odoo>

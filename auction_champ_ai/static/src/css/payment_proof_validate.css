@@ -1,0 +1,37 @@
+.reg-ai-proof-note {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(21, 101, 192, 0.08), rgba(2, 136, 209, 0.06));
+    border: 1px solid rgba(21, 101, 192, 0.18);
+    color: #1b3a5a;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.reg-ai-proof-note-ic {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #1565c0;
+    color: #fff;
+    font-size: 0.75rem;
+    margin-top: 1px;
+}
+
+.reg-ai-proof-note-copy strong {
+    font-weight: 700;
+}
+
+.reg-ai-proof-note-copy em {
+    font-style: normal;
+    font-weight: 700;
+    color: #0d47a1;
+}
