@@ -1,0 +1,563 @@
+// AuctionChamp Sports Edition — chrome overrides (navbar, sidebar, canvas, fonts)
+
+// ── Global sportive typography ───────────────────────────────────────────────
+html {
+    background-color: $ac-canvas;
+}
+
+body.o_web_client {
+    background-color: $ac-canvas;
+    color: $ac-text;
+    font-family: $ac-font-ui !important;
+}
+
+.o_action_manager,
+.o_content {
+    background-color: $ac-canvas;
+    font-family: $ac-font-ui;
+}
+
+// Replace Rajdhani/Bebas leftovers from auction_backend_theme
+// Form field labels use Barlow in views.scss — do not force Oswald here.
+.o_main_navbar,
+.o_main_navbar .o_menu_brand,
+.o_main_navbar .o_menu_sections .o_nav_entry,
+.o_main_navbar .o_menu_sections .o_dropdown > .dropdown-toggle,
+.ac-sidebar-name,
+.ac-apps-tagline,
+.ac-app-name,
+.o_control_panel .breadcrumb,
+.o_list_view .o_list_table thead > tr > th {
+    font-family: $ac-font-display !important;
+}
+
+// ── Navbar ───────────────────────────────────────────────────────────────────
+.o_main_navbar {
+    background: linear-gradient(90deg, #123a8c 0%, #1565c0 55%, #1976d2 100%) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 10px rgba(13, 27, 62, 0.22) !important;
+
+    .o_menu_brand {
+        color: #ffffff !important;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+
+        &:hover { color: $ac-gold !important; }
+    }
+
+    .o_menu_sections {
+        .o_nav_entry,
+        .o_dropdown > .dropdown-toggle {
+            color: $ac-text-light !important;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+
+            &:hover { color: $ac-gold !important; }
+        }
+    }
+
+    .o_menu_systray > * > .dropdown-toggle {
+        color: $ac-text-light !important;
+
+        &:hover { color: $ac-gold !important; }
+    }
+
+    .o_debug_manager > .dropdown-toggle {
+        color: rgba(245, 166, 35, 0.7) !important;
+        &:hover { color: $ac-gold !important; }
+    }
+
+    // Configuration / section dropdowns (Users, Units, etc.)
+    .dropdown-menu,
+    .o-dropdown--menu {
+        background: linear-gradient(180deg, #0d1b3e 0%, #123a8c 100%) !important;
+        border: 1px solid rgba(245, 166, 35, 0.22) !important;
+        box-shadow: 0 10px 28px rgba(13, 27, 62, 0.45) !important;
+        padding: 6px 0 !important;
+
+        .dropdown-item,
+        a.dropdown-item,
+        .o_dropdown_menu_group_entry {
+            color: rgba(255, 255, 255, 0.92) !important;
+            font-family: $ac-font-display !important;
+            font-weight: 600 !important;
+            font-size: 0.85rem !important;
+            letter-spacing: 0.06em !important;
+            text-transform: uppercase !important;
+            padding: 10px 18px !important;
+
+            &:hover,
+            &:focus {
+                background: rgba(21, 101, 192, 0.45) !important;
+                color: $ac-gold !important;
+            }
+
+            &.active,
+            &:active,
+            &.selected {
+                background: $ac-blue !important;
+                color: $ac-gold !important;
+                box-shadow: inset 3px 0 0 $ac-gold;
+            }
+        }
+
+        .dropdown-divider {
+            border-color: rgba(245, 166, 35, 0.18) !important;
+        }
+
+        .dropdown-header {
+            color: $ac-gold !important;
+            font-family: $ac-font-display !important;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+    }
+
+    // User menu: natural Title Case (User Manual, Preferences, Log out, etc.)
+    // Overrides the athletic uppercase applied to Configuration/section dropdowns above.
+    .o_user_menu {
+        .dropdown-menu,
+        .o-dropdown--menu {
+            .dropdown-item,
+            a.dropdown-item {
+                text-transform: none !important;
+                letter-spacing: 0.02em !important;
+            }
+        }
+    }
+
+    // Active section highlight (e.g. Configuration when open)
+    .o_menu_sections .o_dropdown.show > .dropdown-toggle,
+    .o_menu_sections .o_nav_entry.active,
+    .o_menu_sections .dropdown-toggle.active {
+        color: $ac-gold !important;
+    }
+}
+
+.ac-navbar-logo {
+    .ac-navbar-logo-img {
+        filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25)) !important;
+    }
+
+    &:hover .ac-navbar-logo-img {
+        filter: drop-shadow(0 0 10px rgba(245, 166, 35, 0.45)) !important;
+    }
+}
+
+// ── Sidebar ──────────────────────────────────────────────────────────────────
+.ac-apps-sidebar-panel {
+    background: linear-gradient(180deg, #123a8c 0%, #1565c0 48%, #1a4fa3 100%) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.1) !important;
+
+    &::after {
+        background: linear-gradient(
+            to bottom,
+            transparent,
+            rgba(255, 255, 255, 0.35),
+            transparent
+        ) !important;
+        opacity: 0.45 !important;
+    }
+}
+
+.ac-sidebar-logo-wrap {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+
+    .ac-sidebar-logo-icon {
+        filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25)) !important;
+    }
+
+    &:hover .ac-sidebar-logo-icon {
+        filter: drop-shadow(0 0 10px rgba(245, 166, 35, 0.4)) !important;
+    }
+}
+
+.ac-sidebar-link {
+    border-radius: 0 8px 8px 0;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease !important;
+
+    &:hover {
+        background: $ac-glass-hover !important;
+        color: #ffffff !important;
+        border-left-color: rgba(245, 166, 35, 0.85) !important;
+    }
+
+    .ac-sidebar-icon {
+        width: 28px !important;
+        height: 28px !important;
+        padding: 4px;
+        border-radius: 50%;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        object-fit: contain;
+    }
+
+    .ac-sidebar-name {
+        font-weight: 600 !important;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+}
+
+.ac-sidebar-active .ac-sidebar-link {
+    background: rgba(255, 255, 255, 0.18) !important;
+    border-left-color: $ac-gold !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+    .ac-sidebar-icon {
+        filter: none !important;
+        background: linear-gradient(145deg, rgba(245, 166, 35, 0.35), rgba(255, 255, 255, 0.12));
+    }
+}
+
+// ── Tournament systray (badge + switcher dropdown) ───────────────────────────
+.o_main_navbar .o_menu_systray {
+    .o_auction_tournament_badge,
+    .o_saas_tournament_badge {
+        background: linear-gradient(135deg, $ac-navy 0%, $ac-blue 55%, $ac-blue-light 100%) !important;
+        color: $ac-text-light !important;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 2px 8px rgba(13, 27, 62, 0.35);
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.04em;
+    }
+
+    .o_auction_tournament_name {
+        color: #ffffff !important;
+        font-family: $ac-font-display !important;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .o_auction_trophy_icon,
+    .o_auction_tournament_caret,
+    .o_saas_tournament_badge .fa-trophy,
+    .o_saas_tournament_badge .fa-caret-down {
+        color: $ac-gold !important;
+    }
+
+    .o_auction_tournament_logo {
+        border-color: rgba(245, 166, 35, 0.55) !important;
+    }
+
+    .o_auction_tournament_menu,
+    .o_saas_tournament_menu {
+        background: linear-gradient(180deg, $ac-navy-dark 0%, $ac-navy 100%) !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 12px 32px rgba(13, 27, 62, 0.5) !important;
+        padding: 8px 0 !important;
+        font-family: $ac-font-ui !important;
+    }
+
+    .o_auction_tournament_option,
+    .o_saas_tournament_option {
+        color: $ac-text-light !important;
+        font-family: $ac-font-ui !important;
+        font-weight: 600 !important;
+
+        &:hover {
+            background: rgba(25, 118, 210, 0.28) !important;
+        }
+
+        &.o_active {
+            background: rgba(21, 101, 192, 0.5) !important;
+            box-shadow: inset 3px 0 0 $ac-gold;
+        }
+    }
+
+    .o_auction_tournament_option_name,
+    .o_saas_tournament_option_name {
+        font-family: $ac-font-display !important;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #ffffff !important;
+    }
+
+    .o_auction_tournament_option_icon,
+    .o_saas_tournament_option_icon {
+        color: $ac-gold !important;
+    }
+
+    .o_auction_tournament_option_check,
+    .o_saas_tournament_option_check {
+        color: $ac-gold !important;
+    }
+
+    .o_auction_tournament_option_logo,
+    .o_saas_tournament_option_logo {
+        border-color: rgba(245, 166, 35, 0.45) !important;
+    }
+
+    .o_saas_tournament_scope_hint {
+        color: $ac-text-muted !important;
+        border-top-color: rgba(255, 255, 255, 0.12) !important;
+        font-family: $ac-font-ui !important;
+    }
+
+    .o_auction_projector_systray_icon:hover,
+    .o_auction_projector_systray_icon:focus {
+        color: $ac-gold !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .o_main_navbar .o_menu_systray {
+        .o_auction_tournament_badge:hover .o_auction_tournament_name,
+        .o_auction_tournament_badge.o_expanded .o_auction_tournament_name {
+            background: linear-gradient(135deg, $ac-navy 0%, $ac-blue 100%) !important;
+            color: #ffffff !important;
+            font-family: $ac-font-display !important;
+            text-transform: uppercase;
+        }
+
+        .o_auction_tournament_badge:hover .o_auction_tournament_name::before,
+        .o_auction_tournament_badge.o_expanded .o_auction_tournament_name::before {
+            border-bottom-color: $ac-navy !important;
+        }
+    }
+}
+
+// ── Primary buttons (gold CTAs) ──────────────────────────────────────────────
+.btn-primary {
+    background-color: $ac-gold !important;
+    border-color: $ac-gold !important;
+    color: $ac-navy-dark !important;
+    font-family: $ac-font-display !important;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+
+    &:hover,
+    &:focus,
+    &:active {
+        background-color: $ac-gold-dark !important;
+        border-color: $ac-gold-dark !important;
+        color: $ac-navy-dark !important;
+    }
+}
+
+.btn-secondary,
+.btn-light {
+    font-family: $ac-font-ui !important;
+}
+
+// Icon-only buttons (pager etc.) put .fa on the button — restore glyphs
+.btn.fa,
+.btn-primary.fa,
+.btn-secondary.fa,
+.btn-light.fa {
+    font-family: FontAwesome !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    font-weight: normal !important;
+}
+
+// ── Cards / list surfaces ────────────────────────────────────────────────────
+.o_kanban_view .o_kanban_record,
+.o_list_view .o_list_table {
+    box-shadow: 0 4px 14px rgba(21, 101, 192, 0.06);
+}
+
+// Control panel colors live in views.scss (sports navy + gold)
+
+// ── Apps drawer ──────────────────────────────────────────────────────────────
+.o_navbar_apps_menu .dropdown-toggle {
+    color: $ac-gold !important;
+}
+
+.o_navbar_apps_menu.show > .o-dropdown--menu {
+    background:
+        radial-gradient(ellipse 80% 50% at 50% 0%, rgba(25, 118, 210, 0.16) 0%, transparent 60%),
+        radial-gradient(ellipse 30% 60% at 10% 50%, rgba(21, 101, 192, 0.28) 0%, transparent 70%),
+        radial-gradient(ellipse 30% 60% at 90% 50%, rgba(21, 101, 192, 0.28) 0%, transparent 70%),
+        linear-gradient(180deg, #0d1b3e 0%, #123a8c 50%, #0d1b3e 100%) !important;
+}
+
+.ac-apps-header {
+    .ac-apps-logo {
+        filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.28)) !important;
+    }
+
+    .ac-apps-logo-link:hover .ac-apps-logo {
+        filter: drop-shadow(0 0 16px rgba(245, 166, 35, 0.55)) !important;
+    }
+
+    .ac-apps-tagline {
+        color: $ac-gold !important;
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    &::after {
+        background: $ac-gold !important;
+    }
+}
+
+.ac-app-card {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+
+    &:hover {
+        border-color: rgba(245, 166, 35, 0.55) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 12px rgba(21, 101, 192, 0.25) !important;
+    }
+}
+
+.ac-apps-footer {
+    background: rgba(21, 101, 192, 0.18) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+    font-family: $ac-font-display !important;
+}
+
+.ac-apps-ticker span {
+    font-family: $ac-font-display !important;
+    color: $ac-gold !important;
+}
+
+// ── Apps landing grid: 6 compact icons per row ───────────────────────────────
+.o_navbar_apps_menu.show > .o-dropdown--menu {
+    .ac-apps-grid {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 12px;
+        justify-content: stretch;
+        align-content: flex-start;
+        padding: 12px 32px 28px;
+        width: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+
+    .o_app {
+        width: auto !important;
+        max-width: none !important;
+        margin: 0;
+
+        > a {
+            padding: 12px 8px 10px;
+            border-radius: 10px;
+            border-color: rgba(255, 255, 255, 0.12);
+
+            .ac-app-icon-wrap {
+                width: 48px !important;
+                height: 48px !important;
+                border-radius: 50% !important;
+                overflow: hidden;
+                margin-bottom: 8px !important;
+                background: linear-gradient(
+                    145deg,
+                    rgba(255, 255, 255, 0.18),
+                    rgba(255, 255, 255, 0.06)
+                );
+            }
+
+            .ac-app-icon {
+                width: 30px !important;
+                height: 30px !important;
+            }
+
+            .ac-app-name {
+                font-family: $ac-font-display !important;
+                font-size: 0.78rem !important;
+                font-weight: 600;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                display: block !important;
+                -webkit-line-clamp: unset !important;
+                line-clamp: unset !important;
+                overflow: visible !important;
+                text-overflow: clip !important;
+                white-space: normal !important;
+                word-break: break-word !important;
+                overflow-wrap: anywhere !important;
+                hyphens: auto;
+                max-height: none !important;
+            }
+
+            &:hover {
+                border-color: rgba(245, 166, 35, 0.55);
+                transform: translateY(-2px);
+            }
+        }
+    }
+
+    @include media-breakpoint-only(md) {
+        .ac-apps-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            padding-left: 20px;
+            padding-right: 20px;
+            max-width: none;
+        }
+
+        .o_app > a {
+            .ac-app-name {
+                font-size: 0.7rem !important;
+                letter-spacing: 0.04em;
+                line-height: 1.25 !important;
+                text-transform: uppercase !important;
+            }
+        }
+    }
+
+    @include media-breakpoint-down(sm) {
+        .ac-apps-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            padding: 8px 12px 20px;
+            max-width: none;
+        }
+
+        .o_app > a {
+            padding: 10px 6px 8px;
+
+            .ac-app-icon-wrap {
+                width: 40px !important;
+                height: 40px !important;
+                border-radius: 50% !important;
+                overflow: hidden;
+                margin-bottom: 6px !important;
+            }
+
+            .ac-app-icon {
+                width: 24px !important;
+                height: 24px !important;
+            }
+
+            .ac-app-name {
+                font-size: 0.65rem !important;
+                letter-spacing: 0.03em !important;
+                line-height: 1.2 !important;
+                text-transform: uppercase !important;
+            }
+        }
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .o_main_navbar {
+        .o_menu_sections {
+            .o_nav_entry,
+            .o_dropdown > .dropdown-toggle {
+                font-size: 0.78rem !important;
+                letter-spacing: 0.04em !important;
+                text-transform: uppercase !important;
+                max-width: none;
+                overflow: visible;
+                text-overflow: clip;
+                white-space: normal;
+            }
+        }
+
+        .o_menu_brand {
+            font-size: 0.8rem !important;
+            letter-spacing: 0.04em !important;
+            text-transform: uppercase !important;
+        }
+    }
+}

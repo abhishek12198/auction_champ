@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="b1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4FA3FF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#3B82F6" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#60A5FA" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="b2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF4D6D" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#E11D48" stop-opacity="0.18"/>
+      <stop offset="70%" stop-color="#FB7185" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#7F1D1D" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="b3" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="flareL" cx="8%" cy="0%" r="42%">
+      <stop offset="0%" stop-color="#B8D7FF" stop-opacity="0.55"/>
+      <stop offset="35%" stop-color="#60A5FA" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#001A3D" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flareR" cx="92%" cy="0%" r="40%">
+      <stop offset="0%" stop-color="#A5C8FF" stop-opacity="0.48"/>
+      <stop offset="40%" stop-color="#3B82F6" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#001A3D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#flareL)"/>
+  <rect width="1920" height="1080" fill="url(#flareR)"/>
+  <g opacity="0.95">
+    <polygon points="0,0 420,0 980,1080 520,1080" fill="url(#b1)"/>
+    <polygon points="380,0 620,0 1280,1080 900,1080" fill="url(#b3)"/>
+    <polygon points="1500,0 1920,0 1920,420 980,1080 720,1080" fill="url(#b2)"/>
+  </g>
+</svg>

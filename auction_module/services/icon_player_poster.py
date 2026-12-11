@@ -35,6 +35,10 @@ GOLD_DEEP = (168, 122, 32)
 AMBER = (234, 164, 38)
 WHITE = (255, 255, 255)
 
+import logging
+
+_logger = logging.getLogger(__name__)
+
 _MODULE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _FONT_DIR = os.path.join(_MODULE, 'static', 'src', 'assets', 'fonts')
 _STADIUM = os.path.join(_MODULE, 'static', 'img', 'top5_stadium_night.jpg')
@@ -143,6 +147,19 @@ def parse_accent(hex_color, fallback=(18, 74, 158)):
 
 
 def render_icon_player_poster(spec):
+    """Return JPEG bytes, 1080x1920 (9:16) crimson/gold poster.
+
+    Falls back to the older 1080x1350 renderer if the new one fails.
+    """
+    try:
+        from . import icon_poster_pil
+        return icon_poster_pil.render(spec)
+    except Exception:
+        _logger.exception('Reserved poster: new renderer failed, using legacy layout')
+        return _render_legacy_poster(spec)
+
+
+def _render_legacy_poster(spec):
     """Return JPEG bytes, exactly 1080×1350.
 
     ``spec`` keys: tournament_name, season_line, description, tournament_logo,

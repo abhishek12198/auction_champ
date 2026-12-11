@@ -138,6 +138,36 @@ class AuctionTournamentIconPosters(models.Model):
                 'No Reserved Tier players are configured for the selected tournament.'
             ))
 
+        dates_line = ''
+        try:
+            dates = self._iter_tournament_dates()
+            if dates:
+                first, last = dates[0], dates[-1]
+                if first == last:
+                    dates_line = first.strftime('%b %d, %Y').upper()
+                elif first.year == last.year:
+                    dates_line = '%s – %s, %s' % (
+                        first.strftime('%b %d'), last.strftime('%b %d'), last.year)
+                else:
+                    dates_line = '%s – %s' % (
+                        first.strftime('%b %d, %Y'), last.strftime('%b %d, %Y'))
+                dates_line = dates_line.upper()
+        except Exception:
+            dates_line = ''
+        try:
+            venue_line = self.env['auction.team.player']._card_tournament_venue(self) or ''
+        except Exception:
+            venue_line = ''
+
+        # Pop-out cut-outs take a few seconds each: disarm Odoo's per-request clocks.
+        import signal
+        prev_handler = None
+        try:
+            prev_handler = signal.signal(signal.SIGALRM, signal.SIG_IGN)
+            signal.alarm(0)
+        except Exception:
+            prev_handler = None
+
         for player in players:
             team = self._reserved_poster_team(player)
             who = player.name or _('Player')
@@ -158,6 +188,9 @@ class AuctionTournamentIconPosters(models.Model):
                 'player_name': player.name or '',
                 'player_meta': self._icon_poster_meta(player),
                 'badge_label': badge,
+                'tier_color': tier.color or '',
+                'dates_line': dates_line,
+                'venue_line': venue_line,
                 'player_photo': photo,
                 'team_name': (team.name or '') if team else '',
                 'team_logo': posters.decode_stored_image(team.logo) if team else None,
@@ -178,6 +211,12 @@ class AuctionTournamentIconPosters(models.Model):
                 posters.poster_jpg_name(index, team.name if team else '', player.name),
                 jpg,
             ))
+
+        if prev_handler is not None:
+            try:
+                signal.signal(signal.SIGALRM, prev_handler)
+            except Exception:
+                pass
 
         if not rendered:
             detail = '\n'.join(

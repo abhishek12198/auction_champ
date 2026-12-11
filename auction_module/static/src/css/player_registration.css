@@ -1660,6 +1660,10 @@ input[type="file"].reg-file-input { display: none; }
     box-shadow: 0 24px 60px rgba(0,0,0,.4);
     animation: reg-fade-up .7s .15s cubic-bezier(.2,.7,.3,1) both;
 }
+/* When success uses the locked/squad panel, never keep the plain white card fill. */
+.reg-success-body.reg-locked-card {
+    background: var(--reg-gloss, none), var(--reg-enamel, var(--reg-primary));
+}
 
 .reg-success-check {
     font-size: 4rem;
@@ -1814,24 +1818,26 @@ input[type="file"].reg-file-input { display: none; }
 .reg-card-preview-scaler {
     position: relative;
     /* JS sets exact width/height to the scaled card; keep centered */
-    width: 433px;  /* 832 * 0.52 fallback */
-    height: 219px; /* 421 * 0.52 fallback */
+    width: 315px;  /* 1080 * ~0.29 fallback — 9:16 Instagram Story card */
+    height: 560px; /* 1920 * ~0.29 fallback */
     max-width: 100%;
     margin: 0 auto;
     overflow: hidden;
     border-radius: 14px;
     box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
-    background: transparent;
+    /* Avoid a white flash while the iframe loads / if letterboxing remains */
+    background: rgba(0, 0, 0, .22);
 }
 .reg-card-preview-frame {
     position: absolute;
     top: 0;
     left: 0;
-    width: 832px;
-    height: 421px;
+    width: 1080px;
+    height: 1920px;
     border: none;
+    background: transparent;
     transform-origin: top left;
-    transform: scale(0.52);
+    transform: scale(0.292);
     pointer-events: none;
 }
 

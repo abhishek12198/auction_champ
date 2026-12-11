@@ -2,7 +2,7 @@
 
 .o_main_navbar {
     background: linear-gradient(135deg, $ac-navy-dark 0%, darken($ac-navy, 10%) 100%);
-    border-bottom: 1px solid rgba(253, 206, 51, 0.2);
+    border-bottom: 1px solid rgba($ac-gold, 0.2);
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 
     // Text, icons in the navbar
@@ -62,7 +62,7 @@
 
     // Debug icon
     .o_debug_manager > .dropdown-toggle {
-        color: rgba(253, 206, 51, 0.6);
+        color: rgba($ac-gold, 0.6);
         &:hover { color: $ac-gold; }
     }
 }
@@ -79,12 +79,12 @@
         height: 28px;
         width: auto;
         object-fit: contain;
-        filter: drop-shadow(0 0 6px rgba(253, 206, 51, 0.35));
+        filter: drop-shadow(0 0 6px rgba($ac-gold, 0.35));
         transition: filter 0.25s, transform 0.25s;
     }
 
     &:hover .ac-navbar-logo-img {
-        filter: drop-shadow(0 0 12px rgba(253, 206, 51, 0.7));
+        filter: drop-shadow(0 0 12px rgba($ac-gold, 0.7));
         transform: scale(1.04);
     }
 }
@@ -220,7 +220,7 @@
 // ── Dropdown menus in the navbar ──────────────────────────────────────────────
 .o_main_navbar .dropdown-menu {
     background: darken($ac-navy-dark, 2%);
-    border: 1px solid rgba(253, 206, 51, 0.15);
+    border: 1px solid rgba($ac-gold, 0.15);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 
     .dropdown-item {
@@ -231,7 +231,7 @@
         letter-spacing: 0.03em;
 
         &:hover, &:focus {
-            background: rgba(34, 82, 181, 0.4);
+            background: rgba($ac-blue, 0.4);
             color: $ac-gold;
         }
 
@@ -242,6 +242,6 @@
     }
 
     .dropdown-divider {
-        border-color: rgba(253, 206, 51, 0.1);
+        border-color: rgba($ac-gold, 0.1);
     }
 }

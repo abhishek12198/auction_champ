@@ -40,9 +40,9 @@
     gap: 10px;
     min-height: 44px;
     padding: 8px 14px;
-    background: linear-gradient(180deg, #1a3358 0%, #12243f 100%);
-    border-bottom: 1px solid rgba(160, 200, 255, 0.35);
-    box-shadow: 0 2px 12px rgba(18, 36, 63, 0.18);
+    background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 42%, #1565c0 100%);
+    border-bottom: 2px solid rgba(245, 166, 35, 0.35);
+    box-shadow: 0 3px 14px rgba(13, 27, 62, 0.28);
     flex-shrink: 0;
 }
 .o_tournament_settings_user .tsu-top-crumb {
@@ -52,18 +52,18 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #f0d089;
+    color: #f5a623;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 .o_tournament_settings_user .tsu-crumb-dash {
-    color: #d7e6ff;
+    color: rgba(255, 255, 255, 0.92);
     text-decoration: underline;
     cursor: pointer;
 }
 .o_tournament_settings_user .tsu-crumb-dash:hover {
-    color: #fff;
+    color: #f5a623;
 }
 .o_tournament_settings_user .tsu-top button,
 .o_tournament_settings_user .tsu-btn {

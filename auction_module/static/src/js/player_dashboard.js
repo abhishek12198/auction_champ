@@ -5,13 +5,13 @@ odoo.define('auction_module.PlayerDashboard', function (require) {
     var core = require('web.core');
 
     // ── Chart palette ────────────────────────────────────────────────────────
-    var STATE_COLORS  = ['#64b5f6', '#ffca28', '#66bb6a', '#ef5350'];
+    var STATE_COLORS  = ['#64b5f6', '#f5a623', '#66bb6a', '#ef5350'];
     var STATE_LABELS  = ['Draft', 'In Auction', 'Sold', 'Unsold'];
     var STATE_KEYS    = ['draft', 'auction', 'sold', 'unsold'];
     var ROLE_PALETTE  = ['#ab47bc','#26c6da','#ff7043','#66bb6a','#ffa726','#78909c','#ec407a','#42a5f5'];
     var BAR_COLOR     = 'rgba(100,181,246,0.85)';
     var BAR_BORDER    = '#1565c0';
-    var TIER_PALETTE  = ['#ffd54f','#80cbc4','#ce93d8','#a5d6a7','#ef9a9a','#90caf9','#bcaaa4'];
+    var TIER_PALETTE  = ['#f5a623','#80cbc4','#ce93d8','#a5d6a7','#ef9a9a','#90caf9','#bcaaa4'];
     var TEAM_PALETTE  = ['#f48fb1','#80deea','#a5d6a7','#ffe082','#b39ddb','#80cbc4','#ff8a65','#90caf9','#c5e1a5','#ffcc80'];
 
     var PlayerDashboard = AbstractAction.extend({
@@ -65,9 +65,12 @@ odoo.define('auction_module.PlayerDashboard', function (require) {
             this.$el.addClass('o_player_dashboard');
             this.$el.html(this._buildLayout());
             var result = this._super.apply(this, arguments);
-            if (localStorage.getItem('pd_theme') === 'light') {
+            // Default to light (sports canvas); only dark when explicitly saved.
+            if (localStorage.getItem('pd_theme') !== 'dark') {
                 this.$el.addClass('pd-light');
                 this.$el.find('.pd-theme-toggle').html('&#9790; Dark');
+            } else {
+                this.$el.find('.pd-theme-toggle').html('&#9728; Light');
             }
             this._loadData();
             var self = this;
@@ -307,7 +310,7 @@ odoo.define('auction_module.PlayerDashboard', function (require) {
             return this.$el.hasClass('pd-light') ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)';
         },
         _tickColor: function () {
-            return this.$el.hasClass('pd-light') ? '#444' : 'rgba(255,255,255,.7)';
+            return this.$el.hasClass('pd-light') ? '#0d1b3e' : 'rgba(255,255,255,.7)';
         },
 
         _withChart: function (fn) {
@@ -537,7 +540,7 @@ odoo.define('auction_module.PlayerDashboard', function (require) {
         _onToggleTheme: function () {
             var isLight = this.$el.toggleClass('pd-light').hasClass('pd-light');
             localStorage.setItem('pd_theme', isLight ? 'light' : 'dark');
-            this.$('.pd-theme-toggle').html(isLight ? '&#9728; Light' : '&#9790; Dark');
+            this.$('.pd-theme-toggle').html(isLight ? '&#9790; Dark' : '&#9728; Light');
             var self = this;
             Object.keys(this._charts).forEach(function (k) {
                 if (self._charts[k]) { self._charts[k].destroy(); self._charts[k] = null; }

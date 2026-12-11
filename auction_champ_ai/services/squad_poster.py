@@ -385,16 +385,31 @@ def build_poster(auction):
 
 
 def chrome_binary():
+    """Prefer the real Chromium binary over the Snap wrapper (/snap/bin/...)."""
     candidates = (
         '/snap/chromium/current/usr/lib/chromium-browser/chrome',
+        '/usr/lib/chromium-browser/chrome',
+        '/usr/lib/chromium/chromium',
+        '/opt/google/chrome/chrome',
         '/usr/bin/google-chrome',
+        '/usr/bin/google-chrome-stable',
         '/usr/bin/chromium',
         '/usr/bin/chromium-browser',
     )
     for path in candidates:
         if os.path.isfile(path) and os.access(path, os.X_OK):
             return path
-    return shutil.which('google-chrome') or shutil.which('chromium')
+    for name in ('google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser'):
+        found = shutil.which(name)
+        if not found:
+            continue
+        # Snap's /snap/bin/chromium is a wrapper; follow to the real binary when possible.
+        if found.startswith('/snap/bin/') and os.path.isfile(
+                '/snap/chromium/current/usr/lib/chromium-browser/chrome'):
+            return '/snap/chromium/current/usr/lib/chromium-browser/chrome'
+        if os.access(found, os.X_OK):
+            return found
+    return None
 
 
 def _by_points(players, points_by_id):
@@ -511,48 +526,107 @@ def crop_poster_jpeg(raw):
 
 
 def _chrome_preexec():
-    """Odoo caps virtual memory. Chrome maps more than that cap and aborts."""
+    """Lift Odoo's soft memory / CPU caps so Chromium can start.
+
+    Odoo sets RLIMIT_AS soft to ``limit_memory_hard`` (~2.5 GiB). Modern
+    Chromium maps more than that and dies with SIGTRAP if the soft cap stays.
+    The hard limit is usually unlimited, so the child can raise soft to hard.
+    """
     import resource
     try:
         _soft, hard = resource.getrlimit(resource.RLIMIT_AS)
         resource.setrlimit(resource.RLIMIT_AS, (hard, hard))
     except Exception:
-        return
+        pass
+    try:
+        _soft, hard = resource.getrlimit(resource.RLIMIT_CPU)
+        resource.setrlimit(resource.RLIMIT_CPU, (hard, hard))
+    except Exception:
+        pass
+    try:
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    except Exception:
+        pass
+
+
+def _chrome_command(binary, html_path, png_path, height, profile_dir, headless_flag):
+    return [
+        binary,
+        headless_flag,
+        '--disable-gpu',
+        '--no-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-software-rasterizer',
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-default-apps',
+        '--disable-sync',
+        '--disable-translate',
+        '--metrics-recording-only',
+        '--mute-audio',
+        '--no-first-run',
+        '--safebrowsing-disable-auto-update',
+        '--force-device-scale-factor=1',
+        '--hide-scrollbars',
+        '--allow-file-access-from-files',
+        '--user-data-dir=' + profile_dir,
+        '--window-size=%d,%d' % (WIDTH, int(height)),
+        '--screenshot=' + png_path,
+        'file://' + html_path,
+    ]
 
 
 def html_to_jpeg(html, height, binary, workdir):
+    """Screenshot the poster HTML with headless Chromium. Return JPEG bytes or None."""
     folder = os.path.join(workdir, uuid.uuid4().hex)
     os.makedirs(folder)
     html_path = os.path.join(folder, 'poster.html')
     png_path = os.path.join(folder, 'poster.png')
     with open(html_path, 'w', encoding='utf-8') as handle:
         handle.write(html)
-    command = [
-        binary, '--headless', '--disable-gpu', '--no-sandbox',
-        '--force-device-scale-factor=1', '--hide-scrollbars',
-        '--allow-file-access-from-files',
-        '--user-data-dir=' + os.path.join(folder, 'profile'),
-        '--window-size=%d,%d' % (WIDTH, int(height)),
-        '--screenshot=' + png_path,
-        'file://' + html_path,
-    ]
-    try:
-        proc = subprocess.run(
-            command, timeout=90, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            start_new_session=True, preexec_fn=_chrome_preexec)
-    except subprocess.TimeoutExpired:
-        _logger.warning('Squad poster screenshot timed out')
-        return None
-    if not (os.path.isfile(png_path) and os.path.getsize(png_path) > 1000):
-        _logger.warning(
-            'Squad poster screenshot failed rc=%s %s',
-            getattr(proc, 'returncode', None),
-            (getattr(proc, 'stderr', b'') or b'')[-400:],
-        )
-        return None
-    with open(png_path, 'rb') as handle:
-        return crop_poster_jpeg(handle.read())
 
+    # Prefer the new headless mode on Chromium 112+; fall back to classic.
+    last_err = b''
+    for headless_flag in ('--headless=new', '--headless'):
+        if os.path.isfile(png_path):
+            try:
+                os.remove(png_path)
+            except Exception:
+                pass
+        profile = os.path.join(folder, 'profile-' + headless_flag.replace('=', ''))
+        command = _chrome_command(
+            binary, html_path, png_path, height, profile, headless_flag)
+        env = os.environ.copy()
+        # Snap Chromium is happier with a writable HOME / XDG under our workdir.
+        env.setdefault('HOME', folder)
+        env['XDG_CONFIG_HOME'] = os.path.join(folder, 'xdg-config')
+        env['XDG_CACHE_HOME'] = os.path.join(folder, 'xdg-cache')
+        env['XDG_DATA_HOME'] = os.path.join(folder, 'xdg-data')
+        for path in (env['XDG_CONFIG_HOME'], env['XDG_CACHE_HOME'], env['XDG_DATA_HOME']):
+            os.makedirs(path, exist_ok=True)
+        try:
+            proc = subprocess.run(
+                command, timeout=90, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                start_new_session=True, preexec_fn=_chrome_preexec, env=env)
+        except subprocess.TimeoutExpired:
+            _logger.warning('Squad poster screenshot timed out (%s)', headless_flag)
+            last_err = b'timeout'
+            continue
+        if os.path.isfile(png_path) and os.path.getsize(png_path) > 1000:
+            with open(png_path, 'rb') as handle:
+                return crop_poster_jpeg(handle.read())
+        last_err = (getattr(proc, 'stderr', b'') or b'')[-600:]
+        _logger.warning(
+            'Squad poster screenshot failed (%s) rc=%s %s',
+            headless_flag,
+            getattr(proc, 'returncode', None),
+            last_err,
+        )
+    html_to_jpeg.last_error = last_err.decode('utf-8', 'replace') if last_err else 'no image'
+    return None
+
+
+html_to_jpeg.last_error = ''
 
 def jpg_filename(label, used):
     import re

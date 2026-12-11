@@ -1,0 +1,18 @@
+// Remap legacy auction blue/gold tokens used by auction_module CSS variables.
+// Form / list / kanban chrome lives in views.scss.
+
+body.o_web_client {
+    --ac-sv-blue: #{$ac-blue};
+    --ah-blue: #{$ac-blue};
+    --ah-gold: #{$ac-gold};
+    --pm-blue: #{$ac-blue};
+    --pm-gold: #{$ac-gold};
+    --o-brand-primary: #{$ac-blue};
+}
+
+.o_ah_app,
+.o_pm_app,
+.o_squad_view,
+.o_sv_root {
+    font-family: $ac-font-ui !important;
+}

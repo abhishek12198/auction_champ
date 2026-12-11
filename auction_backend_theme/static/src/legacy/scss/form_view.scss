@@ -29,7 +29,7 @@
     // Status bar (Draft / In Progress / Done pipeline buttons)
     .o_form_statusbar {
         background: linear-gradient(135deg, $ac-navy-dark 0%, darken($ac-navy, 10%) 100%) !important;
-        border-bottom: 1px solid rgba(253, 206, 51, 0.2);
+        border-bottom: 1px solid rgba($ac-gold, 0.2);
 
         > .o_statusbar_buttons .btn {
             font-family: 'Rajdhani', sans-serif;
@@ -44,7 +44,7 @@
             letter-spacing: 0.04em;
             text-transform: uppercase;
             color: $ac-text-muted;
-            border-color: rgba(253, 206, 51, 0.1);
+            border-color: rgba($ac-gold, 0.1);
 
             &.btn-primary,
             &.o_arrow_button_current {
@@ -63,7 +63,7 @@
         transition: background 0.2s, border-color 0.2s;
 
         &:hover {
-            background: rgba(34, 82, 181, 0.08);
+            background: rgba($ac-blue, 0.08);
             border-color: $ac-blue;
         }
 

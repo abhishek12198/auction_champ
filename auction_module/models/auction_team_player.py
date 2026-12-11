@@ -1086,74 +1086,141 @@ class AuctionTeamPlayer(models.Model):
 
 
     # ══════════════════════════════════════════════════════════════════
-    #  Bulk Instagram Stories / Status player-card export (ZIP of JPGs)
-    #  Renders a premium 1080×1920 (9:16) stadium-backed social card
-    #  per player via wkhtmltoimage and streams a ZIP to the browser.
+    #  Bulk player-card export (ZIP of JPGs)
+    #  Renders a premium 1080×1920 (9:16) stadium-backed Instagram Story
+    #  card per player via wkhtmltoimage and streams a ZIP to the browser.
     # ══════════════════════════════════════════════════════════════════
     _CARD_W = 1080
-    _CARD_H = 1350
-    # Fixed portrait box. Every player photo is cropped to this size
-    # before it is placed, so the source photo cannot change the poster.
-    # 1080×1350 is the Instagram feed portrait (4:5). A 9:16 story is
-    # cropped in the feed and cuts off the heading.
-    _PHOTO_W = 580
-    _PHOTO_H = 1350
+    _CARD_H = 1920
+    # Centered hero portrait box (~45–50% of the 9:16 card).
+    _PHOTO_W = 720
+    _PHOTO_H = 860
     _PORTRAIT_CSS = None
     _FACE_DET = None
     _CARD_FONT_FILES = (
-        ('__FONT_BANGERS__', 'Bangers-Regular.ttf'),
-        ('__FONT_ANTON__', 'Anton-Regular.ttf'),
+        ('__FONT_TEKO__', 'Teko-ExtraBold.ttf'),
         ('__FONT_OSWALD__', 'Oswald-Bold.ttf'),
-        ('__FONT_MONTSERRAT__', 'Montserrat-Bold.ttf'),
+        ('__FONT_RAJDHANI__', 'Rajdhani-Bold.ttf'),
+        ('__FONT_RAJDHANI_MED__', 'Rajdhani-Medium.ttf'),
     )
     _BRAND_LOGO = None
-    # Projector / display_auction palette.
-    # ink = --gold (primary), bright = --amber (secondary), paper = --navy.
-    # Light editions (lemon, strawberry, standard) keep the light projector paper.
+    _BEAMS_URI = None
+    _SILHOUETTE_CACHE = {}
+    # IPL-standard status palettes for the 9:16 portrait card.
+    # $vars must match player_card_portrait.css Template placeholders.
+    _STATUS_PAINTS = {
+        'registered': {
+            'bg1': '#001A3D', 'bg2': '#082B63',
+            'glowR': '62', 'glowG': '199', 'glowB': '255',
+            'muted': '#C9D9F5',
+            'chipBg': '#087BFF', 'chipLite': '#39B6FF', 'chipDeep': '#0647A6',
+            'statusBg': '#087BFF', 'statusLite': '#39B6FF', 'statusDeep': '#0647A6',
+            'statusFg': '#FFFFFF',
+            'statusGlowR': '8', 'statusGlowG': '123', 'statusGlowB': '255',
+            'nameBg': '#061633', 'nameLite': '#0A3F8C', 'nameDeep': '#020B18',
+            'panel': '#0A2448', 'accent': '#0647A6',
+            'navy': '#001A3D', 'gold': '#FFD700',
+            'ink': '#087BFF', 'bright': '#39B6FF', 'inkDeep': '#0647A6',
+            'badge': '#087BFF', 'badgeLite': '#39B6FF',
+            'paper': '#001A3D', 'label': '#C9D9F5', 'value': '#FFFFFF',
+            'onbar': '#FFFFFF', 'surname': '#FFD700',
+        },
+        'sold': {
+            'bg1': '#090909', 'bg2': '#19121F',
+            'glowR': '80', 'glowG': '26', 'glowB': '120',
+            'muted': '#D4C6E8',
+            'chipBg': '#501A78', 'chipLite': '#7629D9', 'chipDeep': '#32104C',
+            'statusBg': '#FFC72C', 'statusLite': '#FFE69A', 'statusDeep': '#A96F00',
+            'statusFg': '#111111',
+            'statusGlowR': '255', 'statusGlowG': '199', 'statusGlowB': '44',
+            'nameBg': '#32104C', 'nameLite': '#501A78', 'nameDeep': '#1A0828',
+            'panel': '#32104C', 'accent': '#501A78',
+            'navy': '#090909', 'gold': '#FFC72C',
+            'ink': '#501A78', 'bright': '#7629D9', 'inkDeep': '#32104C',
+            'badge': '#501A78', 'badgeLite': '#A77BFF',
+            'paper': '#090909', 'label': '#D4C6E8', 'value': '#FFFFFF',
+            'onbar': '#FFFFFF', 'surname': '#FFC72C',
+        },
+        'unsold': {
+            'bg1': '#111418', 'bg2': '#24282E',
+            'glowR': '180', 'glowG': '186', 'glowB': '196',
+            'muted': '#B8BEC8',
+            'chipBg': '#5A616A', 'chipLite': '#8A919A', 'chipDeep': '#2A3038',
+            'statusBg': '#E32636', 'statusLite': '#FF5A68', 'statusDeep': '#A80F20',
+            'statusFg': '#FFFFFF',
+            'statusGlowR': '227', 'statusGlowG': '38', 'statusGlowB': '54',
+            'nameBg': '#1C2026', 'nameLite': '#2A3038', 'nameDeep': '#0C0E10',
+            'panel': '#1C2026', 'accent': '#A80F20',
+            'navy': '#111418', 'gold': '#C0C6CE',
+            'ink': '#E32636', 'bright': '#FF5A68', 'inkDeep': '#A80F20',
+            'badge': '#5A616A', 'badgeLite': '#B8BEC8',
+            'paper': '#111418', 'label': '#B8BEC8', 'value': '#FFFFFF',
+            'onbar': '#FFFFFF', 'surname': '#E32636',
+        },
+    }
+    # Live-board / top-bid theme paints (kept for auction.tournament helpers).
     _CARD_PAINTS = {
         'standard': {
-            'ink': '#1058B0', 'bright': '#F5A623', 'paper': '#FFFFFF',
-            'panel': '#F3F7FC', 'label': '#5B7BA6', 'value': '#1A202C',
+            'ink': '#1058B0', 'bright': '#3B82F6', 'inkDeep': '#0A3A7A',
+            'navy': '#001A3D', 'gold': '#FFD700',
+            'badge': '#1D4ED8', 'badgeLite': '#60A5FA',
+            'paper': '#001A3D', 'panel': '#0A2448', 'label': '#9FB2D4', 'value': '#FFFFFF',
             'onbar': '#FFFFFF', 'surname': '#F5A623',
         },
         'butterscotch': {
-            'ink': '#F5C842', 'bright': '#FF9F1C', 'paper': '#070B14',
-            'panel': '#0C1120', 'label': '#C9B27A', 'value': '#FFFFFF',
+            'ink': '#C8960C', 'bright': '#F5C842', 'inkDeep': '#8A6808',
+            'navy': '#120B03', 'gold': '#FFD700',
+            'badge': '#B3801F', 'badgeLite': '#F5A623',
+            'paper': '#120B03', 'panel': '#0C1120', 'label': '#C9B27A', 'value': '#FFFFFF',
             'onbar': '#070B14', 'surname': '#3A2A08',
         },
         'cherry': {
-            'ink': '#E11D48', 'bright': '#FB7185', 'paper': '#070104',
-            'panel': '#12060A', 'label': '#E7A8B4', 'value': '#FFFFFF',
+            'ink': '#C8102E', 'bright': '#E11D48', 'inkDeep': '#7A0A18',
+            'navy': '#001A3D', 'gold': '#FFD700',
+            'badge': '#C2185B', 'badgeLite': '#F472B6',
+            'paper': '#001A3D', 'panel': '#0A2448', 'label': '#E7A8B4', 'value': '#FFFFFF',
             'onbar': '#1A0408', 'surname': '#FFE4E8',
         },
         'vanilla': {
-            'ink': '#C4B8A0', 'bright': '#8AA6D4', 'paper': '#0D1524',
-            'panel': '#142036', 'label': '#C4B8A0', 'value': '#FFFFFF',
+            'ink': '#8A7D62', 'bright': '#C4B8A0', 'inkDeep': '#5C5342',
+            'navy': '#0D1524', 'gold': '#FFD700',
+            'badge': '#6B5B95', 'badgeLite': '#8AA6D4',
+            'paper': '#0D1524', 'panel': '#142036', 'label': '#C4B8A0', 'value': '#FFFFFF',
             'onbar': '#121820', 'surname': '#1A2744',
         },
         'pistah': {
-            'ink': '#6BBF4E', 'bright': '#A8E063', 'paper': '#060E08',
-            'panel': '#0B1A0E', 'label': '#A8D4A0', 'value': '#FFFFFF',
+            'ink': '#2E7D32', 'bright': '#6BBF4E', 'inkDeep': '#1B4A1E',
+            'navy': '#05130A', 'gold': '#FFD700',
+            'badge': '#2F7D32', 'badgeLite': '#A8E063',
+            'paper': '#05130A', 'panel': '#0B1A0E', 'label': '#A8D4A0', 'value': '#FFFFFF',
             'onbar': '#061208', 'surname': '#0B3D12',
         },
         'blueberry': {
-            'ink': '#3B82F6', 'bright': '#93C5FD', 'paper': '#050A14',
-            'panel': '#0A1220', 'label': '#93C5FD', 'value': '#FFFFFF',
+            'ink': '#1E3A8A', 'bright': '#3B82F6', 'inkDeep': '#0F285F',
+            'navy': '#050A14', 'gold': '#FFD700',
+            'badge': '#2563EB', 'badgeLite': '#93C5FD',
+            'paper': '#050A14', 'panel': '#0A1220', 'label': '#93C5FD', 'value': '#FFFFFF',
             'onbar': '#050A14', 'surname': '#DBEAFE',
         },
         'blackberry': {
-            'ink': '#7629D9', 'bright': '#A77BFF', 'paper': '#101113',
-            'panel': '#222328', 'label': '#BFC3CC', 'value': '#FFFFFF',
+            'ink': '#4C1D95', 'bright': '#7629D9', 'inkDeep': '#2E1065',
+            'navy': '#101113', 'gold': '#FFD700',
+            'badge': '#6D28D9', 'badgeLite': '#A77BFF',
+            'paper': '#101113', 'panel': '#222328', 'label': '#BFC3CC', 'value': '#FFFFFF',
             'onbar': '#FFFFFF', 'surname': '#E4D4FF',
         },
         'lemon': {
-            'ink': '#C9A400', 'bright': '#8F7400', 'paper': '#FDF8EF',
-            'panel': '#FFFFFF', 'label': '#8F7400', 'value': '#1A1000',
+            'ink': '#8F7400', 'bright': '#C9A400', 'inkDeep': '#6E5A00',
+            'navy': '#0C0E08', 'gold': '#FFD700',
+            'badge': '#A16207', 'badgeLite': '#E8D48A',
+            'paper': '#0C0E08', 'panel': '#1A1E10', 'label': '#D4C078', 'value': '#FFFFFF',
             'onbar': '#1A1608', 'surname': '#3A3008',
         },
         'strawberry': {
-            'ink': '#C2185B', 'bright': '#E91E63', 'paper': '#FFF0F5',
-            'panel': '#FFFFFF', 'label': '#880E4F', 'value': '#1A0A12',
+            'ink': '#880E4F', 'bright': '#C2185B', 'inkDeep': '#5A0834',
+            'navy': '#1C0710', 'gold': '#FFD700',
+            'badge': '#BE185D', 'badgeLite': '#F472B6',
+            'paper': '#1C0710', 'panel': '#3A0F22', 'label': '#E5A9C2', 'value': '#FFFFFF',
             'onbar': '#FFFFFF', 'surname': '#FCE4EC',
         },
     }
@@ -1187,9 +1254,27 @@ class AuctionTeamPlayer(models.Model):
         'height': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3v18M8 6l4-3 4 3M8 18l4 3 4-3"/></svg>',
         'phone': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.5H5.5A2 2 0 003.5 5.5c0 7.7 6.3 14 14 14a2 2 0 002-2v-1.1a2 2 0 00-1.3-1.9l-2.5-.8a2 2 0 00-2 .5l-.7.7a13.8 13.8 0 01-6.3-6.3l.7-.7a2 2 0 00.5-2l-.8-2.5a2 2 0 00-1.9-1.4z"/></svg>',
         'jersey': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5L6.5 3H10v1.5L12 3l2 1.5V3h3.5L21 6.5l-3.5 2V21H6.5V8.5L3 6.5z"/></svg>',
+        'calendar': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>',
+        'pin': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21.5c4.5-4.8 7-8.3 7-11.5a7 7 0 10-14 0c0 3.2 2.5 6.7 7 11.5z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+        'check': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
+        'trophy': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2.2c2.4.4 4 1.8 4 4.1 0 2.4-1.8 3.9-4.2 4.3-.7 2.1-2.2 3.4-3.8 3.8V20h2.5V22H8.5v-2H11v-2.6c-1.6-.4-3.1-1.7-3.8-3.8C4.8 13.2 3 11.7 3 9.3 3 7 4.6 5.6 7 5.2V3zm0 4.3c-1.1.3-1.8 1-1.8 2 0 1.1.8 1.9 2.1 2.1V7.3zm10 0v4.1c1.3-.2 2.1-1 2.1-2.1 0-1-.7-1.7-1.8-2z"/></svg>',
+        'clipboard': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v2H9z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h4"/></svg>',
+        'gavel': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6M8.5 15.5L3 21M13 5l-8 8 3 3 8-8z"/><path d="M3 12h6"/></svg>',
+        'style': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>',
+        'xp': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3l2.2 6.6H21l-5.4 4 2.1 6.4L12 16.8 6.3 20l2.1-6.4L3 9.6h6.8z"/></svg>',
+        'id': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.4"/><path d="M14 10h5M14 14h4"/></svg>',
+        'coins': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="6.5" rx="7" ry="2.8"/><path d="M5 6.5v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-4M5 10.5v4c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-4"/></svg>',
+    }
+
+    _SPORT_ICONS = {
+        'cricket': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14.2 3.8l6 6"/><path d="M17.5 6.5L8 16"/><path d="M7.2 15.2l-3.8 3.8a1.3 1.3 0 002 1.9L9 17.2z"/><circle cx="6.2" cy="19.2" r="1.1" fill="currentColor"/></svg>',
+        'football': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3l2.4 4.2L19 8.2l-3.2 3.4.8 4.9L12 14.8 7.4 16.5l.8-4.9L5 8.2l4.6-.9z"/></svg>',
+        'kabaddi': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="5.2" r="2.2"/><path d="M8 21l2-8 2 3 2-3 2 8M7 11c1.5-2 3.2-3 5-3s3.5 1 5 3"/></svg>',
+        'badminton': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20l7-7"/><path d="M13.2 12.8l2.2-6.4a2.2 2.2 0 013.2-1.1c1.2.7 1.4 2.3.5 3.4L13.2 12.8z"/><circle cx="5.5" cy="20.2" r="1.3" fill="currentColor"/></svg>',
     }
 
     _STADIUM_CACHE = {}
+    _CARD_ASSET_URI = {}
 
     _CARD_THEMES = {
         'vanilla':      {'bg1': '#0b1c3c', 'bg2': '#040a17', 'bg3': '#16346a', 'accent': '#e9c15a', 'accent2': '#ffe6a0', 'accentD': '#a9781f', 'txt': '#eef3fb', 'sub': '#9fb2d4', 'badge1': '#e0349b', 'badge2': '#7d1f6b'},
@@ -1216,20 +1301,112 @@ class AuctionTeamPlayer(models.Model):
         import tempfile
         return tempfile.mkdtemp(prefix='ac_cards_')
 
+    def _card_asset_uri(self, *parts, mime=None):
+        """Load a static player-card chrome asset as a data URI (cached)."""
+        key = '/'.join(parts)
+        cache = type(self)._CARD_ASSET_URI
+        if key in cache:
+            return cache[key]
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), *parts)
+        uri = ''
+        try:
+            with open(path, 'rb') as fh:
+                raw = fh.read()
+            if not mime:
+                if path.endswith('.png'):
+                    mime = 'image/png'
+                elif path.endswith('.jpg') or path.endswith('.jpeg'):
+                    mime = 'image/jpeg'
+                elif path.endswith('.svg'):
+                    mime = 'image/svg+xml'
+                else:
+                    mime = 'application/octet-stream'
+            uri = 'data:%s;base64,%s' % (mime, base64.b64encode(raw).decode('ascii'))
+        except Exception:
+            uri = ''
+        cache[key] = uri
+        return uri
+
     def _card_stadium_uri(self, is_football):
-        """Night stadium with floodlights, used behind the player photo."""
-        key = 'night'
+        """Portrait night stadium with floodlights behind the hero cutout."""
+        key = 'night-portrait-v3'
         cached = self._STADIUM_CACHE.get(key)
         if cached:
             return cached
-        fname = 'top5_stadium_night.jpg'
-        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'static', 'img', fname)
+        base = os.path.dirname(os.path.dirname(__file__))
+        candidates = (
+            os.path.join(base, 'static', 'src', 'img', 'player_card', 'stadium_bg.jpg'),
+            os.path.join(base, 'static', 'img', 'player_card', 'stadium_night_portrait.jpg'),
+            os.path.join(base, 'static', 'img', 'top5_stadium_night.jpg'),
+            os.path.join(base, 'static', 'img', 'stadium_football.jpg' if is_football else 'stadium_cricket.jpg'),
+        )
+        uri = ''
+        for path in candidates:
+            try:
+                with open(path, 'rb') as fh:
+                    uri = 'data:image/jpeg;base64,' + base64.b64encode(fh.read()).decode('ascii')
+                break
+            except Exception:
+                continue
+        self._STADIUM_CACHE[key] = uri
+        return uri
+
+    def _card_beams_uri(self):
+        """Diagonal floodlight / motion-beam SVG overlay for stadium energy."""
+        cached = type(self)._BEAMS_URI
+        if cached is not None:
+            return cached
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            'static', 'src', 'img', 'player_card', 'beams.svg')
         try:
             with open(path, 'rb') as fh:
-                uri = 'data:image/jpeg;base64,' + base64.b64encode(fh.read()).decode('ascii')
+                uri = 'data:image/svg+xml;base64,' + base64.b64encode(fh.read()).decode('ascii')
         except Exception:
             uri = ''
-        self._STADIUM_CACHE[key] = uri
+        type(self)._BEAMS_URI = uri
+        return uri
+
+    def _card_silhouette_uri(self, tournament):
+        """Ghost sport silhouette for background atmosphere (optional).
+
+        Source assets are chrome-on-black; convert to a soft cyan ghost with
+        transparent background so they layer cleanly over the stadium.
+        """
+        sport = 'cricket'
+        if tournament:
+            ttype = (tournament.tournament_type or '').strip().lower()
+            if ttype in ('football', 'badminton', 'kabaddi', 'cricket'):
+                sport = ttype
+        cache = type(self)._SILHOUETTE_CACHE
+        if sport in cache:
+            return cache[sport]
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            'static', 'src', 'assets', 'images', 'sport_silhouettes',
+            '%s.png' % sport)
+        try:
+            from io import BytesIO
+            from PIL import Image
+            im = Image.open(path).convert('RGBA')
+            pixels = im.load()
+            w, h = im.size
+            for y in range(h):
+                for x in range(w):
+                    r, g, b, a = pixels[x, y]
+                    luma = (r * 30 + g * 59 + b * 11) // 100
+                    if luma < 28:
+                        pixels[x, y] = (0, 0, 0, 0)
+                    else:
+                        # Soft cool highlight ghost
+                        alpha = min(180, int(luma * 0.85))
+                        pixels[x, y] = (180, 210, 255, alpha)
+            out = BytesIO()
+            im.save(out, format='PNG', optimize=True)
+            uri = 'data:image/png;base64,' + base64.b64encode(out.getvalue()).decode('ascii')
+        except Exception:
+            uri = ''
+        cache[sport] = uri
         return uri
 
     def _card_poster_wash_uri(self, tournament, paper='#FFFFFF'):
@@ -1325,6 +1502,34 @@ class AuctionTeamPlayer(models.Model):
                 dark=on_light) or ''
         return cache[key]
 
+    def _card_brand_mark_uri(self):
+        """Square AuctionChamp 'A' mark cropped from the full wordmark logo."""
+        cache = type(self)._BRAND_LOGO
+        if not isinstance(cache, dict):
+            cache = {}
+            type(self)._BRAND_LOGO = cache
+        if 'mark' in cache:
+            return cache['mark']
+        uri = ''
+        try:
+            from io import BytesIO
+            from PIL import Image
+            full = self._card_brand_logo_uri(on_light=False) or ''
+            if full.startswith('data:image/png;base64,'):
+                raw = base64.b64decode(full.split(',', 1)[1])
+                im = Image.open(BytesIO(raw)).convert('RGBA')
+                w, h = im.size
+                side = min(w, h)
+                # Logo SVG places the A mark on the left (~37/241 of width).
+                mark = im.crop((0, 0, side, side))
+                out = BytesIO()
+                mark.save(out, format='PNG', optimize=True)
+                uri = 'data:image/png;base64,' + base64.b64encode(out.getvalue()).decode('ascii')
+        except Exception:
+            uri = self._card_brand_logo_uri(on_light=False) or ''
+        cache['mark'] = uri
+        return uri
+
     def _detect_face_box(self, im):
         """Return (x, y, w, h) of the largest face, or None.
 
@@ -1356,7 +1561,7 @@ class AuctionTeamPlayer(models.Model):
         )
 
     def _card_portrait_crop(self, im):
-        """Crop to the fixed portrait box, keeping the face in the upper third.
+        """Crop to the fixed left-hero box, keeping the face in the upper third.
 
         The returned image is always the same pixel size, so a square, landscape,
         close-up, or full-body source cannot change the poster.
@@ -1377,11 +1582,11 @@ class AuctionTeamPlayer(models.Model):
             x, y, fw, fh = face
             ax = x + fw / 2.0
             ay = y + fh / 2.0
-            want_w = max(fw * 3.2, iw * 0.42)
+            want_w = max(fw * 3.4, iw * 0.46)
         else:
             ax = iw / 2.0
-            ay = ih * 0.28
-            want_w = iw * 0.94
+            ay = ih * 0.30
+            want_w = iw * 0.92
         want_h = want_w / ratio
         if want_w > iw or want_h > ih:
             if (iw / float(ih)) > ratio:
@@ -1391,7 +1596,7 @@ class AuctionTeamPlayer(models.Model):
                 want_w = float(iw)
                 want_h = want_w / ratio
         left = ax - want_w / 2.0
-        top = ay - (0.30 * want_h)
+        top = ay - (0.28 * want_h)
         left = min(max(0.0, left), max(0.0, iw - want_w))
         top = min(max(0.0, top), max(0.0, ih - want_h))
         box = (
@@ -1409,13 +1614,113 @@ class AuctionTeamPlayer(models.Model):
             cropped = cropped.resize((tw, th), resample)
         return cropped
 
-    def _card_social_photo(self, binary_photo):
-        """Face-cropped portrait at the fixed card size, as base64 JPEG."""
+    @staticmethod
+    def _pil_to_numpy(im, mode='RGB'):
+        """PIL → NumPy without triggering the Pillow/NumPy 2 ``copy=`` warning.
+
+        ``np.array(Image)`` raises under ``PYTHONWARNINGS=error`` with
+        Pillow < 10 + NumPy 2.x. ``tobytes`` sidesteps Image.__array__.
+        """
+        import numpy as np
+        converted = im.convert(mode)
+        channels = 4 if mode == 'RGBA' else (1 if mode in ('L', '1') else 3)
+        arr = np.frombuffer(converted.tobytes(), dtype=np.uint8)
+        if channels == 1:
+            return arr.reshape((converted.height, converted.width)).copy()
+        return arr.reshape((converted.height, converted.width, channels)).copy()
+
+    def _card_hero_matte(self, im):
+        """Build a soft cutout matte so the hero blends into the stadium (no white frame).
+
+        Prefer OpenCV GrabCut guided by the face box; fall back to an elliptical
+        soft-edge alpha with a stronger bottom fade.
+        """
+        from PIL import Image, ImageDraw, ImageFilter
+        import numpy as np
+
+        tw, th = im.size
+        alpha = Image.new('L', (tw, th), 0)
+        draw = ImageDraw.Draw(alpha)
+        # Soft bust silhouette (tighter — less oval halo)
+        draw.ellipse(
+            (int(tw * 0.10), int(th * 0.00), int(tw * 0.90), int(th * 1.12)),
+            fill=255,
+        )
+        alpha = alpha.filter(ImageFilter.GaussianBlur(18))
+
+        try:
+            import cv2
+            face = self._detect_face_box(im)
+            rgb = self._pil_to_numpy(im, 'RGB')
+            bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+            mask = np.zeros(bgr.shape[:2], np.uint8)
+            bgd = np.zeros((1, 65), np.float64)
+            fgd = np.zeros((1, 65), np.float64)
+            if face:
+                fx, fy, fw, fh = face
+                x0 = max(0, int(fx - fw * 0.85))
+                y0 = max(0, int(fy - fh * 0.95))
+                x1 = min(tw - 1, int(fx + fw * 1.85))
+                y1 = min(th - 1, int(fy + fh * 4.2))
+            else:
+                x0, y0 = int(tw * 0.12), int(th * 0.02)
+                x1, y1 = int(tw * 0.88), int(th * 0.98)
+            rect = (x0, y0, max(1, x1 - x0), max(1, y1 - y0))
+            cv2.grabCut(bgr, mask, rect, bgd, fgd, 3, cv2.GC_INIT_WITH_RECT)
+            cut = np.where(
+                (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0
+            ).astype('uint8')
+            # Keep lower body / jersey if GrabCut ate it
+            cut[int(th * 0.55):, int(tw * 0.18):int(tw * 0.82)] = np.maximum(
+                cut[int(th * 0.55):, int(tw * 0.18):int(tw * 0.82)], 200)
+            cut_im = Image.fromarray(cut, mode='L').filter(ImageFilter.GaussianBlur(6))
+            # Combine GrabCut with elliptical prior so edges stay soft
+            alpha = Image.composite(cut_im, alpha, cut_im)
+            alpha = alpha.filter(ImageFilter.GaussianBlur(4))
+        except Exception:
+            _logger.debug('GrabCut matte unavailable; using soft ellipse', exc_info=True)
+
+        # Bottom fade into stadium — removes hard passport bottom edge
+        from PIL import ImageChops
+        fade = Image.new('L', (tw, th), 255)
+        fd = ImageDraw.Draw(fade)
+        fade_from = int(th * 0.72)
+        for y in range(fade_from, th):
+            t = (y - fade_from) / float(max(1, th - fade_from))
+            fd.line([(0, y), (tw, y)], fill=int(255 * (1.0 - t) ** 1.35))
+        alpha = ImageChops.multiply(alpha, fade)
+        return alpha
+
+    def _card_stadium_image(self, is_football=False):
+        """Load the portrait stadium PIL image (cached bytes decoded each call is fine)."""
+        from PIL import Image
+        from io import BytesIO
+        base = os.path.dirname(os.path.dirname(__file__))
+        candidates = (
+            os.path.join(base, 'static', 'img', 'player_card', 'stadium_night_portrait.jpg'),
+            os.path.join(base, 'static', 'img', 'top5_stadium_night.jpg'),
+            os.path.join(base, 'static', 'img', 'stadium_football.jpg' if is_football else 'stadium_cricket.jpg'),
+        )
+        for path in candidates:
+            try:
+                return Image.open(path).convert('RGB')
+            except Exception:
+                continue
+        return Image.new('RGB', (1080, 1920), (0, 26, 61))
+
+    def _card_social_photo(self, binary_photo, is_football=False):
+        """Hero cutout PNG with alpha for stadium blending via <img>.
+
+        Uses a soft matte (GrabCut when available). Rendered as PNG so the
+        card stadium shows through outside the player — no white passport frame.
+        """
         if not binary_photo:
             return binary_photo
         try:
             from io import BytesIO
             from PIL import Image, ImageOps, ImageEnhance, ImageFilter
+            import numpy as np
+
             raw = base64.b64decode(binary_photo)
             im = Image.open(BytesIO(raw))
             try:
@@ -1423,20 +1728,66 @@ class AuctionTeamPlayer(models.Model):
             except Exception:
                 pass
             im = self._card_portrait_crop(im)
-            im = ImageEnhance.Contrast(im).enhance(1.06)
-            im = ImageEnhance.Sharpness(im).enhance(1.2)
-            im = im.filter(ImageFilter.UnsharpMask(radius=1.2, percent=120, threshold=2))
+            im = ImageEnhance.Contrast(im).enhance(1.1)
+            im = ImageEnhance.Sharpness(im).enhance(1.3)
+            im = im.filter(ImageFilter.UnsharpMask(radius=1.2, percent=140, threshold=2))
+
+            # Fit into hero box canvas with transparent padding
+            hw, hh = 820 * 2, 880 * 2
+            rgba = im.convert('RGBA')
+            pw, ph = rgba.size
+            scale = min(hw / float(pw), hh / float(ph)) * 0.98
+            nw, nh = max(1, int(pw * scale)), max(1, int(ph * scale))
+            rgba = rgba.resize((nw, nh), Image.LANCZOS)
+            alpha = self._card_hero_matte(rgba.convert('RGB'))
+            rgba.putalpha(alpha)
+
+            # Subtle cyan rim on fringe
+            try:
+                arr = self._pil_to_numpy(rgba, 'RGBA')
+                a = arr[:, :, 3].astype('int16')
+                rim = ((a > 40) & (a < 200)).astype('float32')
+                if rim.any():
+                    glow = Image.fromarray((rim * 255).astype('uint8'), 'L').filter(
+                        ImageFilter.GaussianBlur(3))
+                    g = self._pil_to_numpy(glow, 'L').astype('float32') / 255.0
+                    arr[:, :, 0] = np.clip(arr[:, :, 0] + g * 28, 0, 255)
+                    arr[:, :, 1] = np.clip(arr[:, :, 1] + g * 48, 0, 255)
+                    arr[:, :, 2] = np.clip(arr[:, :, 2] + g * 80, 0, 255)
+                    rgba = Image.fromarray(arr.astype('uint8'), 'RGBA')
+            except Exception:
+                pass
+
+            canvas = Image.new('RGBA', (hw, hh), (0, 0, 0, 0))
+            ox = (hw - nw) // 2
+            oy = hh - nh
+            canvas.paste(rgba, (ox, oy), rgba)
+
             out = BytesIO()
-            im.save(out, format='JPEG', quality=92, optimize=True, progressive=False,
-                    subsampling=0, dpi=(72, 72))
+            canvas.save(out, format='PNG', optimize=True)
             return base64.b64encode(out.getvalue())
         except Exception:
-            _logger.debug('Social photo crop failed; using original', exc_info=True)
+            _logger.debug('Hero cutout failed; using JPEG crop', exc_info=True)
             try:
-                return image_process(
-                    binary_photo, size=(self._PHOTO_W * 2, self._PHOTO_H * 2), quality=90)
+                from io import BytesIO
+                from PIL import Image, ImageOps, ImageEnhance
+                raw = base64.b64decode(binary_photo)
+                im = Image.open(BytesIO(raw))
+                try:
+                    im = ImageOps.exif_transpose(im)
+                except Exception:
+                    pass
+                im = self._card_portrait_crop(im)
+                im = ImageEnhance.Contrast(im).enhance(1.06)
+                out = BytesIO()
+                im.save(out, format='JPEG', quality=92, optimize=True)
+                return base64.b64encode(out.getvalue())
             except Exception:
-                return binary_photo
+                try:
+                    return image_process(
+                        binary_photo, size=(self._PHOTO_W * 2, self._PHOTO_H * 2), quality=90)
+                except Exception:
+                    return binary_photo
 
     @staticmethod
     def _card_indian_amount(amount):
@@ -1486,12 +1837,114 @@ class AuctionTeamPlayer(models.Model):
         used.add(candidate.lower())
         return candidate + '.jpg'
 
+    def _card_individual_awards(self, tournament):
+        """Parse optional individual-award lines from tournament rules HTML.
+
+        Accepted line shapes (case-insensitive), up to 4 awards:
+          Best Batsman: ₹500 + Trophy
+          Best Bowler - Trophy
+          * Best Keeper — ₹1000
+        Returns [] when nothing usable is present (section stays hidden).
+        """
+        if not tournament:
+            return []
+        raw = tournament.rules_regulations or ''
+        if not raw or not str(raw).strip():
+            return []
+        try:
+            import html as _html
+            text = re.sub(r'<(br|/p|/li|/div)\s*/?>', '\n', str(raw), flags=re.I)
+            text = re.sub(r'<[^>]+>', ' ', text)
+            text = _html.unescape(text)
+        except Exception:
+            text = re.sub(r'<[^>]+>', '\n', str(raw))
+        awards = []
+        seen = set()
+        for line in text.splitlines():
+            line = re.sub(r'\s+', ' ', (line or '').strip(' \t\r\n*-•'))
+            if not line:
+                continue
+            match = re.match(
+                r'(?i)^(best\s+[A-Za-z][A-Za-z0-9 /&-]{1,40}?)\s*[:\-–—]\s*(.+)$',
+                line,
+            )
+            if not match:
+                match = re.match(
+                    r'(?i)^(best\s+[A-Za-z][A-Za-z0-9 /&-]{1,40})$',
+                    line,
+                )
+            if not match:
+                continue
+            title = match.group(1).strip().upper()
+            prize = (match.group(2).strip().upper() if match.lastindex >= 2 else '')
+            key = title
+            if key in seen:
+                continue
+            seen.add(key)
+            awards.append({'title': title, 'prize': prize})
+            if len(awards) >= 4:
+                break
+        return awards
+
+    def _card_status_key(self, player_state):
+        """Map auction state → IPL card theme (registered / sold / unsold)."""
+        if player_state == 'sold':
+            return 'sold'
+        if player_state == 'unsold':
+            return 'unsold'
+        return 'registered'
+
+    def _card_sport_key(self, tournament):
+        sport = 'cricket'
+        if tournament:
+            ttype = (tournament.tournament_type or '').strip().lower()
+            if ttype in ('football', 'badminton', 'kabaddi', 'cricket'):
+                sport = ttype
+        return sport
+
+    def _card_format_points_label(self, tournament, amount):
+        """Prefer tournament point formatting; fall back to plain Indian grouping."""
+        if not amount and amount != 0:
+            return ''
+        if tournament:
+            try:
+                label = tournament.format_points(amount)
+                if label:
+                    return label
+            except Exception:
+                pass
+        return self._card_indian_amount(amount)
+
+    def _card_grayscale_photo(self, binary_photo):
+        """Desaturate photo for UNSOLD cards (PDF/PNG-safe; no CSS filter needed)."""
+        if not binary_photo:
+            return binary_photo
+        try:
+            from io import BytesIO
+            from PIL import Image, ImageOps
+            raw = base64.b64decode(binary_photo)
+            im = Image.open(BytesIO(raw))
+            try:
+                im = ImageOps.exif_transpose(im)
+            except Exception:
+                pass
+            im = ImageOps.grayscale(im).convert('RGB')
+            out = BytesIO()
+            im.save(out, format='JPEG', quality=90, optimize=True)
+            return base64.b64encode(out.getvalue())
+        except Exception:
+            return binary_photo
+
     def _card_values(self, player):
+        """Presentation values for the IPL-standard 1080×1920 player card."""
+        from markupsafe import Markup
+
         tournament = player.tournament_id
         team = player.assigned_team_id
-        is_football = bool(tournament and tournament.tournament_type == 'football')
-        is_badminton = bool(tournament and tournament.tournament_type == 'badminton')
-        is_kabaddi = bool(tournament and tournament.tournament_type == 'kabaddi')
+        sport = self._card_sport_key(tournament)
+        is_football = sport == 'football'
+        is_badminton = sport == 'badminton'
+        is_kabaddi = sport == 'kabaddi'
         theme = (tournament.player_display_template if tournament else False) or 'vanilla'
         pal = dict(self._CARD_THEMES.get(theme, self._CARD_THEMES['vanilla']))
 
@@ -1501,22 +1954,65 @@ class AuctionTeamPlayer(models.Model):
             name_first, name_last = ' '.join(parts[:-1]), parts[-1]
         else:
             name_first, name_last = '', name or 'PLAYER'
-
-        card_id = self._card_player_id_label(player, team, tournament)
-        brand_name = (team.name if team and team.name else (tournament.name if tournament else 'AuctionChamp')) or 'AuctionChamp'
-
-        if is_football:
-            badge = (player.dominant_position_id.name if player.dominant_position_id
-                     else (player.role or 'PLAYER'))
-        elif is_badminton:
-            cat_map = dict(player._fields['badminton_category'].selection or [])
-            badge = cat_map.get(player.badminton_category) or player.role or 'PLAYER'
-        elif is_kabaddi:
-            badge = player.tier_id.name if player.tier_id else ''
+        display_name = (name_first + ' ' + name_last).strip() or name or 'PLAYER'
+        if len(display_name) > 18:
+            name_class = 'pc-name is-xlong'
+        elif len(display_name) > 12:
+            name_class = 'pc-name is-long'
         else:
-            badge = player.role or 'PLAYER'
+            name_class = 'pc-name'
 
-        # ── Sold points — used for price cell when sold ──
+        sl = int(player.sl_no or 0) or (player.id % 10000)
+        card_id = 'P%04d' % sl
+        brand_name = (
+            team.name if team and team.name
+            else (tournament.name if tournament else 'AuctionChamp')
+        ) or 'AuctionChamp'
+        sport_labels = {
+            'cricket': 'CRICKET',
+            'football': 'FOOTBALL',
+            'kabaddi': 'KABADDI',
+            'badminton': 'BADMINTON',
+        }
+        sport_label = sport_labels.get(sport, 'CRICKET')
+
+        # Role / sub-role — sport-aware, no wrong-sport attributes.
+        role_label = ''
+        role_sub = ''
+        playing_style = ''
+        if is_football:
+            role_label = (
+                player.dominant_position_id.name if player.dominant_position_id
+                else (player.role or 'PLAYER')
+            )
+            if player.preferred_foot:
+                role_sub = self._FOOT_LABELS.get(
+                    player.preferred_foot, player.preferred_foot.title())
+            playing_style = ', '.join(
+                player.playing_style_ids.mapped('name') or [])
+        elif is_badminton:
+            labels = player.badminton_card_labels()
+            role_label = labels.get('category') or player.role or 'PLAYER'
+            hand = labels.get('hand') or ''
+            style = labels.get('style') or ''
+            role_sub = ' · '.join(p for p in (hand, style) if p)
+            playing_style = style
+        elif is_kabaddi:
+            role_label = player.kabaddi_role_label() or player.role or 'PLAYER'
+            role_sub = (player.current_team or '').strip()
+        else:
+            role_label = player.role or 'PLAYER'
+            role_sub = (player.batting_style or '').strip()
+            if player.bowling_style and player.bowling_style != role_sub:
+                if not role_sub:
+                    role_sub = player.bowling_style
+        badge = role_label or 'PLAYER'
+        role_icon_key = {
+            'cricket': 'bat', 'football': 'position',
+            'kabaddi': 'user', 'badminton': 'ball',
+        }.get(sport, 'user')
+
+        # Sold points — same auction.auction.player lookup as before.
         sold_points = 0
         if player.state == 'sold':
             auction_line = self.env['auction.auction.player'].search(
@@ -1534,134 +2030,177 @@ class AuctionTeamPlayer(models.Model):
             price_display = u'\u20b9—'
 
         _status_cfg = {
-            'sold':    {'text': 'SOLD',           'color': '#C62828'},
-            'unsold':  {'text': 'UNSOLD',         'color': '#424242'},
-            'auction': {'text': 'IN AUCTION',     'color': '#E65100'},
-            'draft':   {'text': 'REGISTERED',     'color': '#1565C0'},
+            'sold':    {'text': 'SOLD',       'color': '#FFC72C'},
+            'unsold':  {'text': 'UNSOLD',     'color': '#E32636'},
+            'auction': {'text': 'IN AUCTION', 'color': '#087BFF'},
+            'draft':   {'text': 'REGISTERED', 'color': '#087BFF'},
         }
-        _st = _status_cfg.get(player.state or 'draft', _status_cfg['draft'])
         player_state = player.state or 'draft'
+        _st = _status_cfg.get(player_state, _status_cfg['draft'])
+        status_key = self._card_status_key(player_state)
         is_sold = player_state == 'sold'
-        status_word = 'SOLD' if is_sold else 'REGISTERED'
+        is_unsold = player_state == 'unsold'
+        status_word = _st['text']
         sold_points_label = ''
-        if is_sold and tournament and sold_points:
-            try:
-                sold_points_label = tournament.format_points(sold_points) or ''
-            except Exception:
-                sold_points_label = '{:,}'.format(int(sold_points))
-        show_stamp = player_state in ('sold', 'unsold')
-        # Corner chip only for draft / in-auction — sold/unsold use the photo stamp
+        sold_amount_display = ''
+        if is_sold and sold_points:
+            sold_points_label = self._card_format_points_label(tournament, sold_points)
+            sold_amount_display = self._card_format_price(sold_points)
+        show_stamp = is_sold or is_unsold
         show_status = player_state in ('draft', 'auction')
 
-        stamp_title = 'SOLD' if player_state == 'sold' else 'UNSOLD'
-        stamp_amount = price_display if player_state == 'sold' else 'UNSOLD'
-        if player_state == 'sold' and team and team.name:
+        stamp_title = 'SOLD' if is_sold else 'UNSOLD'
+        stamp_amount = price_display if is_sold else ''
+        if is_sold and team and team.name:
             stamp_sub = 'TO ' + team.name.upper()
-        elif player_state == 'unsold':
-            stamp_sub = ''
         else:
             stamp_sub = ''
 
-        # Sport profile plus this tournament's own answered attributes.
-        # Empty answers are omitted. No padded nationality, price, or team row.
-        rows = []
-        seen_labels = set()
-        icon_for = {
-            'role': 'user',
-            'category': 'user',
-            'batting': 'bat',
-            'bowling': 'ball',
-            'position': 'position',
-            'preferred foot': 'foot',
-            'hand': 'foot',
-            'style': 'bat',
-            'level': 'category',
-            'age': 'age',
-            'location': 'location',
-            'height': 'height',
-            'jersey': 'jersey',
-            'number': 'jersey',
-            'club': 'team',
-        }
+        if is_sold:
+            status_banner = 'SOLD'
+            status_subtitle = ''
+            status_icon_raw = self._CARD_ICONS.get('gavel', '')
+            show_status_check = False
+        elif is_unsold:
+            status_banner = 'UNSOLD'
+            status_subtitle = ''
+            status_icon_raw = ''
+            show_status_check = False
+        elif player_state == 'auction':
+            status_banner = 'IN AUCTION'
+            status_subtitle = 'AVAILABLE FOR AUCTION'
+            status_icon_raw = self._CARD_ICONS.get('clipboard', '')
+            show_status_check = False
+        else:
+            status_banner = 'REGISTERED'
+            status_subtitle = 'AVAILABLE FOR AUCTION'
+            status_icon_raw = self._CARD_ICONS.get('clipboard', '')
+            show_status_check = True
 
-        def add_row(label, value):
+        # Attribute grid — 4 small top tiles + 2 large bottom; hide empty.
+        attrs = []
+        seen = set()
+
+        def add_attr(label, value, icon='category', pill=False, gold=False, large=False):
             label = (label or '').strip()
             if isinstance(value, int):
                 value = str(value) if value else ''
             value = (value or '').strip()
             key = label.lower()
-            if not label or not value or value in ('—', '-', 'None') or key in seen_labels:
+            if not label or not value or value in ('—', '-', 'None') or key in seen:
                 return
-            seen_labels.add(key)
-            rows.append({
-                'mark': label[:1].upper(),
-                'label': label,
+            seen.add(key)
+            attrs.append({
+                'label': label.upper(),
                 'value': value,
-                'icon': icon_for.get(key, 'category'),
+                'icon': icon if icon in self._CARD_ICONS else 'category',
+                'pill': bool(pill),
+                'gold': bool(gold),
+                'large': bool(large),
             })
 
-        if is_football:
-            add_row('Position', player.dominant_position_id.name if player.dominant_position_id else player.role)
-            if player.preferred_foot:
-                add_row('Preferred Foot', self._FOOT_LABELS.get(player.preferred_foot, player.preferred_foot.title()))
-            add_row('Height', player.height)
-        elif is_badminton:
-            labels = player.badminton_card_labels()
-            add_row('Category', labels.get('category'))
-            add_row('Hand', labels.get('hand'))
-            add_row('Style', labels.get('style'))
-            add_row('Level', labels.get('level'))
-        elif is_kabaddi:
-            add_row('Role', player.kabaddi_role_label())
-            add_row('Club', player.current_team)
-        else:
-            add_row('Category', player.role)
-            add_row('Batting', player.batting_style)
-            add_row('Bowling', player.bowling_style)
         if player.age:
-            add_row('Age', '%d' % player.age)
+            add_attr('Age', '%d' % player.age, 'age')
+
+        if is_football and player.preferred_foot:
+            add_attr(
+                'Preferred Foot',
+                self._FOOT_LABELS.get(player.preferred_foot, player.preferred_foot.title()),
+                'foot',
+            )
+        elif role_sub and not is_sold and not is_football:
+            # Cricket batting / badminton hand etc. as a compact top tile
+            style_icon = 'bat' if not is_badminton else 'ball'
+            add_attr('Style', role_sub, style_icon)
         location = ((player.address or '').splitlines() or [''])[0].strip()
-        if len(location) > 32:
-            location = location[:31].rstrip() + '…'
-        add_row('Location', location)
-        if tournament and tournament.enable_jersey_section:
-            add_row('Jersey', player.jersy_size)
-            add_row('Number', player.jersy_number)
+        if len(location) > 18:
+            location = location[:17].rstrip() + '…'
+        add_attr('Location', location, 'location')
+        add_attr('Player ID', card_id, 'id')
+
+        experience = ''
         try:
             for extra in player.extra_attributes_payload(display_only=False):
-                add_row(extra.get('label'), extra.get('value'))
+                lab = (extra.get('label') or '').strip().lower()
+                if lab in ('experience', 'exp', 'years', 'experience years'):
+                    experience = (extra.get('value') or '').strip()
+                    break
         except Exception:
             pass
-        rows = rows[:8]
+        add_attr('Experience', experience, 'xp')
 
-        def _hash_tag(text):
-            words = re.findall(r'[A-Za-z0-9]+', text or '')
-            if not words:
-                return ''
-            if len(words) >= 2:
-                return '#' + ''.join(word[0] for word in words[:4]).upper()
-            return '#' + words[0][:14].upper()
+        if is_football and player.height:
+            add_attr('Height', player.height, 'height')
+        if is_kabaddi and player.current_team:
+            add_attr('Club', player.current_team, 'team')
+        add_attr('Playing Style', playing_style, 'style')
 
-        tag_line = '  '.join(tag for tag in (
-            _hash_tag(team.name if team else ''),
-            _hash_tag(tournament.name if tournament else ''),
-        ) if tag)
-        description = (tournament.description or '').strip() if tournament else ''
-        if len(description) > 90:
-            description = description[:89].rstrip() + '…'
-        season_line = description
-        date_line = ''
-        venue_line = ''
-        if tournament:
-            date_line = (tournament.format_player_card_dates() or '').strip()
-            if not date_line and tournament.auction_date:
-                date_line = tournament.auction_date.strftime('%d %b %Y')
-            venue_line = (tournament.get_venue_label() or (tournament.auction_venue or '')).strip()
+        category = ''
+        if player.tier_id and player.tier_id.name:
+            category = player.tier_id.name.strip()
+        elif is_badminton:
+            category = (player.badminton_card_labels() or {}).get('category') or ''
+        add_attr('Category', category, 'category', pill=True, large=True)
+
+        # Base / sold points as large bottom tile
+        if not is_sold and player.effective_base_price:
+            add_attr(
+                'Base Points',
+                self._card_format_points_label(tournament, player.effective_base_price),
+                'coins',
+                gold=True,
+                large=True,
+            )
+        elif is_sold and sold_points:
+            add_attr(
+                'Points',
+                self._card_format_points_label(tournament, sold_points),
+                'coins',
+                gold=True,
+                large=True,
+            )
+
+        if tournament and tournament.enable_jersey_section:
+            add_attr('Jersey', player.jersy_size, 'jersey')
+            add_attr('Number', player.jersy_number, 'jersey')
+
+        try:
+            for extra in player.extra_attributes_payload(display_only=False):
+                lab = (extra.get('label') or '').strip()
+                if lab.lower() in (
+                    'experience', 'exp', 'years', 'experience years',
+                ):
+                    continue
+                add_attr(lab, extra.get('value'), 'category')
+        except Exception:
+            pass
+
+        attr_bottom = [a for a in attrs if a.get('large')][:2]
+        bottom_keys = {a['label'].lower() for a in attr_bottom}
+        attr_top = [a for a in attrs if a['label'].lower() not in bottom_keys][:4]
+        # Pad nothing — hide empty; if fewer than 4, still render what we have
+        attrs = attr_top + attr_bottom
+        attr_pairs = []
+        for i in range(0, len(attrs), 2):
+            left = attrs[i]
+            right = attrs[i + 1] if i + 1 < len(attrs) else None
+            attr_pairs.append([left, right])
+
+        sports = []
+        for key in ('cricket', 'football', 'kabaddi', 'badminton'):
+            sports.append({
+                'key': key,
+                'label': sport_labels[key],
+                'active': key == sport,
+                'icon': Markup(self._SPORT_ICONS.get(key, '')),
+            })
+
         team_name = (team.name if team and team.name else '') or ''
-        full_name = (name_first + ' ' + name_last).strip()
-        name_px = 54
-        if len(full_name) > 16:
-            name_px = max(32, 54 - (len(full_name) - 16) * 2)
+        name_px = 72
+        if len(display_name) > 12:
+            name_px = max(44, 72 - (len(display_name) - 12) * 3)
+        tname = ((tournament.name if tournament else brand_name) or '').strip()
+        tname_px = 34
 
         def uri(binary_val):
             try:
@@ -1669,14 +2208,73 @@ class AuctionTeamPlayer(models.Model):
             except Exception:
                 return ''
 
-        # High-quality photo for Instagram Status (avoid print-sized photo_card)
-        social_photo = self._card_social_photo(player.photo) or player.photo or player.photo_card
+        if self.env.context.get('card_skip_photo'):
+            # Presentation-only fast path: the PIL compositor decodes the raw
+            # photo itself, so avoid the expensive social-photo/grayscale work.
+            social_photo = False
+        else:
+            social_photo = (
+                self._card_social_photo(player.photo, is_football=is_football)
+                or player.photo
+                or player.photo_card
+            )
+            if is_unsold and social_photo:
+                social_photo = self._card_grayscale_photo(social_photo)
 
-        from markupsafe import Markup
-        paint = dict(self._CARD_PAINTS.get(theme, self._CARD_PAINTS['vanilla']))
+        paint = dict(self._STATUS_PAINTS.get(status_key, self._STATUS_PAINTS['registered']))
+        # Keep theme paints available for any legacy callers expecting ink/gold keys.
+        theme_paint = dict(self._CARD_PAINTS.get(theme, self._CARD_PAINTS['vanilla']))
+        for k, v in theme_paint.items():
+            paint.setdefault(k, v)
         css = self._card_portrait_css(paint)
 
         icons_safe = {k: Markup(v) for k, v in self._CARD_ICONS.items()}
+        awards = self._card_individual_awards(tournament)
+        brand_logo = self._card_brand_logo_uri(on_light=False)
+        brand_mark = self._card_brand_mark_uri()
+        card_class = 'pc is-%s' % status_key
+        photo_class = 'pc-photo is-unsold' if is_unsold else 'pc-photo'
+        show_registered_badge = (not is_sold) and (not is_unsold)
+        chip_left_label = 'AUCTION PLAYER' if (is_sold or is_unsold) else 'PLAYER CARD'
+        sport_icon_raw = self._SPORT_ICONS.get(sport, '')
+
+        # Baked chrome assets (PNG/JPEG under static/src/img/player_card/)
+        asset = self._card_asset_uri
+        frame_uri = (
+            asset('static', 'src', 'img', 'player_card', 'frame_gold_final.png')
+            or asset('static', 'src', 'img', 'player_card', 'frame_gold.png')
+        )
+        glass_tile_uri = asset('static', 'src', 'img', 'player_card', 'glass_tile.png')
+        nameplate_uri = asset('static', 'src', 'img', 'player_card', 'nameplate_chrome.png')
+        footer_arc_uri = asset('static', 'src', 'img', 'player_card', 'footer_arc.png')
+        registered_badge_uri = asset('static', 'src', 'img', 'player_card', 'badge_registered.png')
+        chip_blue_uri = asset('static', 'src', 'img', 'player_card', 'chip_blue.png')
+        chip_gold_uri = asset('static', 'src', 'img', 'player_card', 'chip_gold.png')
+        if nameplate_uri:
+            nameplate_class = 'pc-nameplate'
+            nameplate_style = 'background-image:url(%s);' % nameplate_uri
+        else:
+            nameplate_class = 'pc-nameplate pc-nameplate-fallback'
+            nameplate_style = ''
+
+        def photo_uri(binary_val):
+            """Detect PNG vs JPEG for hero cutouts."""
+            if not binary_val:
+                return ''
+            try:
+                raw = base64.b64decode(binary_val)
+            except Exception:
+                return uri(binary_val)
+            mime = 'image/jpeg'
+            if raw[:8] == b'\x89PNG\r\n\x1a\n':
+                mime = 'image/png'
+            elif raw[:2] == b'\xff\xd8':
+                mime = 'image/jpeg'
+            try:
+                b64 = binary_val.decode('ascii') if isinstance(binary_val, bytes) else binary_val
+            except Exception:
+                b64 = base64.b64encode(raw).decode('ascii')
+            return 'data:%s;base64,%s' % (mime, b64)
 
         return {
             'player': player,
@@ -1686,30 +2284,67 @@ class AuctionTeamPlayer(models.Model):
             'pal': pal,
             'css': Markup(css),
             'icons': icons_safe,
-            'photo_uri': uri(social_photo),
+            'photo_uri': photo_uri(social_photo),
+            'photo_class': photo_class,
             'team_logo_uri': uri(team.logo) if team else '',
-            'tournament_logo_uri': uri(tournament.logo) if tournament else '',
-            'poster_wash_uri': self._card_poster_wash_uri(tournament, paint['paper']),
+            'tournament_logo_uri': uri(
+                (tournament.logo_card or tournament.logo) if tournament else False),
+            'tournament_name': (tournament.name or '').strip() if tournament else '',
+            'tournament_venue': self._card_tournament_venue(tournament),
+            'tournament_description': (
+                (tournament.description or '').strip() if tournament else ''),
+            'poster_wash_uri': '',
             'edition_line': self._CARD_EDITIONS.get(theme, ''),
-            'stadium_uri': self._card_stadium_uri(is_football),
+            'stadium_uri': (
+                asset('static', 'src', 'img', 'player_card',
+                      'shell_%s_bg.jpg' % status_key)
+                or self._card_stadium_uri(is_football)
+            ),
+            'frame_uri': frame_uri,
+            'glass_tile_uri': glass_tile_uri,
+            'nameplate_class': nameplate_class,
+            'nameplate_style': Markup(nameplate_style) if nameplate_style else '',
+            'footer_arc_uri': footer_arc_uri,
+            'registered_badge_uri': registered_badge_uri,
+            'chip_blue_uri': chip_blue_uri,
+            'chip_gold_uri': chip_gold_uri,
+            'beams_uri': '',
+            'silhouette_uri': '',
             'brand_name': brand_name,
+            'brand_logo_uri': brand_logo,
+            'brand_mark_uri': brand_mark,
             'name_first': name_first,
             'name_last': name_last,
+            'display_name': display_name,
+            'name_class': name_class,
             'name_px': name_px,
+            'tname_px': tname_px,
             'card_id': card_id,
             'badge': badge,
-            'rows': rows,
-            'row_pairs': [],
-            'season_line': season_line,
-            'date_line': date_line,
-            'venue_line': venue_line,
-            'brand_logo_uri': self._card_brand_logo_uri(
-                on_light=theme in self._CARD_LIGHT_THEMES),
-            'tag_line': tag_line,
-            'team_name': team_name,
+            'rows': attrs,
+            'attr_top': attr_top,
+            'attr_bottom': attr_bottom,
+            'attr_pairs': attr_pairs,
+            'row_pairs': attr_pairs,
+            'awards': awards,
+            'season_line': '',
+            'date_line': '',
+            'venue_line': '',
+            'tag_line': '',
+            'team_name': team_name.upper() if team_name else '',
             'is_sold': is_sold,
+            'is_unsold': is_unsold,
+            'card_class': card_class,
+            'status_key': status_key,
             'status_word': status_word,
+            'status_banner': status_banner,
+            'status_subtitle': status_subtitle,
+            'status_icon': Markup(status_icon_raw) if status_icon_raw else '',
+            'show_status_check': show_status_check,
+            'show_registered_badge': show_registered_badge,
+            'chip_left_label': chip_left_label,
             'sold_points_label': sold_points_label,
+            'sold_amount_display': sold_amount_display,
             'player_state': player_state,
             'sold_points': sold_points,
             'price_label': price_label,
@@ -1719,9 +2354,16 @@ class AuctionTeamPlayer(models.Model):
             'show_status': show_status,
             'show_stamp': show_stamp,
             'stamp_title': stamp_title,
-            'stamp_amount': stamp_amount if player_state == 'sold' else '',
+            'stamp_amount': stamp_amount,
             'stamp_sub': stamp_sub,
-            'stamp_is_unsold': player_state == 'unsold',
+            'stamp_is_unsold': is_unsold,
+            'sports': sports,
+            'sport': sport,
+            'sport_label': sport_label,
+            'sport_icon': Markup(sport_icon_raw) if sport_icon_raw else '',
+            'role_label': (role_label or '').upper(),
+            'role_sub': (role_sub or '').upper(),
+            'role_icon': Markup(self._CARD_ICONS.get(role_icon_key, '')),
         }
 
 
@@ -1806,10 +2448,10 @@ class AuctionTeamPlayer(models.Model):
             return None
 
     def _card_finish_instagram_jpeg(self, im):
-        """Crop to 9:16 and save a 1080×1920 JPEG at 72 DPI.
+        """Crop/fit to 9:16 and save a 1080×1920 JPEG at 72 DPI.
 
         A missing DPI tag makes some apps treat the file as 1 pixel per inch
-        and report a print height of 1920 inches.
+        and report an absurd print size.
         """
         from io import BytesIO
         from PIL import Image, ImageEnhance, ImageFilter
@@ -1844,18 +2486,203 @@ class AuctionTeamPlayer(models.Model):
         )
         return out.getvalue()
 
-    def render_instagram_status_jpg(self):
-        """Render one player's vertical Instagram Status card (1080×1920 JPG).
+    def _card_font(self, fname, size):
+        """Load a bundled TrueType font for PIL card compositing."""
+        from PIL import ImageFont
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            'static', 'src', 'assets', 'fonts', fname)
+        try:
+            return ImageFont.truetype(path, size)
+        except Exception:
+            return ImageFont.load_default()
 
-        Same template / pipeline as *Download Player Cards (ZIP)*.
-        Returns raw JPEG bytes, or ``None`` if rendering fails.
+    def _card_load_shell_bg(self, status_key):
+        """Premium GenerateImage chrome shell for registered / sold / unsold."""
+        from PIL import Image
+        base = os.path.dirname(os.path.dirname(__file__))
+        names = {
+            'registered': 'shell_registered_bg.jpg',
+            'sold': 'shell_sold_bg.jpg',
+            'unsold': 'shell_unsold_bg.jpg',
+        }
+        fname = names.get(status_key, names['registered'])
+        path = os.path.join(base, 'static', 'src', 'img', 'player_card', fname)
+        try:
+            return Image.open(path).convert('RGB').resize(
+                (self._CARD_W, self._CARD_H), Image.LANCZOS)
+        except Exception:
+            # Fall back to stadium only
+            path2 = os.path.join(
+                base, 'static', 'src', 'img', 'player_card', 'stadium_bg.jpg')
+            try:
+                return Image.open(path2).convert('RGB').resize(
+                    (self._CARD_W, self._CARD_H), Image.LANCZOS)
+            except Exception:
+                return Image.new('RGB', (self._CARD_W, self._CARD_H), (0, 26, 61))
+
+    @staticmethod
+    def _card_tournament_venue(tournament):
+        """'Auction venue, City' line for the card header (read-only, optional)."""
+        if not tournament:
+            return ''
+        parts = []
+        try:
+            hall = (tournament.auction_venue or '').strip()
+            city = (tournament.get_venue_label() or '').strip()
+        except Exception:
+            return ''
+        for p in (hall, city):
+            if p and p.lower() not in ' '.join(parts).lower():
+                parts.append(p)
+        return ', '.join(parts)
+
+    def _card_pil_layout(self, player, values):
+        """Presentation-only tile rows for the PIL player card.
+
+        Row 1 (4 tiles): tier, issued player number, then the sport's own
+        attributes. Row 2 (not shown on the sold card, which has the price
+        panel): base points and the tournament's ``show_on_display`` extras.
+        Nothing is written back; values are read from existing fields.
+        """
+        sport = values.get('sport') or 'cricket'
+        tournament = player.tournament_id
+
+        def cell(label, value, gold=False):
+            value = (value or '').strip() if isinstance(value, str) else (
+                str(value) if value else '')
+            if not value or value in ('—', '-', 'None', 'False'):
+                return None
+            return {'label': label, 'value': value, 'gold': gold}
+
+        tier = cell('Tier', player.tier_id.name if player.tier_id else '')
+        pid = cell('Player ID', int(player.sl_no) if player.sl_no else '')
+
+        primaries = []
+        if sport == 'football':
+            primaries = [
+                cell('Preferred Foot', self._FOOT_LABELS.get(
+                    player.preferred_foot, (player.preferred_foot or '').title())
+                    if player.preferred_foot else ''),
+                cell('Height', player.height),
+                cell('Playing Style', ', '.join(player.playing_style_ids.mapped('name') or [])),
+            ]
+        elif sport == 'kabaddi':
+            primaries = [cell('Club', player.current_team)]
+        elif sport == 'badminton':
+            labels = player.badminton_card_labels() or {}
+            primaries = [cell('Hand', labels.get('hand')), cell('Style', labels.get('style'))]
+        else:
+            primaries = [
+                cell('Batting Style', player.batting_style),
+                cell('Bowling Style', player.bowling_style),
+            ]
+        primaries.append(cell('Age', int(player.age) if player.age else ''))
+        if tournament and tournament.enable_jersey_section:
+            primaries.append(cell('Jersey No', player.jersy_number))
+
+        extras = []
+        try:
+            for extra in player.extra_attributes_payload(display_only=True):
+                c = cell(extra.get('label'), extra.get('value'))
+                if c:
+                    extras.append(c)
+        except Exception:
+            extras = []
+
+        sold_panel = bool(values.get('is_sold') and values.get('sold_amount_display'))
+        core = [c for c in (tier, pid) if c]
+        primaries = [c for c in primaries if c]
+        rest = (extras + primaries) if sold_panel else primaries
+        row1 = (core + rest)[:4]
+        used = {c['label'] for c in row1}
+
+        row2 = []
+        if not sold_panel:
+            if player.state != 'sold' and player.effective_base_price:
+                row2.append(cell(
+                    'Base Points',
+                    self._card_format_points_label(tournament, player.effective_base_price),
+                    gold=True))
+            row2 += [c for c in extras if c['label'] not in used]
+            if not row2:
+                # keep the lower panel meaningful when no base price / extras
+                row2.append(cell(
+                    'Auction Status',
+                    'Awaiting Re-Auction' if player.state == 'unsold'
+                    else 'Available for Auction',
+                    gold=True))
+        return row1, [c for c in row2 if c][:4]
+
+    def _render_card_pil_jpg(self, player):
+        """Composite the premium 9:16 card (1080x1920 JPG).
+
+        Presentation only: card values come from ``_card_values`` and are
+        painted over the generated chrome shells by ``services.player_card_pil``.
+        Registered / sold / unsold share one geometry.
+        """
+        from io import BytesIO
+        from PIL import Image
+        from odoo.addons.auction_module.services import player_card_pil
+
+        values = self.with_context(card_skip_photo=True)._card_values(player)
+        try:
+            values['row1'], values['row2'] = self._card_pil_layout(player, values)
+            values['role_sub'] = ''
+        except Exception:
+            _logger.debug('player card row layout failed', exc_info=True)
+        # Registered chrome only: wash with the tier's primary color.
+        try:
+            values['tier_color'] = (
+                player.tier_id.color if player.tier_id and player.tier_id.color
+                else '')
+        except Exception:
+            values['tier_color'] = ''
+        photo_im = None
+        face = None
+        raw_photo = player.photo or player.photo_card
+        if raw_photo:
+            try:
+                photo_im = Image.open(BytesIO(base64.b64decode(raw_photo)))
+                photo_im.load()
+                if photo_im.mode in ('RGBA', 'LA', 'P'):
+                    photo_im = photo_im.convert('RGBA')
+                else:
+                    photo_im = photo_im.convert('RGB')
+            except Exception:
+                _logger.debug('player card photo decode failed', exc_info=True)
+                photo_im = None
+        if (
+            photo_im is not None
+            and photo_im.mode == 'RGB'
+            and not self.env.context.get('card_skip_face')
+        ):
+            try:
+                face = self._detect_face_box(photo_im)
+            except Exception:
+                face = None
+        return player_card_pil.render_card(values, photo_im, face)
+
+    def render_instagram_status_jpg(self):
+        """Render one player's 9:16 Instagram Story registration card (1080×1920 JPG).
+
+        Prefers PIL compositing over GenerateImage chrome shells for broadcast
+        fidelity; falls back to wkhtmltoimage HTML if PIL fails.
         """
         self.ensure_one()
         import shutil
 
+        try:
+            jpg = self._render_card_pil_jpg(self)
+            if jpg:
+                return jpg
+        except Exception:
+            _logger.exception(
+                'PIL player card render failed for player %s; trying HTML', self.id)
+
         binary = self._card_render_binary()
         if not binary:
-            _logger.warning('wkhtmltoimage missing — cannot render Instagram status card')
+            _logger.warning('wkhtmltoimage missing — cannot render player card')
             return None
 
         workdir = self._card_workdir()
@@ -1864,94 +2691,107 @@ class AuctionTeamPlayer(models.Model):
             return self._card_html_to_png(html, workdir, binary)
         except Exception:
             _logger.exception(
-                'Instagram status card render failed for player %s', self.id)
+                'Player card render failed for player %s', self.id)
             return None
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
     def action_download_player_cards(self):
-        import io
-        import shutil
+        """Build a ZIP of premium 9:16 player cards.
+
+        Bulk exports can take several minutes (100+ cards). Odoo's default
+        ``limit_time_real`` / ``limit_time_cpu`` would kill the HTTP worker
+        mid-way and the browser shows "connection lost". We disarm the
+        request alarm for this action, skip face detection (biggest CPU
+        cost), and stream the ZIP through a tempfile so peak RAM stays flat.
+        """
+        import os
+        import signal
+        import tempfile
         import zipfile
         from datetime import datetime
-        from concurrent.futures import ThreadPoolExecutor, as_completed
 
-        players = self.exists()
+        players = self.exists().sorted(
+            lambda p: (p.sl_no or 0, p.name or '', p.id))
         if not players:
             raise UserError(_('Please select at least one player to export.'))
 
-        binary = self._card_render_binary()
-        if not binary:
-            raise UserError(_(
-                'The wkhtmltoimage tool was not found on the server, which is '
-                'required to render the player cards. Please install wkhtmltox.'))
-
-        workdir = self._card_workdir()
-        failed, used_names = [], set()
-        zip_buf = io.BytesIO()
-
-        # ── Step 1: pre-render all HTML in the main thread (ORM not thread-safe) ──
-        render_jobs = []   # [(fname, html)]
-        for player in players:
-            try:
-                html = self._render_card_html(player)
-                fname = self._card_safe_filename(
-                    player.name or ('player_%s' % player.id), used_names)
-                render_jobs.append((fname, html))
-            except Exception:
-                _logger.exception('Card HTML render failed for player %s', player.id)
-                failed.append(player.name or ('#%s' % player.id))
-
-        # ── Step 2: run wkhtmltoimage in parallel (subprocess is thread-safe) ──
-        def _render_one(job):
-            fname, html = job
-            try:
-                jpg = self._card_html_to_png(html, workdir, binary)
-                return fname, jpg
-            except Exception:
-                _logger.exception('wkhtmltoimage failed for %s', fname)
-                return fname, None
-
-        workers = min(6, max(1, len(render_jobs)))
-        results = []
+        # Disarm Odoo's per-request wall/CPU clocks (signal.SIGALRM).
+        prev_handler = None
         try:
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                futures = {pool.submit(_render_one, job): job for job in render_jobs}
-                for fut in as_completed(futures):
-                    results.append(fut.result())
+            prev_handler = signal.signal(signal.SIGALRM, signal.SIG_IGN)
+        except Exception:
+            prev_handler = None
+        try:
+            signal.alarm(0)
+        except Exception:
+            pass
 
-            with zipfile.ZipFile(zip_buf, 'w', zipfile.ZIP_DEFLATED) as zf:
-                for fname, jpg in results:
-                    if jpg:
-                        zf.writestr(fname, jpg)
-                    else:
-                        failed.append(fname)
+        failed, used_names = [], set()
+        ok_count = 0
+        tmp_path = None
+        try:
+            fd, tmp_path = tempfile.mkstemp(prefix='player_cards_', suffix='.zip')
+            os.close(fd)
+            # Skip face detection in bulk — crops still look fine and this
+            # alone cuts render time roughly in half.
+            render_players = players.with_context(card_skip_face=True)
+            with zipfile.ZipFile(tmp_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+                for player in render_players:
+                    fname = self._card_safe_filename(
+                        player.name or ('player_%s' % player.id), used_names)
+                    jpg = None
+                    try:
+                        jpg = player.render_instagram_status_jpg()
+                    except Exception:
+                        _logger.exception(
+                            'PIL zip card failed for player %s', player.id)
+                    if not jpg:
+                        failed.append(player.name or ('#%s' % player.id))
+                        continue
+                    zf.writestr(fname, jpg)
+                    ok_count += 1
                 if failed:
                     note = (u'%d card(s) failed to generate:\n\n%s'
                             % (len(failed), u'\n'.join(failed)))
                     zf.writestr('_FAILED_CARDS.txt', note.encode('utf-8'))
+
+            if not ok_count:
+                raise UserError(_(
+                    'All player cards failed to generate. Please check the server logs.'))
+
+            tournament = players[0].tournament_id
+            tname = re.sub(
+                r'[^A-Za-z0-9]+', '_',
+                (tournament.name if tournament else 'Players'),
+            ).strip('_') or 'Players'
+            zipname = 'Player_Cards_%s_%s.zip' % (
+                tname, datetime.now().strftime('%Y%m%d_%H%M%S'))
+            with open(tmp_path, 'rb') as fh:
+                datas = base64.b64encode(fh.read())
+            attachment = self.env['ir.attachment'].create({
+                'name': zipname,
+                'type': 'binary',
+                'datas': datas,
+                'mimetype': 'application/zip',
+                'res_model': 'auction.team.player',
+            })
+            return {
+                'type': 'ir.actions.act_url',
+                'url': '/web/content/%s?download=true' % attachment.id,
+                'target': 'self',
+            }
         finally:
-            shutil.rmtree(workdir, ignore_errors=True)
-
-        if not results or all(jpg is None for _, jpg in results):
-            raise UserError(_('All player cards failed to generate. Please check the server logs.'))
-
-        tournament = players[0].tournament_id
-        tname = re.sub(r'[^A-Za-z0-9]+', '_',
-                       (tournament.name if tournament else 'Players')).strip('_') or 'Players'
-        zipname = 'Player_Cards_%s_%s.zip' % (tname, datetime.now().strftime('%Y%m%d_%H%M%S'))
-        attachment = self.env['ir.attachment'].create({
-            'name': zipname,
-            'type': 'binary',
-            'datas': base64.b64encode(zip_buf.getvalue()),
-            'mimetype': 'application/zip',
-            'res_model': 'auction.team.player',
-        })
-        return {
-            'type': 'ir.actions.act_url',
-            'url': '/web/content/%s?download=true' % attachment.id,
-            'target': 'self',
-        }
+            if tmp_path:
+                try:
+                    os.unlink(tmp_path)
+                except Exception:
+                    pass
+            if prev_handler is not None:
+                try:
+                    signal.signal(signal.SIGALRM, prev_handler)
+                except Exception:
+                    pass
 
     # def print_player_card(self):
     #     players = self.search([])

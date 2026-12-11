@@ -1,0 +1,387 @@
+// Sports Edition — Player Dashboard (`.o_player_dashboard`)
+// Inner surfaces match Tournament Settings / forms: canvas + white cards +
+// royal navy chrome + CTA gold. Dark mode stays sports navy (not legacy gold).
+
+body.o_web_client .o_action.o_player_dashboard,
+body.o_web_client .o_player_dashboard,
+.o_action.o_player_dashboard,
+.o_player_dashboard {
+    // ── Light sports admin (default inner look) ──────────────────────────────
+    background:
+        radial-gradient(ellipse 80% 50% at 12% -8%, rgba(21, 101, 192, 0.16), transparent 55%),
+        radial-gradient(ellipse 55% 40% at 90% 0%, rgba(245, 166, 35, 0.1), transparent 50%),
+        $ac-canvas !important;
+    color: $ac-text !important;
+    font-family: $ac-font-ui !important;
+
+    // ── Header — navy chrome bar (same language as TSU top) ─────────────────
+    .pd-hdr {
+        background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 42%, #1565c0 100%) !important;
+        border: 1px solid rgba(245, 166, 35, 0.28) !important;
+        box-shadow: 0 3px 14px rgba(13, 27, 62, 0.22) !important;
+    }
+
+    .pd-hdr-logo-wrap {
+        background: linear-gradient(145deg, rgba(245, 166, 35, 0.22), rgba(255, 255, 255, 0.1)) !important;
+        border-color: rgba(245, 166, 35, 0.45) !important;
+        box-shadow: 0 0 0 1px rgba(245, 166, 35, 0.14), 0 4px 12px rgba(0, 0, 0, 0.2) !important;
+    }
+
+    .pd-hdr-kicker {
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.1em;
+        color: rgba(255, 255, 255, 0.55) !important;
+    }
+
+    .pd-hdr-title {
+        font-family: $ac-font-display !important;
+        color: $ac-gold !important;
+        text-shadow: 0 0 14px rgba(245, 166, 35, 0.28) !important;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .pd-hdr-sub {
+        color: rgba(255, 255, 255, 0.78) !important;
+    }
+
+    .pd-tourn-label {
+        font-family: $ac-font-display !important;
+        color: rgba(255, 255, 255, 0.55) !important;
+    }
+
+    .pd-tournament-select {
+        border-color: rgba(245, 166, 35, 0.45) !important;
+        background-color: rgba(255, 255, 255, 0.12) !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23f5a623' d='M1 1l5 5 5-5'/%3E%3C/svg%3E") !important;
+        color: #ffffff !important;
+        font-family: $ac-font-ui !important;
+
+        &:hover,
+        &:focus {
+            border-color: $ac-gold !important;
+            background-color: rgba(255, 255, 255, 0.18) !important;
+        }
+
+        option {
+            background: $ac-navy-dark !important;
+            color: #ffffff !important;
+        }
+    }
+
+    .pd-theme-toggle,
+    .pd-refresh-btn {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border-color: rgba(255, 255, 255, 0.28) !important;
+        color: #ffffff !important;
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+
+        &:hover {
+            border-color: rgba(245, 166, 35, 0.55) !important;
+            color: $ac-gold !important;
+            background: rgba(255, 255, 255, 0.16) !important;
+        }
+    }
+
+    .pd-tournament-settings {
+        background: $ac-gold !important;
+        border-color: $ac-gold-dark !important;
+        color: $ac-navy-dark !important;
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        box-shadow: 0 0 10px rgba(245, 166, 35, 0.35) !important;
+
+        &:hover {
+            background: $ac-gold-dark !important;
+            box-shadow: 0 0 16px rgba(245, 166, 35, 0.55) !important;
+        }
+    }
+
+    // ── Stat tiles — white cards on canvas ───────────────────────────────────
+    .pd-stat {
+        background: $ac-card !important;
+        border: 1px solid $ac-border !important;
+        font-family: $ac-font-ui !important;
+        box-shadow: 0 2px 10px rgba(21, 101, 192, 0.06);
+
+        &:hover {
+            background: #e8f0fa !important;
+            border-color: rgba(21, 101, 192, 0.35) !important;
+            transform: translateY(-2px);
+        }
+    }
+
+    .pd-stat-num {
+        font-family: $ac-font-display !important;
+    }
+
+    .pd-stat-lbl {
+        font-family: $ac-font-display !important;
+        color: rgba(13, 27, 62, 0.55) !important;
+    }
+
+    .pd-stat.total .pd-stat-num { color: $ac-navy-dark !important; }
+    .pd-stat.draft .pd-stat-num { color: $ac-blue !important; }
+    .pd-stat.auction .pd-stat-num { color: $ac-gold-dark !important; }
+    .pd-stat.sold .pd-stat-num { color: #2e7d32 !important; }
+    .pd-stat.unsold .pd-stat-num { color: #c62828 !important; }
+    .pd-stat.icon .pd-stat-num { color: #6a1b9a !important; }
+    .pd-stat.paid .pd-stat-num { color: #00695c !important; }
+    .pd-stat.unpaid .pd-stat-num { color: #bf360c !important; }
+
+    // ── Cards / charts / tables ──────────────────────────────────────────────
+    .pd-card {
+        background: $ac-card !important;
+        border: 1px solid $ac-border !important;
+        box-shadow: 0 4px 14px rgba(21, 101, 192, 0.06);
+    }
+
+    .pd-card-title {
+        font-family: $ac-font-display !important;
+        color: $ac-navy !important;
+        border-bottom-color: rgba(21, 101, 192, 0.15) !important;
+        letter-spacing: 0.06em;
+    }
+
+    .pd-leg-item b { color: $ac-text !important; }
+    .pd-leg-item small { color: rgba(13, 27, 62, 0.45) !important; }
+
+    .pd-table thead tr {
+        background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 100%) !important;
+    }
+
+    .pd-table th {
+        font-family: $ac-font-display !important;
+        color: $ac-gold !important;
+        border-bottom: 1px solid rgba(245, 166, 35, 0.3) !important;
+    }
+
+    .pd-table td {
+        color: $ac-text !important;
+        border-bottom-color: rgba(21, 101, 192, 0.08) !important;
+        font-family: $ac-font-ui !important;
+    }
+
+    .pd-table tbody tr:hover {
+        background: rgba(21, 101, 192, 0.06) !important;
+    }
+
+    .pd-tbl-name {
+        font-family: $ac-font-display !important;
+    }
+
+    .pd-tbl-photo {
+        border-color: rgba(21, 101, 192, 0.2) !important;
+    }
+
+    .pd-tbl-photo-ph {
+        background: rgba(21, 101, 192, 0.08) !important;
+        color: $ac-navy !important;
+    }
+
+    .pd-role-badge {
+        background: rgba(21, 101, 192, 0.1) !important;
+        color: $ac-blue !important;
+        border-color: rgba(21, 101, 192, 0.25) !important;
+        font-family: $ac-font-display !important;
+    }
+
+    .pd-team-logo {
+        border-color: rgba(21, 101, 192, 0.2) !important;
+    }
+
+    .pd-pts {
+        color: $ac-gold-dark !important;
+        font-family: $ac-font-display !important;
+    }
+
+    .pd-date { color: rgba(13, 27, 62, 0.45) !important; }
+    .pd-empty { color: rgba(13, 27, 62, 0.35) !important; }
+
+    // Explicit .pd-light reinforces the same light sports inner palette
+    // (JS now defaults to light so sports canvas is what users see first).
+    &.pd-light {
+        background:
+            radial-gradient(ellipse 80% 50% at 12% -8%, rgba(21, 101, 192, 0.16), transparent 55%),
+            radial-gradient(ellipse 55% 40% at 90% 0%, rgba(245, 166, 35, 0.1), transparent 50%),
+            $ac-canvas !important;
+        color: $ac-text !important;
+
+        .pd-hdr {
+            background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 42%, #1565c0 100%) !important;
+            border-color: rgba(245, 166, 35, 0.28) !important;
+            box-shadow: 0 3px 14px rgba(13, 27, 62, 0.22) !important;
+        }
+
+        .pd-hdr-title {
+            color: $ac-gold !important;
+            text-shadow: 0 0 14px rgba(245, 166, 35, 0.28) !important;
+        }
+
+        .pd-hdr-kicker,
+        .pd-tourn-label { color: rgba(255, 255, 255, 0.55) !important; }
+
+        .pd-hdr-sub { color: rgba(255, 255, 255, 0.78) !important; }
+
+        .pd-hdr-logo-wrap {
+            background: linear-gradient(145deg, rgba(245, 166, 35, 0.22), rgba(255, 255, 255, 0.1)) !important;
+            border-color: rgba(245, 166, 35, 0.45) !important;
+        }
+
+        .pd-tournament-select {
+            background-color: rgba(255, 255, 255, 0.12) !important;
+            border-color: rgba(245, 166, 35, 0.45) !important;
+            color: #ffffff !important;
+
+            option {
+                background: $ac-navy-dark !important;
+                color: #ffffff !important;
+            }
+        }
+
+        .pd-theme-toggle,
+        .pd-refresh-btn {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba(255, 255, 255, 0.28) !important;
+            color: #ffffff !important;
+
+            &:hover {
+                color: $ac-gold !important;
+                border-color: rgba(245, 166, 35, 0.55) !important;
+            }
+        }
+
+        .pd-tournament-settings {
+            background: $ac-gold !important;
+            border-color: $ac-gold-dark !important;
+            color: $ac-navy-dark !important;
+        }
+
+        .pd-stat {
+            background: $ac-card !important;
+            border-color: $ac-border !important;
+
+            &:hover {
+                background: #e8f0fa !important;
+                border-color: rgba(21, 101, 192, 0.35) !important;
+            }
+        }
+
+        .pd-stat-lbl { color: rgba(13, 27, 62, 0.55) !important; }
+        .pd-stat.total .pd-stat-num { color: $ac-navy-dark !important; }
+        .pd-stat.auction .pd-stat-num { color: $ac-gold-dark !important; }
+
+        .pd-card {
+            background: $ac-card !important;
+            border-color: $ac-border !important;
+        }
+
+        .pd-card-title {
+            color: $ac-navy !important;
+            border-bottom-color: rgba(21, 101, 192, 0.15) !important;
+        }
+
+        .pd-table thead tr {
+            background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 100%) !important;
+        }
+
+        .pd-table th { color: $ac-gold !important; }
+        .pd-table td { color: $ac-text !important; }
+        .pd-pts { color: $ac-gold-dark !important; }
+        .pd-role-badge {
+            background: rgba(21, 101, 192, 0.1) !important;
+            color: $ac-blue !important;
+            border-color: rgba(21, 101, 192, 0.25) !important;
+        }
+        .pd-leg-item b { color: $ac-text !important; }
+        .pd-leg-item small { color: rgba(13, 27, 62, 0.45) !important; }
+    }
+
+    // ── Dark sports night mode (explicit toggle only) ────────────────────────
+    &:not(.pd-light) {
+        background:
+            radial-gradient(ellipse 70% 45% at 10% 0%, rgba(21, 101, 192, 0.35) 0%, transparent 60%),
+            radial-gradient(ellipse 50% 40% at 90% 10%, rgba(245, 166, 35, 0.12) 0%, transparent 55%),
+            linear-gradient(180deg, #0d1b3e 0%, #123a8c 48%, #0d1b3e 100%) !important;
+        color: rgba(255, 255, 255, 0.92) !important;
+
+        .pd-hdr {
+            background: linear-gradient(90deg, rgba(13, 27, 62, 0.9) 0%, rgba(21, 101, 192, 0.4) 100%) !important;
+            border: 1px solid rgba(255, 255, 255, 0.12) !important;
+            box-shadow: 0 6px 20px rgba(13, 27, 62, 0.35);
+        }
+
+        .pd-stat {
+            background: rgba(255, 255, 255, 0.06) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            box-shadow: none;
+
+            &:hover {
+                background: rgba(21, 101, 192, 0.28) !important;
+                border-color: rgba(245, 166, 35, 0.4) !important;
+            }
+        }
+
+        .pd-stat-lbl { color: rgba(255, 255, 255, 0.62) !important; }
+        .pd-stat.total .pd-stat-num { color: #ffffff !important; }
+        .pd-stat.draft .pd-stat-num { color: #64b5f6 !important; }
+        .pd-stat.auction .pd-stat-num { color: $ac-gold !important; }
+        .pd-stat.sold .pd-stat-num { color: #66bb6a !important; }
+        .pd-stat.unsold .pd-stat-num { color: #ef5350 !important; }
+        .pd-stat.icon .pd-stat-num { color: #ce93d8 !important; }
+        .pd-stat.paid .pd-stat-num { color: #80cbc4 !important; }
+        .pd-stat.unpaid .pd-stat-num { color: #ffab91 !important; }
+
+        .pd-card {
+            background: rgba(13, 27, 62, 0.45) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            box-shadow: 0 4px 16px rgba(13, 27, 62, 0.25);
+        }
+
+        .pd-card-title {
+            color: rgba(255, 255, 255, 0.88) !important;
+            border-bottom-color: rgba(245, 166, 35, 0.22) !important;
+        }
+
+        .pd-leg-item b { color: #ffffff !important; }
+        .pd-leg-item small { color: rgba(255, 255, 255, 0.55) !important; }
+
+        .pd-table thead tr {
+            background: rgba(21, 101, 192, 0.28) !important;
+        }
+
+        .pd-table th {
+            color: $ac-gold !important;
+            border-bottom: 1px solid rgba(245, 166, 35, 0.25) !important;
+        }
+
+        .pd-table td {
+            color: rgba(255, 255, 255, 0.88) !important;
+            border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+        }
+
+        .pd-table tbody tr:hover {
+            background: rgba(21, 101, 192, 0.18) !important;
+        }
+
+        .pd-tbl-photo { border-color: rgba(255, 255, 255, 0.15) !important; }
+        .pd-tbl-photo-ph {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: rgba(255, 255, 255, 0.7) !important;
+        }
+
+        .pd-role-badge {
+            background: rgba(21, 101, 192, 0.22) !important;
+            color: #90caf9 !important;
+            border-color: rgba(21, 101, 192, 0.45) !important;
+        }
+
+        .pd-team-logo { border-color: rgba(255, 255, 255, 0.15) !important; }
+        .pd-pts { color: $ac-gold !important; }
+        .pd-date { color: rgba(255, 255, 255, 0.55) !important; }
+        .pd-empty { color: rgba(255, 255, 255, 0.45) !important; }
+    }
+}

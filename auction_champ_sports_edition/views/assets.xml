@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Explicit ir.asset rows so backend bundle always includes Command Center -->
+    <record id="asset_command_center_js" model="ir.asset">
+        <field name="name">AuctionChamp Sports Edition Command Center JS</field>
+        <field name="bundle">web.assets_backend</field>
+        <field name="path">auction_champ_sports_edition/static/src/js/command_center.js</field>
+        <field name="sequence">100</field>
+    </record>
+    <record id="asset_command_center_css" model="ir.asset">
+        <field name="name">AuctionChamp Sports Edition Command Center CSS</field>
+        <field name="bundle">web.assets_backend</field>
+        <field name="path">auction_champ_sports_edition/static/src/css/command_center.css</field>
+        <field name="sequence">100</field>
+    </record>
+    <record id="asset_chrome_scss" model="ir.asset">
+        <field name="name">AuctionChamp Sports Edition Chrome SCSS</field>
+        <field name="bundle">web.assets_backend</field>
+        <field name="path">auction_champ_sports_edition/static/src/scss/chrome.scss</field>
+        <field name="sequence">90</field>
+    </record>
+    <record id="asset_surfaces_scss" model="ir.asset">
+        <field name="name">AuctionChamp Sports Edition Surfaces SCSS</field>
+        <field name="bundle">web.assets_backend</field>
+        <field name="path">auction_champ_sports_edition/static/src/scss/surfaces.scss</field>
+        <field name="sequence">95</field>
+    </record>
+    <record id="asset_views_scss" model="ir.asset">
+        <field name="name">AuctionChamp Sports Edition Views SCSS</field>
+        <field name="bundle">web.assets_backend</field>
+        <field name="path">auction_champ_sports_edition/static/src/scss/views.scss</field>
+        <field name="sequence">96</field>
+    </record>
+    <record id="asset_player_dashboard_scss" model="ir.asset">
+        <field name="name">AuctionChamp Sports Edition Player Dashboard SCSS</field>
+        <field name="bundle">web.assets_backend</field>
+        <field name="path">auction_champ_sports_edition/static/src/scss/player_dashboard.scss</field>
+        <field name="sequence">97</field>
+    </record>
+    <record id="asset_tournament_settings_scss" model="ir.asset">
+        <field name="name">AuctionChamp Sports Edition Tournament Settings SCSS</field>
+        <field name="bundle">web.assets_backend</field>
+        <field name="path">auction_champ_sports_edition/static/src/scss/tournament_settings.scss</field>
+        <field name="sequence">98</field>
+    </record>
+</odoo>

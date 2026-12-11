@@ -2,7 +2,7 @@
 
 .o_control_panel {
     background: linear-gradient(135deg, $ac-navy-dark 0%, darken($ac-navy, 8%) 100%) !important;
-    border-bottom: 2px solid rgba(253, 206, 51, 0.25);
+    border-bottom: 2px solid rgba($ac-gold, 0.25);
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
 
     // ── Breadcrumb ────────────────────────────────────────────────────────────
@@ -14,7 +14,7 @@
         align-items: center;
 
         // Separator: gold chevron
-        --bs-breadcrumb-divider-color: rgba(253, 206, 51, 0.45);
+        --bs-breadcrumb-divider-color: rgba($ac-gold, 0.45);
         --bs-breadcrumb-item-padding-x: 0.5rem;
         // Override Bootstrap 5 active item colour variable
         --bs-breadcrumb-item-active-color: #ffffff;
@@ -39,13 +39,13 @@
         }
 
         + .breadcrumb-item::before {
-            color: rgba(253, 206, 51, 0.4);
+            color: rgba($ac-gold, 0.4);
         }
 
         // Back arrow icon before parent breadcrumbs
         &.o_back_button a::before {
             content: '‹ ';
-            color: rgba(253, 206, 51, 0.6);
+            color: rgba($ac-gold, 0.6);
             font-size: 1.1em;
             font-weight: 400;
         }
@@ -102,7 +102,7 @@
 
     // Search bar
     .o_searchview {
-        border: 1px solid rgba(253, 206, 51, 0.2);
+        border: 1px solid rgba($ac-gold, 0.2);
         border-radius: 4px;
         background: rgba(255, 255, 255, 0.07) !important;
         color: $ac-text-light;
@@ -112,7 +112,7 @@
         &:focus-within {
             border-color: $ac-gold;
             background: rgba(255, 255, 255, 0.11) !important;
-            box-shadow: 0 0 0 2px rgba(253, 206, 51, 0.18);
+            box-shadow: 0 0 0 2px rgba($ac-gold, 0.18);
         }
 
         .o_searchview_input {
@@ -126,8 +126,8 @@
         }
 
         .o_searchview_facet {
-            background: rgba(34, 82, 181, 0.45);
-            border: 1px solid rgba(34, 82, 181, 0.65);
+            background: rgba($ac-blue, 0.45);
+            border: 1px solid rgba($ac-blue, 0.65);
             color: $ac-text-light;
             font-family: 'Rajdhani', sans-serif;
             font-size: 0.95rem;
@@ -154,8 +154,8 @@
         }
 
         .btn-secondary {
-            background: rgba(34, 82, 181, 0.3);
-            border: 1px solid rgba(34, 82, 181, 0.55);
+            background: rgba($ac-blue, 0.3);
+            border: 1px solid rgba($ac-blue, 0.55);
             color: $ac-text-light;
             font-family: 'Rajdhani', sans-serif;
             font-weight: 600;
@@ -163,7 +163,7 @@
             text-transform: uppercase;
 
             &:hover, &:focus {
-                background: rgba(34, 82, 181, 0.55);
+                background: rgba($ac-blue, 0.55);
                 color: white;
             }
         }
@@ -176,7 +176,7 @@
         color: $ac-text-muted;
 
         &.active, &:hover {
-            background: rgba(34, 82, 181, 0.4);
+            background: rgba($ac-blue, 0.4);
             border-color: $ac-gold;
             color: $ac-gold;
         }
@@ -197,11 +197,11 @@
             // Override Bootstrap's light btn-secondary background so icons are
             // readable against the dark control panel
             background: rgba(255, 255, 255, 0.1) !important;
-            border-color: rgba(253, 206, 51, 0.25) !important;
+            border-color: rgba($ac-gold, 0.25) !important;
             color: $ac-text-light !important;
 
             &:hover {
-                background: rgba(34, 82, 181, 0.45) !important;
+                background: rgba($ac-blue, 0.45) !important;
                 border-color: $ac-gold !important;
                 color: $ac-gold !important;
             }

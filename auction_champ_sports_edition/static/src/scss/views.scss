@@ -1,0 +1,716 @@
+// Sports Edition — form / list / kanban (+ auction module cards)
+// Replaces legacy #2252b5 / #fdce33 / rgba(34,82,181) / rgba(253,206,51).
+
+// ══════════════════════════════════════════════════════════════════════════════
+// FORM VIEW
+// ══════════════════════════════════════════════════════════════════════════════
+.o_form_view {
+    background: $ac-canvas !important;
+    font-family: $ac-font-ui !important;
+    color: $ac-text;
+
+    .o_form_sheet_bg {
+        background: $ac-canvas !important;
+    }
+
+    .o_form_sheet {
+        background: $ac-card;
+        border-radius: 8px;
+        border: 1px solid $ac-border !important;
+        box-shadow: 0 4px 16px rgba(21, 101, 192, 0.08) !important;
+    }
+
+    // Dense field labels: Barlow UI face, calm size — not shouty Oswald caps
+    .o_wrap_label label,
+    .o_td_label,
+    .o_form_label,
+    .o_field_label,
+    label.o_form_label {
+        font-family: $ac-font-ui !important;
+        font-weight: 500 !important;
+        font-size: 0.8125rem !important; // 13px
+        line-height: 1.35 !important;
+        letter-spacing: 0.01em;
+        text-transform: none;
+        color: #5a6b85 !important;
+    }
+
+    // Group / section titles: restrained Oswald athletic headers
+    .o_horizontal_separator,
+    .o_group .o_horizontal_separator {
+        font-family: $ac-font-display !important;
+        font-weight: 600 !important;
+        font-size: 0.875rem !important; // 14px
+        line-height: 1.3 !important;
+        color: $ac-navy !important;
+        border-bottom-color: rgba(21, 101, 192, 0.22) !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding-bottom: 0.2rem;
+        margin-top: 0.65rem;
+    }
+
+    // Notebook tabs: keep stored label case always; active = highlight only
+    .o_notebook {
+        .nav-tabs {
+            border-bottom-color: $ac-border;
+
+            .nav-link {
+                font-family: $ac-font-ui !important;
+                font-weight: 600;
+                font-size: 0.8125rem !important;
+                letter-spacing: 0.02em;
+                text-transform: none !important;
+                color: #5a6b85;
+
+                &:hover { color: $ac-blue; }
+
+                &.active {
+                    font-family: $ac-font-ui !important;
+                    font-weight: 700;
+                    font-size: 0.8125rem !important;
+                    letter-spacing: 0.02em;
+                    text-transform: none !important;
+                    color: $ac-navy !important;
+                    border-color: $ac-border $ac-border $ac-card;
+                    border-top: 2px solid $ac-gold;
+                }
+            }
+        }
+    }
+
+    .o_form_statusbar {
+        background: linear-gradient(135deg, $ac-navy-dark 0%, $ac-navy 100%) !important;
+        border-bottom: 1px solid rgba(245, 166, 35, 0.28) !important;
+
+        > .o_statusbar_buttons .btn,
+        .o_statusbar_status .btn {
+            font-family: $ac-font-display !important;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        .o_statusbar_status .btn {
+            color: $ac-text-muted !important;
+            border-color: rgba(245, 166, 35, 0.14) !important;
+
+            &.btn-primary,
+            &.o_arrow_button_current {
+                color: #ffffff !important;
+                background: $ac-blue !important;
+                border-color: $ac-blue !important;
+            }
+
+            &:hover { color: $ac-gold !important; }
+        }
+    }
+
+    .oe_button_box .o_stat_button,
+    .o_stat_button {
+        border-color: rgba(21, 101, 192, 0.14) !important;
+
+        &:hover {
+            background: rgba(21, 101, 192, 0.08) !important;
+            border-color: $ac-blue !important;
+        }
+
+        .o_stat_info .o_stat_value {
+            color: $ac-navy !important;
+            font-family: $ac-font-display !important;
+        }
+
+        .o_stat_info .o_stat_text,
+        .o_stat_text {
+            font-family: $ac-font-display !important;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #5a6b85 !important;
+        }
+    }
+
+    .o_form_buttons_edit,
+    .o_form_buttons_view {
+        .btn-primary {
+            background: $ac-gold !important;
+            border-color: $ac-gold !important;
+            color: $ac-navy-dark !important;
+            font-family: $ac-font-display !important;
+        }
+
+        .btn-secondary {
+            font-family: $ac-font-display !important;
+        }
+    }
+
+    .o_field_widget input:focus,
+    .o_field_widget select:focus,
+    .o_field_widget textarea:focus,
+    .o_input:focus {
+        border-color: $ac-blue !important;
+        box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.22) !important;
+    }
+
+    a,
+    .o_field_widget.o_form_uri > span,
+    .o_field_widget.o_form_uri > a {
+        color: $ac-blue;
+
+        &:hover { color: darken($ac-blue, 8%); }
+    }
+}
+
+// Chatter
+.o_FormRenderer_chatterContainer,
+.o_mail_chatter {
+    font-family: $ac-font-ui;
+
+    .o_ChatterTopbar_button,
+    .o_chatter_button_new_message,
+    .o_chatter_button_log_note {
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// LIST VIEW
+// ══════════════════════════════════════════════════════════════════════════════
+body.o_web_client .o_list_view,
+.o_list_view {
+    font-family: $ac-font-ui !important;
+
+    // Override auction_module sticky_header.css (#f9f9f9 / #ddd)
+    .o_list_table,
+    table.o_list_table {
+        thead {
+            background: transparent !important;
+
+            > tr {
+                background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 55%, #1565c0 100%) !important;
+            }
+
+            > tr > th,
+            th {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 55%, #1565c0 100%) !important;
+                color: #f5a623 !important;
+                font-family: $ac-font-display !important;
+                font-weight: 600 !important;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                border-color: rgba(245, 166, 35, 0.22) !important;
+                border-bottom: 2px solid rgba(245, 166, 35, 0.35) !important;
+            }
+
+            // Keep selector cell on the same sports header
+            > tr > th.o_list_record_selector {
+                background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 55%, #1565c0 100%) !important;
+                color: #f5a623 !important;
+            }
+        }
+
+        tbody > tr {
+            > td {
+                font-family: $ac-font-ui !important;
+                border-color: rgba(21, 101, 192, 0.08) !important;
+                color: $ac-text;
+            }
+
+            &:hover > td {
+                background: rgba(21, 101, 192, 0.07) !important;
+            }
+
+            &.o_data_row_selected > td,
+            &.o_selected_row > td {
+                background: rgba(21, 101, 192, 0.12) !important;
+            }
+        }
+
+        tfoot > tr > td {
+            background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 100%) !important;
+            color: $ac-text-light !important;
+            font-family: $ac-font-display !important;
+            font-weight: 700;
+        }
+    }
+
+    .o_optional_columns_dropdown,
+    .o_optional_columns_dropdown_toggle {
+        color: $ac-gold !important;
+    }
+}
+
+// List record selector checkboxes (header + rows) — force sports primary
+body.o_web_client .o_list_view {
+    .o_list_record_selector {
+        .custom-control-label::before,
+        .custom-control-label::after {
+            border-radius: 3px;
+        }
+
+        .custom-control-label::before {
+            border-color: rgba($ac-blue, 0.55) !important;
+            background-color: #ffffff !important;
+        }
+
+        .custom-control-input:checked ~ .custom-control-label::before,
+        .custom-control-input:indeterminate ~ .custom-control-label::before {
+            background-color: $ac-blue !important;
+            border-color: $ac-blue !important;
+            box-shadow: 0 0 0 1px rgba($ac-gold, 0.35);
+        }
+
+        .custom-control-input:focus ~ .custom-control-label::before {
+            box-shadow: 0 0 0 0.2rem rgba($ac-blue, 0.35) !important;
+            border-color: $ac-blue !important;
+        }
+
+        // Native checkbox fallback (some browsers / OWL paths)
+        input[type="checkbox"] {
+            accent-color: $ac-blue !important;
+        }
+    }
+
+    // Any other list checkboxes (boolean columns, etc.)
+    .custom-checkbox .custom-control-input:checked ~ .custom-control-label::before,
+    .custom-checkbox .custom-control-input:indeterminate ~ .custom-control-label::before,
+    .form-check-input:checked {
+        background-color: $ac-blue !important;
+        border-color: $ac-blue !important;
+    }
+
+    .custom-checkbox .custom-control-input:focus ~ .custom-control-label::before,
+    .form-check-input:focus {
+        box-shadow: 0 0 0 0.2rem rgba($ac-blue, 0.35) !important;
+        border-color: $ac-blue !important;
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// KANBAN VIEW (core)
+// ══════════════════════════════════════════════════════════════════════════════
+.o_kanban_view {
+    background: $ac-canvas !important;
+    font-family: $ac-font-ui !important;
+
+    .o_kanban_header_title,
+    .o_column_title {
+        font-family: $ac-font-display !important;
+        font-weight: 600 !important;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .o_kanban_group {
+        background: rgba(255, 255, 255, 0.72);
+        border-radius: 8px;
+
+        .o_kanban_header {
+            background: linear-gradient(135deg, $ac-navy-dark 0%, $ac-navy 100%) !important;
+            color: #ffffff !important;
+            border-radius: 8px 8px 0 0;
+
+            .o_kanban_header_title,
+            .o_column_title {
+                color: #ffffff !important;
+            }
+
+            .o_kanban_configurator_icon,
+            .o_kanban_quick_add i,
+            .o_column_unfold,
+            .o_kanban_toggle_fold {
+                color: $ac-gold !important;
+            }
+        }
+    }
+
+    .o_kanban_record {
+        border-radius: 8px !important;
+        border: 1px solid rgba(21, 101, 192, 0.14) !important;
+        box-shadow: 0 2px 8px rgba(21, 101, 192, 0.08) !important;
+        font-family: $ac-font-ui !important;
+        background: $ac-card;
+
+        &:hover {
+            box-shadow: 0 6px 18px rgba(21, 101, 192, 0.16) !important;
+            border-color: rgba(245, 166, 35, 0.35) !important;
+        }
+
+        .o_kanban_record_title,
+        .o_kanban_record_title span,
+        .oe_kanban_details strong {
+            font-family: $ac-font-display !important;
+            letter-spacing: 0.03em;
+            color: $ac-navy-dark;
+        }
+
+        .o_field_widget {
+            font-family: $ac-font-ui !important;
+        }
+
+        .badge,
+        .o_tag {
+            font-family: $ac-font-display !important;
+            letter-spacing: 0.04em;
+        }
+
+        // Theme UI fonts must not replace FontAwesome on glyph <i> tags
+        .fa {
+            font-family: FontAwesome !important;
+            font-weight: normal !important;
+            font-style: normal !important;
+            letter-spacing: 0 !important;
+            text-transform: none !important;
+        }
+    }
+
+    .o_kanban_quick_add,
+    .o_column_quick_create {
+        color: $ac-blue !important;
+
+        &:hover { color: $ac-navy !important; }
+    }
+
+    .o_kanban_examples_pager .btn.active,
+    .o_progressbar .o_progressbar_value {
+        background: $ac-blue !important;
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// CONTROL PANEL — high specificity so sports palette always wins
+// ══════════════════════════════════════════════════════════════════════════════
+body.o_web_client .o_control_panel,
+.o_action_manager .o_control_panel,
+.o_control_panel {
+    background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 42%, #1565c0 100%) !important;
+    border-bottom: 2px solid rgba($ac-gold, 0.35) !important;
+    box-shadow: 0 3px 14px rgba(13, 27, 62, 0.35) !important;
+
+    // Bootstrap/Odoo utility classes are black (!important) — force white on dark CP
+    .text-900,
+    .text-800,
+    .text-700,
+    .text-dark,
+    .text-body,
+    .text-muted,
+    a.text-900,
+    a.text-900:hover,
+    a.text-900:focus,
+    button.text-900,
+    button.text-900:hover,
+    button.text-900:focus {
+        color: #ffffff !important;
+    }
+
+    .o_cp_top,
+    .o_cp_top_left,
+    .o_control_panel_breadcrumbs,
+    .breadcrumb,
+    .breadcrumb-item,
+    .breadcrumb-item.active,
+    .o_last_breadcrumb_item {
+        color: #ffffff !important;
+    }
+
+    .breadcrumb {
+        --bs-breadcrumb-divider-color: #{rgba($ac-gold, 0.5)};
+        --bs-breadcrumb-item-active-color: #ffffff;
+        background: transparent !important;
+
+        .breadcrumb-item,
+        .breadcrumb-item .o_back_button {
+            font-family: $ac-font-display !important;
+            color: #ffffff !important;
+
+            a {
+                color: #ffffff !important;
+                &:hover { color: $ac-gold !important; }
+            }
+
+            + .breadcrumb-item::before {
+                color: rgba($ac-gold, 0.5) !important;
+            }
+
+            &.o_back_button a::before {
+                color: rgba($ac-gold, 0.7) !important;
+            }
+        }
+
+        .breadcrumb-item.active {
+            font-family: $ac-font-display !important;
+            color: #ffffff !important;
+            border-bottom: 2px solid $ac-gold !important;
+        }
+
+        .text-900,
+        .text-muted,
+        span.text-900,
+        span.text-muted {
+            color: #ffffff !important;
+        }
+    }
+
+    .o_searchview {
+        border: 1px solid rgba($ac-gold, 0.28) !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        color: $ac-text-light !important;
+
+        &:focus-within {
+            border-color: $ac-gold !important;
+            box-shadow: 0 0 0 2px rgba($ac-gold, 0.22) !important;
+            background: rgba(255, 255, 255, 0.12) !important;
+        }
+
+        .o_searchview_input {
+            font-family: $ac-font-ui !important;
+            color: #ffffff !important;
+            background: transparent !important;
+        }
+
+        .o_searchview_facet {
+            background: rgba($ac-blue, 0.55) !important;
+            border: 1px solid rgba($ac-blue, 0.75) !important;
+            color: $ac-text-light !important;
+            font-family: $ac-font-ui !important;
+        }
+    }
+
+    .o_cp_buttons {
+        .btn-primary {
+            background: $ac-gold !important;
+            border-color: $ac-gold !important;
+            color: $ac-navy-dark !important;
+            font-family: $ac-font-display !important;
+        }
+
+        .btn-secondary {
+            background: rgba($ac-blue, 0.4) !important;
+            border: 1px solid rgba($ac-blue, 0.65) !important;
+            color: $ac-text-light !important;
+            font-family: $ac-font-display !important;
+
+            &:hover,
+            &:focus {
+                background: rgba($ac-blue, 0.65) !important;
+                color: #ffffff !important;
+            }
+        }
+    }
+
+    .o_cp_switch_buttons .btn {
+        border-color: rgba(255, 255, 255, 0.18) !important;
+        color: $ac-text-muted !important;
+
+        &.active,
+        &:hover {
+            background: rgba($ac-blue, 0.5) !important;
+            border-color: $ac-gold !important;
+            color: $ac-gold !important;
+        }
+    }
+
+    .o_pager {
+        color: $ac-text-light !important;
+
+        .o_pager_counter { font-family: $ac-font-ui !important; }
+
+        .o_pager_previous,
+        .o_pager_next {
+            background: rgba(255, 255, 255, 0.1) !important;
+            border-color: rgba($ac-gold, 0.3) !important;
+            color: $ac-text-light !important;
+
+            &:hover {
+                background: rgba($ac-blue, 0.5) !important;
+                border-color: $ac-gold !important;
+                color: $ac-gold !important;
+            }
+        }
+
+        input.o_pager_value {
+            border-color: $ac-gold !important;
+        }
+    }
+
+    // Filters / Group By / Favorites use Bootstrap btn-light (white face).
+    // Forcing light text alone made labels invisible until hover → gold.
+    .o_dropdown_toggler_btn,
+    .o_search_options .dropdown-toggle,
+    .o_search_options .btn-light,
+    .o_search_options .btn-secondary,
+    .o_cp_action_menus .dropdown-toggle,
+    .o_cp_action_menus .btn-light,
+    .o_cp_action_menus .btn-secondary {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid rgba(255, 255, 255, 0.28) !important;
+        color: #ffffff !important;
+        font-family: $ac-font-display !important;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        box-shadow: none !important;
+
+        .o_dropdown_title,
+        i,
+        .fa {
+            color: inherit !important;
+        }
+
+        &:hover,
+        &:focus,
+        &:active,
+        &.show {
+            background: rgba($ac-blue, 0.55) !important;
+            border-color: $ac-gold !important;
+            color: $ac-gold !important;
+        }
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// SHARED FIELDS / BADGES / MODALS / SCROLLBAR
+// ══════════════════════════════════════════════════════════════════════════════
+.btn-primary {
+    font-family: $ac-font-display !important;
+}
+
+.btn-secondary {
+    font-family: $ac-font-display !important;
+}
+
+.o_field_widget input,
+.o_field_widget select,
+.o_field_widget textarea,
+.o_input {
+    font-family: $ac-font-ui !important;
+}
+
+.badge.bg-primary,
+.badge-primary {
+    background: $ac-blue !important;
+}
+
+.badge.bg-warning,
+.badge-warning {
+    background: $ac-gold !important;
+    color: $ac-navy-dark !important;
+}
+
+.modal-content {
+    .modal-header {
+        background: $ac-navy-dark !important;
+        border-bottom: 2px solid $ac-gold !important;
+        font-family: $ac-font-display !important;
+    }
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(21, 101, 192, 0.35) !important;
+
+    &:hover { background: rgba(21, 101, 192, 0.55) !important; }
+}
+
+.o_notification {
+    border-left-color: $ac-gold !important;
+    font-family: $ac-font-ui !important;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AUCTION MODULE — tournament kanban cards
+// ══════════════════════════════════════════════════════════════════════════════
+.o_atk_card:hover {
+    box-shadow: 0 6px 20px rgba(21, 101, 192, 0.2) !important;
+}
+
+.o_atk_header {
+    background: linear-gradient(135deg, $ac-navy 0%, $ac-blue 55%, $ac-blue-light 100%) !important;
+}
+
+.o_atk_name,
+.o_atk_desc {
+    font-family: $ac-font-display !important;
+    letter-spacing: 0.03em;
+}
+
+.o_atk_code {
+    background: rgba(245, 166, 35, 0.16) !important;
+    border-color: rgba(245, 166, 35, 0.4) !important;
+    color: $ac-gold !important;
+    font-family: $ac-font-ui !important;
+}
+
+.o_atk_stats {
+    background: #f0f6fc !important;
+    border-bottom-color: $ac-border !important;
+}
+
+// Stat text uses UI face; icons must keep FontAwesome (do not share font-family)
+.o_atk_stat {
+    color: $ac-blue !important;
+    font-family: $ac-font-ui !important;
+}
+
+.o_atk_stat_icon,
+.o_atk_venue .fa,
+.o_atk_logo_placeholder .fa,
+.o_atk_type_badge .fa,
+.o_atk_live_badge .fa,
+.o_atk_organizer .fa,
+.o_atk_footer_right .fa {
+    font-family: FontAwesome !important;
+    font-weight: normal !important;
+    font-style: normal !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+.o_atk_stat_icon {
+    color: $ac-blue !important;
+}
+
+.o_atk_organizer .fa,
+.o_atk_footer_right .fa {
+    color: $ac-blue !important;
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AUCTION MODULE — player trading cards / generic kanban accents
+// ══════════════════════════════════════════════════════════════════════════════
+.pkc-sl-stamp {
+    background: $ac-blue !important;
+    color: $ac-gold !important;
+    box-shadow: 0 0 0 3px $ac-gold, 0 0 0 5.5px $ac-blue, 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+    font-family: $ac-font-display !important;
+}
+
+.pkc-name {
+    font-family: $ac-font-display !important;
+    color: $ac-navy-dark !important;
+}
+
+.pkc-role-badge {
+    background: linear-gradient(135deg, $ac-blue, $ac-blue-light) !important;
+    font-family: $ac-font-display !important;
+}
+
+.pkc-info-row i {
+    color: $ac-blue !important;
+}
+
+.pkc-state-ribbon {
+    font-family: $ac-font-display !important;
+}
+
+// Player kanban v2 accents (pk2-*)
+.pk2-b-role {
+    background: linear-gradient(135deg, $ac-blue, $ac-blue-light) !important;
+}
+
+.pk2-info-row i {
+    color: $ac-blue !important;
+}

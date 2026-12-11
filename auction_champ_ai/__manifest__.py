@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'AuctionChamp AI',
-    'version': '1.7.24',
+    'version': '1.7.25',
+    'post_init_hook': 'post_init_hook',
     'summary': 'AuctionChamp AI on the Gemini free tier. No paid credits.',
     'sequence': 18,
     'description': """

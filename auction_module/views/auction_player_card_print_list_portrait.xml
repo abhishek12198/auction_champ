@@ -1,102 +1,223 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-<!-- ══════════════════════════════════════════════════════════════════════
-     Registration status card — 1080 × 1920.
-     Left: night stadium, player photo, tournament logo, team mark.
-     Right: Player / Registered in the tournament theme, then that
-     tournament's own attribute rows.
-     ══════════════════════════════════════════════════════════════════════ -->
-<template id="player_card_portrait_image" name="Player Card Instagram Status Image">
-<html>
+<!-- AuctionChamp IPL player card — 1080×1920 — baked chrome asset layers -->
+
+<template id="player_card_branding" name="Player Card Branding">
+    <div class="pc-brand">
+        <t t-if="brand_logo_uri">
+            <img class="pc-brand-logo" t-att-src="brand_logo_uri" alt="AuctionChamp"/>
+        </t>
+        <div class="pc-brand-tag">THE ULTIMATE GLOBAL SPORTS AUCTION PLATFORM</div>
+    </div>
+</template>
+
+<template id="player_card_header" name="Player Card Header">
+    <div class="pc-head">
+        <div class="pc-head-left">
+            <div class="pc-chip pc-chip-card" t-attf-style="background-image:url({{ chip_blue_uri }});">
+                <span><t t-out="chip_left_label"/></span>
+            </div>
+        </div>
+        <div class="pc-head-right">
+            <t t-if="is_sold or is_unsold">
+                <div class="pc-status">
+                    <t t-if="status_icon">
+                        <span class="pc-status-ico"><t t-out="status_icon"/></span>
+                    </t>
+                    <span><t t-out="status_banner"/></span>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="pc-chip pc-chip-sport" t-attf-style="background-image:url({{ chip_gold_uri }});">
+                    <span>
+                        <t t-if="sport_icon">
+                            <span class="pc-chip-ico"><t t-out="sport_icon"/></span>
+                        </t>
+                        <t t-out="sport_label"/>
+                    </span>
+                </div>
+            </t>
+        </div>
+    </div>
+</template>
+
+<template id="player_card_hero" name="Player Card Hero">
+    <div class="pc-hero">
+        <div class="pc-photo-glow"/>
+        <t t-if="photo_uri">
+            <img t-att-class="photo_class" t-att-src="photo_uri" alt=""/>
+        </t>
+        <t t-if="is_sold and team_logo_uri">
+            <div class="pc-team-crest" t-attf-style="background-image:url({{ team_logo_uri }});"/>
+        </t>
+        <t t-if="show_registered_badge and registered_badge_uri">
+            <img class="pc-reg-badge-img" t-att-src="registered_badge_uri" alt="REGISTERED"/>
+        </t>
+    </div>
+    <div t-att-class="nameplate_class" t-attf-style="{{ nameplate_style }}">
+        <div class="pc-nameplate-inner">
+            <div class="pc-nameplate-cell">
+                <div t-att-class="name_class"><t t-out="display_name"/></div>
+            </div>
+        </div>
+    </div>
+</template>
+
+<template id="player_card_sport_role" name="Player Card Sport Role">
+    <t t-if="is_sold">
+        <div class="pc-sportbar">
+            <div class="pc-sports">
+                <t t-foreach="sports" t-as="sport">
+                    <div t-att-class="sport['active'] and 'pc-sport is-active' or 'pc-sport'">
+                        <span class="pc-sport-ico"><t t-out="sport['icon']"/></span>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+    <t t-if="role_label">
+        <div class="pc-rolebar">
+            <div class="pc-role-main">
+                <span>
+                    <t t-if="role_icon">
+                        <span class="pc-role-main-ico"><t t-out="role_icon"/></span>
+                    </t>
+                    <t t-out="role_label"/>
+                    <t t-if="role_sub">
+                        <span class="pc-role-sub-txt">| <t t-out="role_sub"/></span>
+                    </t>
+                </span>
+            </div>
+        </div>
+    </t>
+</template>
+
+<template id="player_card_attrs" name="Player Card Attributes">
+    <div class="pc-attrs">
+        <t t-if="attr_top">
+            <table class="pc-attrs-top">
+                <tr>
+                    <t t-foreach="attr_top" t-as="cell">
+                        <td>
+                            <div class="pc-tile" t-attf-style="background-image:url({{ glass_tile_uri }});">
+                                <span class="pc-tile-ico-wrap">
+                                    <span class="pc-tile-ico"><t t-out="icons[cell['icon']]"/></span>
+                                </span>
+                                <div class="pc-tile-lbl"><t t-out="cell['label']"/></div>
+                                <div class="pc-tile-val"><t t-out="cell['value']"/></div>
+                            </div>
+                        </td>
+                    </t>
+                </tr>
+            </table>
+        </t>
+        <t t-if="attr_bottom">
+            <table class="pc-attrs-bot">
+                <tr>
+                    <t t-foreach="attr_bottom" t-as="cell">
+                        <td>
+                            <div class="pc-tile-lg" t-attf-style="background-image:url({{ glass_tile_uri }});">
+                                <span class="pc-tile-ico-wrap">
+                                    <span class="pc-tile-ico"><t t-out="icons[cell['icon']]"/></span>
+                                </span>
+                                <span class="pc-tile-lg-copy">
+                                    <div class="pc-tile-lbl"><t t-out="cell['label']"/></div>
+                                    <t t-if="cell.get('pill')">
+                                        <div class="pc-tile-val">
+                                            <span class="pc-tile-pill"><t t-out="cell['value']"/></span>
+                                        </div>
+                                    </t>
+                                    <t t-elif="cell.get('gold')">
+                                        <div class="pc-tile-val is-gold"><t t-out="cell['value']"/></div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="pc-tile-val"><t t-out="cell['value']"/></div>
+                                    </t>
+                                </span>
+                            </div>
+                        </td>
+                    </t>
+                </tr>
+            </table>
+        </t>
+    </div>
+</template>
+
+<template id="player_card_sold_panel" name="Player Card Sold Panel">
+    <div class="pc-sold-wrap">
+        <t t-if="sold_points_label">
+            <div class="pc-sold-price">
+                <div class="pc-sold-for">SOLD FOR</div>
+                <div class="pc-sold-amt"><t t-out="sold_amount_display"/></div>
+            </div>
+        </t>
+        <t t-if="team_name">
+            <div class="pc-win">
+                <div class="pc-win-lbl"><span>WINNING TEAM</span></div>
+                <div class="pc-win-logo-cell">
+                    <t t-if="team_logo_uri">
+                        <div class="pc-win-logo" t-attf-style="background-image:url({{ team_logo_uri }});"/>
+                    </t>
+                </div>
+                <div class="pc-win-name"><span><t t-out="team_name"/></span></div>
+            </div>
+        </t>
+    </div>
+</template>
+
+<template id="player_card_unsold_stamp" name="Player Card Unsold Stamp">
+    <div class="pc-stamp">
+        <div class="pc-stamp-txt">UNSOLD</div>
+    </div>
+</template>
+
+<template id="player_card_footer" name="Player Card Footer">
+    <div class="pc-footer">
+        <t t-if="footer_arc_uri">
+            <img class="pc-footer-arc-img" t-att-src="footer_arc_uri" alt=""/>
+        </t>
+        <t t-if="brand_mark_uri">
+            <div class="pc-footer-mark" t-attf-style="background-image:url({{ brand_mark_uri }});"/>
+        </t>
+        <t t-elif="brand_logo_uri">
+            <div class="pc-footer-mark" t-attf-style="background-image:url({{ brand_logo_uri }});"/>
+        </t>
+    </div>
+</template>
+
+<template id="player_card_portrait_image" name="Player Card Portrait Image">
+<html lang="en">
 <head>
     <meta charset="utf-8"/>
+    <meta name="viewport" content="width=1080"/>
     <style><t t-out="css"/></style>
 </head>
 <body>
-<div class="pc">
-    <div class="pc-left">
-        <div class="pc-stadium" t-attf-style="background-image:url({{ stadium_uri }});"/>
-        <t t-if="photo_uri">
-            <div class="pc-photo" t-attf-style="background-image:url({{ photo_uri }});"/>
-        </t>
-    </div>
-    <div class="pc-right">
-        <t t-if="poster_wash_uri">
-            <div class="pc-wash" t-attf-style="background-image:url({{ poster_wash_uri }});"/>
-        </t>
-        <div class="pc-brand">
-            <t t-if="tournament_logo_uri">
-                <div class="pc-brand-mark">
-                    <div class="pc-logo" t-attf-style="background-image:url({{ tournament_logo_uri }});"/>
-                </div>
-            </t>
-            <div class="pc-brand-copy">
-                <div class="pc-tname"><t t-out="tournament.name if tournament else brand_name"/></div>
-                <t t-if="season_line">
-                    <div class="pc-season"><t t-out="season_line"/></div>
-                </t>
-                <t t-if="date_line or venue_line">
-                    <div class="pc-facts">
-                        <t t-if="date_line">
-                            <div class="pc-fact"><t t-out="date_line"/></div>
-                        </t>
-                        <t t-if="venue_line">
-                            <div class="pc-fact"><t t-out="venue_line"/></div>
-                        </t>
-                    </div>
-                </t>
-            </div>
-        </div>
-        <div class="pc-player-word">PLAYER</div>
-        <div class="pc-reg-word"><t t-out="status_word"/></div>
-        <div class="pc-namebar">
-            <t t-if="name_first">
-                <span class="pc-nf" t-attf-style="font-size:{{ name_px }}px;"><t t-out="name_first"/></span>
-                <span class="pc-nl" t-attf-style="font-size:{{ name_px }}px;"><t t-out="name_last"/></span>
-            </t>
-            <t t-else="">
-                <span class="pc-nf" t-attf-style="font-size:{{ name_px }}px;"><t t-out="name_last"/></span>
-            </t>
-        </div>
-        <div class="pc-rows">
-            <t t-foreach="rows" t-as="row">
-                <div class="pc-row">
-                    <div class="pc-ico"><div class="pc-ico-box"><t t-out="icons[row['icon']]"/></div></div>
-                    <div class="pc-meta">
-                        <div class="pc-lbl"><t t-out="row['label']"/></div>
-                        <div class="pc-val"><t t-out="row['value']"/></div>
-                    </div>
-                </div>
-            </t>
-        </div>
-        <t t-if="is_sold and (team_name or sold_points_label)">
-            <div class="pc-sold">
-                <div class="pc-sold-row">
-                    <t t-if="team_logo_uri">
-                        <div class="pc-sold-mark">
-                            <div class="pc-sold-logo" t-attf-style="background-image:url({{ team_logo_uri }});"/>
-                        </div>
-                    </t>
-                    <div class="pc-sold-copy">
-                        <t t-if="team_name">
-                            <div class="pc-sold-team"><t t-out="team_name"/></div>
-                        </t>
-                        <t t-if="sold_points_label">
-                            <div class="pc-sold-pts"><t t-out="sold_points_label"/></div>
-                        </t>
-                    </div>
-                </div>
-            </div>
-        </t>
-        <div class="pc-powered">
-            <div class="pc-edition"><t t-if="edition_line"><t t-out="edition_line"/></t></div>
-            <div class="pc-powered-label">POWERED BY</div>
-            <t t-if="brand_logo_uri">
-                <div class="pc-ac-logo" t-attf-style="background-image:url({{ brand_logo_uri }});"/>
-            </t>
-        </div>
-    </div>
+<div t-att-class="card_class">
+    <div class="pc-stadium" t-attf-style="background-image:url({{ stadium_uri }});"/>
+    <div class="pc-wash"/>
+    <div class="pc-vignette"/>
+
+    <t t-call="auction_module.player_card_branding"/>
+    <t t-call="auction_module.player_card_header"/>
+    <t t-call="auction_module.player_card_hero"/>
+    <t t-call="auction_module.player_card_sport_role"/>
+    <t t-call="auction_module.player_card_attrs"/>
+
+    <t t-if="is_sold">
+        <t t-call="auction_module.player_card_sold_panel"/>
+    </t>
+    <t t-if="is_unsold">
+        <t t-call="auction_module.player_card_unsold_stamp"/>
+    </t>
+
+    <t t-call="auction_module.player_card_footer"/>
+
+    <!-- Baked metallic gold frame on top -->
+    <t t-if="frame_uri">
+        <img class="pc-frame-img" t-att-src="frame_uri" alt=""/>
+    </t>
 </div>
 </body>
 </html>

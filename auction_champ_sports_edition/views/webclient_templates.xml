@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Oswald (athletic labels) + Barlow (UI body) — replaces Rajdhani/Bebas -->
+    <template id="webclient_sports_fonts"
+              inherit_id="auction_backend_theme.webclient_google_fonts"
+              name="AuctionChamp Sports Edition Fonts">
+        <xpath expr="//link[contains(@href, 'fonts.googleapis.com/css2')]" position="replace">
+            <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Oswald:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+        </xpath>
+        <xpath expr="//style[@id='ac-boot-critical']" position="after">
+            <style id="ac-sports-boot-overrides">
+                html, html.ac-booting { background: #0d1b3e !important; }
+                html.ac-booting body.o_web_client { background-color: #0d1b3e !important; }
+                body.o_web_client { font-family: Barlow, system-ui, sans-serif; }
+                #ac-boot-splash {
+                    font-family: Oswald, Barlow, system-ui, sans-serif !important;
+                    background:
+                        radial-gradient(ellipse 60% 52% at 8% 0%, rgba(245,166,35,0.12) 0%, transparent 62%),
+                        radial-gradient(ellipse 60% 52% at 92% 0%, rgba(245,166,35,0.12) 0%, transparent 62%),
+                        radial-gradient(ellipse 75% 55% at 50% 35%, rgba(21,101,192,0.28) 0%, transparent 70%),
+                        linear-gradient(180deg, #0d1b3e 0%, #123a8c 42%, #1565c0 72%, #0d1b3e 100%) !important;
+                }
+                #ac-boot-splash .ac-spin-ring {
+                    border-color: rgba(245,166,35,0.12) !important;
+                    border-top-color: #f5a623 !important;
+                    border-right-color: rgba(245,166,35,0.55) !important;
+                }
+                #ac-boot-splash .ac-spin-ring-inner {
+                    border-color: rgba(21,101,192,0.18) !important;
+                    border-bottom-color: #1565c0 !important;
+                    border-left-color: rgba(21,101,192,0.55) !important;
+                }
+                #ac-boot-splash .ac-spin-icon {
+                    background: linear-gradient(135deg, #123a8c 0%, #1565c0 60%, #1976d2 100%) !important;
+                    box-shadow: 0 0 18px rgba(245,166,35,0.22) !important;
+                }
+                #ac-boot-splash .ac-load-msg,
+                #ac-boot-splash .ac-load-dots span { color: #f5a623 !important; background-color: #f5a623; }
+                #ac-boot-splash .ac-load-msg { background: transparent !important; }
+                #ac-boot-splash .ac-load-dots span:nth-child(2) { background: rgba(245,166,35,0.7) !important; }
+                #ac-boot-splash .ac-load-dots span:nth-child(3) { background: rgba(245,166,35,0.45) !important; }
+                #ac-boot-splash .ac-load-wordmark {
+                    filter: drop-shadow(0 2px 8px rgba(245,166,35,0.18)) !important;
+                }
+            </style>
+        </xpath>
+    </template>
+</odoo>

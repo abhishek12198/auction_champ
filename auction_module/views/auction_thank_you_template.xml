@@ -363,6 +363,12 @@
       font-size: .75rem;
       color: var(--ty-muted);
     }
+    .ty-squad-toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .ty-btn-print {
       height: 38px;
       padding: 0 16px;
@@ -385,9 +391,16 @@
       transform: none;
       box-shadow: none;
     }
+    .ty-btn-print-poster {
+      background: linear-gradient(135deg, #c9a227, #8a6d12);
+      box-shadow: 0 8px 18px rgba(201, 162, 39, 0.28);
+    }
     html[data-theme="butterscotch"] .ty-btn-print { color: #1a1200; }
     html[data-theme="standard"] .ty-btn-print { color: #1A202C; }
     html[data-theme="lemon"] .ty-btn-print { color: #1a1608; }
+    html[data-theme="butterscotch"] .ty-btn-print-poster,
+    html[data-theme="standard"] .ty-btn-print-poster,
+    html[data-theme="lemon"] .ty-btn-print-poster { color: #1a1200; }
 
     /* Theme-aware reopen CTA */
     .ty-reopen {
@@ -689,7 +702,7 @@
 
     <section class="ty-section">
       <div class="ty-section-title">🏆 Final Team Squads</div>
-      <div class="ty-section-hint">Click a team card to view the full squad. Select teams to print rosters.</div>
+      <div class="ty-section-hint">Click a team card to view the full squad. Select teams to print rosters or squad posters.</div>
       <div class="ty-squad-toolbar" t-if="teams_payload">
         <div class="ty-squad-toolbar-left">
           <label class="ty-select-all">
@@ -698,12 +711,18 @@
           </label>
           <span class="ty-selected-count" id="ty-selected-count">0 selected</span>
         </div>
-        <button type="button" class="ty-btn-print" id="ty-print-squad" disabled="disabled">
-          Print Squad
-        </button>
+        <div class="ty-squad-toolbar-actions">
+          <button type="button" class="ty-btn-print" id="ty-print-squad" disabled="disabled">
+            Print Squad
+          </button>
+          <button type="button" class="ty-btn-print ty-btn-print-poster" id="ty-print-squad-poster" disabled="disabled">
+            Print Squad Poster
+          </button>
+        </div>
       </div>
       <div class="ty-teams" id="ty-teams"
-           t-att-data-print-url="'/%s/auction/display_auction/%s/print-roster' % (db_name, tournament.slug) if db_name and tournament and tournament.slug else ''">
+           t-att-data-print-url="'/%s/auction/display_auction/%s/print-roster' % (db_name, tournament.slug) if db_name and tournament and tournament.slug else ''"
+           t-att-data-poster-url="'/%s/auction/display_auction/%s/print-squad-poster' % (db_name, tournament.slug) if db_name and tournament and tournament.slug else ''">
         <t t-foreach="teams_payload or []" t-as="team">
           <div class="ty-team-card"
                role="button"
@@ -872,10 +891,11 @@
     if (ev.key === 'Escape') closeSquad();
   });
 
-  // ── Select / Print Squad (same report as button_print_roster) ──
+  // ── Select / Print Squad + Squad Poster ──
   var teamsWrap = document.getElementById('ty-teams');
   var selectAll = document.getElementById('ty-select-all');
   var printBtn = document.getElementById('ty-print-squad');
+  var posterBtn = document.getElementById('ty-print-squad-poster');
   var countEl = document.getElementById('ty-selected-count');
   var toastEl = document.getElementById('ty-print-toast');
   var toastTimer = null;
@@ -892,6 +912,13 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
   }
 
+  function selectedIds() {
+    return teamChecks()
+      .filter(function (c) { return c.checked; })
+      .map(function (c) { return c.value; })
+      .filter(Boolean);
+  }
+
   function syncSelectionUI() {
     var checks = teamChecks();
     var selected = checks.filter(function (c) { return c.checked; });
@@ -905,10 +932,63 @@
     if (printBtn) {
       printBtn.disabled = selected.length === 0;
     }
+    if (posterBtn) {
+      posterBtn.disabled = selected.length === 0;
+    }
     if (selectAll) {
       selectAll.checked = checks.length > 0 && selected.length === checks.length;
       selectAll.indeterminate = selected.length > 0 && selected.length < checks.length;
     }
+  }
+
+  function downloadSelected(opts) {
+    var ids = selectedIds();
+    if (!ids.length) {
+      showToast('Select at least one team to print.');
+      return;
+    }
+    var base = (teamsWrap && teamsWrap.getAttribute(opts.urlAttr)) || '';
+    if (!base) {
+      showToast(opts.missingUrlToast);
+      return;
+    }
+    var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'ids=' + encodeURIComponent(ids.join(','));
+    var btn = opts.button;
+    var label = btn.textContent;
+    var other = opts.otherButton;
+    btn.disabled = true;
+    if (other) other.disabled = true;
+    btn.textContent = ids.length > 1
+      ? opts.busyMany.replace('%d', String(ids.length))
+      : opts.busyOne;
+
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Print failed');
+        var cd = res.headers.get('Content-Disposition') || '';
+        var match = /filename=\"([^\"]+)\"/i.exec(cd);
+        var filename = (match && match[1]) || opts.fallbackName;
+        return res.blob().then(function (blob) {
+          return { blob: blob, filename: filename };
+        });
+      })
+      .then(function (payload) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(payload.blob);
+        a.download = payload.filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        showToast(opts.doneToast);
+      })
+      .catch(function () {
+        showToast(opts.failToast);
+      })
+      .finally(function () {
+        btn.textContent = label;
+        syncSelectionUI();
+      });
   }
 
   teamChecks().forEach(function (c) {
@@ -926,52 +1006,33 @@
 
   if (printBtn) {
     printBtn.addEventListener('click', function () {
-      var ids = teamChecks()
-        .filter(function (c) { return c.checked; })
-        .map(function (c) { return c.value; })
-        .filter(Boolean);
-      if (!ids.length) {
-        showToast('Select at least one team to print.');
-        return;
-      }
-      var base = (teamsWrap && teamsWrap.getAttribute('data-print-url')) || '';
-      if (!base) {
-        showToast('Print URL is not available.');
-        return;
-      }
+      downloadSelected({
+        button: printBtn,
+        otherButton: posterBtn,
+        urlAttr: 'data-print-url',
+        missingUrlToast: 'Print URL is not available.',
+        busyOne: 'Preparing PDF…',
+        busyMany: 'Preparing %d PDFs…',
+        fallbackName: 'Squad_Rosters.zip',
+        doneToast: 'Roster downloaded.',
+        failToast: 'Could not generate roster. Please try again.',
+      });
+    });
+  }
 
-      var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'ids=' + encodeURIComponent(ids.join(','));
-      var label = printBtn.textContent;
-      printBtn.disabled = true;
-      printBtn.textContent = ids.length > 1 ? ('Preparing ' + ids.length + ' PDFs…') : 'Preparing PDF…';
-
-      fetch(url, { credentials: 'same-origin' })
-        .then(function (res) {
-          if (!res.ok) throw new Error('Print failed');
-          var cd = res.headers.get('Content-Disposition') || '';
-          var match = /filename=\"([^\"]+)\"/i.exec(cd);
-          var filename = (match && match[1]) || (ids.length > 1 ? 'Squad_Rosters.zip' : 'Squad_Roster.pdf');
-          return res.blob().then(function (blob) {
-            return { blob: blob, filename: filename };
-          });
-        })
-        .then(function (payload) {
-          var a = document.createElement('a');
-          a.href = URL.createObjectURL(payload.blob);
-          a.download = payload.filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-          showToast(ids.length > 1 ? 'Roster ZIP downloaded.' : 'Roster PDF downloaded.');
-        })
-        .catch(function () {
-          showToast('Could not generate roster. Please try again.');
-        })
-        .finally(function () {
-          printBtn.textContent = label;
-          syncSelectionUI();
-        });
+  if (posterBtn) {
+    posterBtn.addEventListener('click', function () {
+      downloadSelected({
+        button: posterBtn,
+        otherButton: printBtn,
+        urlAttr: 'data-poster-url',
+        missingUrlToast: 'Squad poster URL is not available.',
+        busyOne: 'Preparing poster…',
+        busyMany: 'Preparing %d posters…',
+        fallbackName: 'Squad_Posters.zip',
+        doneToast: 'Squad poster ZIP downloaded.',
+        failToast: 'Could not generate squad posters. Please try again.',
+      });
     });
   }
 

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <delete model="ir.ui.view" id="public_live_board_facts"/>
-    <delete model="ir.model.access" id="access_auction_ai_live_fact_admin"/>
-    <delete model="ir.model.access" id="access_auction_ai_live_fact_system"/>
+    <!-- Legacy Interesting Facts xmlids are cleaned in hooks.post_init_hook.
+         Hard <delete> tags fail when those xmlids were never installed. -->
 
     <menuitem
         id="menu_auction_ai_poster"

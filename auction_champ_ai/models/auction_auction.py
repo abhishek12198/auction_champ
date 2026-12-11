@@ -1,94 +1,74 @@
 # -*- coding: utf-8 -*-
 import base64
 import io
-import shutil
-import tempfile
+import logging
+import signal
+import traceback
 import zipfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
 from odoo import _, models
 from odoo.exceptions import UserError
 
-from ..services.squad_poster import (
-    build_poster,
-    capture_height,
-    chrome_binary,
-    html_to_jpeg,
-    jpg_filename,
-    poster_font_css,
-)
+from ..services import squad_poster_pil
+from ..services.squad_poster import jpg_filename
+from ..services.squad_poster_data import build_data
+
+_logger = logging.getLogger(__name__)
 
 
 class AuctionAuction(models.Model):
     _inherit = 'auction.auction'
 
     def _ai_squad_poster_zip(self):
-        """JPG squad posters for the selected rules, packed as one zip."""
+        """JPG squad posters for the selected rules, packed as one zip.
+
+        Drawn with Pillow: no browser or Chromium is needed on the server.
+        """
         if not self:
             raise UserError(_('Select at least one auction rule.'))
-        binary = chrome_binary()
-        if not binary:
-            raise UserError(_(
-                'Chromium was not found on the server, so the squad posters '
-                'could not be saved as images.'
-            ))
-        font_css = (
-            self.env['auction.point.unit'].report_roster_display_font_css()
-            + poster_font_css()
-        )
-        View = self.env['ir.ui.view']
-        used = set()
-        jobs = []
-        for auction in self:
-            poster = build_poster(auction)
-            html = View._render_template('auction_champ_ai.ai_squad_poster_page', {
-                'posters': [poster],
-                'capture': True,
-                'font_css': font_css,
-            })
-            jobs.append((
-                jpg_filename(poster['team'] or poster['tournament'], used),
-                str(html),
-                capture_height(poster),
-            ))
 
-        workdir = tempfile.mkdtemp(prefix='asp-')
-        failed = []
-        rendered = []
+        # A big squad takes a few seconds per poster: disarm Odoo's per-request clocks.
+        prev_alarm = None
         try:
-            def _one(job):
-                name, html, height = job
+            prev_alarm = signal.signal(signal.SIGALRM, signal.SIG_IGN)
+            signal.alarm(0)
+        except Exception:
+            prev_alarm = None
+
+        finder = self.env['auction.team.player']._detect_face_box
+        used = set()
+        rendered, failed = [], []
+        try:
+            for auction in self:
+                label = ''
                 try:
-                    jpg = html_to_jpeg(html, height, binary, workdir)
+                    data = build_data(auction, finder)
+                    label = data.get('team') or data.get('tournament') or 'Squad'
+                    name = jpg_filename(label, used)
+                    rendered.append((name, squad_poster_pil.render(data)))
                 except Exception:
-                    jpg = None
-                return name, jpg
-
-            workers = min(4, max(1, len(jobs)))
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                futures = {pool.submit(_one, job): job[0] for job in jobs}
-                order = {name: index for index, (name, _html, _height) in enumerate(jobs)}
-                for future in as_completed(futures):
-                    name, jpg = future.result()
-                    rendered.append((order.get(name, 0), name, jpg))
+                    _logger.exception('Squad poster failed for auction rule %s', auction.id)
+                    failed.append((label or str(auction.id), traceback.format_exc()[-600:]))
         finally:
-            shutil.rmtree(workdir, ignore_errors=True)
+            if prev_alarm is not None:
+                try:
+                    signal.signal(signal.SIGALRM, prev_alarm)
+                except Exception:
+                    pass
 
-        rendered.sort(key=lambda item: item[0])
+        if not rendered:
+            detail = failed[0][1] if failed else ''
+            raise UserError(_('The squad posters could not be rendered.\n\n%s') % detail)
+
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
-            for _index, name, jpg in rendered:
-                if jpg:
-                    archive.writestr(name, jpg)
-                else:
-                    failed.append(name)
+            for name, jpg in rendered:
+                archive.writestr(name, jpg)
             if failed:
                 note = '%d poster(s) failed to render:\n\n%s' % (
-                    len(failed), '\n'.join(failed))
+                    len(failed), '\n\n'.join('%s\n%s' % item for item in failed))
                 archive.writestr('_FAILED.txt', note.encode('utf-8'))
-        if not any(jpg for _index, _name, jpg in rendered):
-            raise UserError(_('The squad posters could not be rendered.'))
 
         tournament = self[:1].tournament_id
         label = jpg_filename(
@@ -107,6 +87,7 @@ class AuctionAuction(models.Model):
             'datas': base64.b64encode(payload),
             'mimetype': 'application/zip',
             'res_model': 'auction.auction',
+            'res_id': self[:1].id,
         })
         return {
             'type': 'ir.actions.act_url',

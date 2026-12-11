@@ -1,0 +1,393 @@
+// Sports Edition — Tournament Settings (`.o_tournament_settings_user`)
+// Remaps TSU tokens + hardcoded chrome to royal blue / CTA gold + Oswald/Barlow.
+
+body.o_web_client .o_tournament_settings_user,
+.o_action.o_tournament_settings_user,
+.o_tournament_settings_user {
+    --tsu-navy: #{$ac-navy-dark};
+    --tsu-chrome: #{$ac-navy};
+    --tsu-page: #{$ac-canvas};
+    --tsu-card: #{$ac-card};
+    --tsu-locked: #e8f0fa;
+    --tsu-line: #{$ac-border};
+    --tsu-gold: #{$ac-gold};
+    --tsu-gold-deep: #{$ac-gold-dark};
+    --tsu-gold-soft: #{$ac-gold-dark};
+    --tsu-ink: #{$ac-navy-dark};
+    --tsu-text: #{$ac-text};
+    --tsu-dim: #5a6f8c;
+    --tsu-blue: #{$ac-blue};
+    --tsu-teal: #0f766e;
+
+    background:
+        radial-gradient(ellipse 80% 50% at 12% -8%, rgba(21, 101, 192, 0.16), transparent 55%),
+        radial-gradient(ellipse 55% 40% at 90% 0%, rgba(245, 166, 35, 0.1), transparent 50%),
+        var(--tsu-page) !important;
+    color: var(--tsu-text) !important;
+    font-family: $ac-font-ui !important;
+
+    .tsu-h,
+    .tsu-k,
+    .tsu-nav-btn,
+    .tsu-btn,
+    .tsu-top button,
+    .tsu-top-crumb,
+    .tsu-page-head .tsu-h,
+    .tsu-brand .tsu-h {
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.04em;
+    }
+
+    .tsu-sub,
+    .tsu-hint,
+    .tsu-v,
+    input,
+    select,
+    textarea,
+    label {
+        font-family: $ac-font-ui !important;
+    }
+
+    // Top chrome bar — match control panel sports gradient (never old #1a3358)
+    .tsu-top {
+        background: linear-gradient(90deg, #0d1b3e 0%, #123a8c 42%, #1565c0 100%) !important;
+        border-bottom: 2px solid rgba(245, 166, 35, 0.35) !important;
+        box-shadow: 0 3px 14px rgba(13, 27, 62, 0.28) !important;
+    }
+
+    .tsu-top-crumb {
+        color: #f5a623 !important;
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.08em !important;
+        text-transform: uppercase !important;
+    }
+
+    .tsu-crumb-dash {
+        color: rgba(255, 255, 255, 0.92) !important;
+
+        &:hover { color: #f5a623 !important; }
+    }
+
+    // ── Athletic buttons — shared shell, colors by role (like older theme) ───
+    .tsu-actions {
+        gap: 10px !important;
+    }
+
+    .tsu-top button,
+    .tsu-btn,
+    .tsu-bottom button,
+    .tsu-more-close {
+        position: relative;
+        overflow: hidden;
+        border-radius: 6px !important;
+        min-height: 38px !important;
+        padding: 9px 16px !important;
+        font-family: $ac-font-display !important;
+        font-weight: 700 !important;
+        font-size: 0.78rem !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.1em !important;
+        border-width: 1px !important;
+        border-style: solid !important;
+        border-bottom-width: 3px !important;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.28),
+            0 4px 12px rgba(13, 27, 62, 0.18) !important;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease !important;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+        }
+
+        &:hover:not(.is-disabled):not([disabled]) {
+            transform: translateY(-1px);
+            filter: brightness(1.05);
+        }
+
+        &:active:not(.is-disabled):not([disabled]) {
+            transform: translateY(1px);
+            border-bottom-width: 2px !important;
+        }
+
+        .fa { margin-right: 2px; }
+    }
+
+    // Default / blue — royal sports blue (Squad, Open, general actions)
+    .tsu-btn:not(.tsu-btn-gold):not(.tsu-btn-green):not(.tsu-btn-danger):not(.tsu-btn-teal):not(.tsu-btn-ghost):not(.tsu-btn-locked),
+    .tsu-btn.tsu-btn-blue,
+    .tsu-top .tsu-back,
+    .tsu-more-close,
+    .tsu-bottom button:not(.is-active) {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, transparent 42%),
+            linear-gradient(180deg, #1976d2 0%, #1565c0 48%, #123a8c 100%) !important;
+        border-color: #0d47a1 !important;
+        border-bottom-color: #0a3578 !important;
+        color: #ffffff !important;
+
+        &::before { background: $ac-gold; }
+        .fa { color: $ac-gold !important; }
+    }
+
+    // Save — gold CTA (key action, same role as old gold emphasis)
+    .tsu-top .tsu-save {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 45%),
+            linear-gradient(180deg, lighten($ac-gold, 10%) 0%, $ac-gold 50%, $ac-gold-dark 100%) !important;
+        border-color: darken($ac-gold-dark, 4%) !important;
+        border-bottom-color: darken($ac-gold-dark, 12%) !important;
+        color: $ac-navy-dark !important;
+
+        &::before { background: $ac-navy; }
+        .fa { color: $ac-navy-dark !important; }
+    }
+
+    // Gold — restore / posters / highlight actions
+    .tsu-btn.tsu-btn-gold {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 45%),
+            linear-gradient(180deg, lighten($ac-gold, 10%) 0%, $ac-gold 50%, $ac-gold-dark 100%) !important;
+        border-color: darken($ac-gold-dark, 4%) !important;
+        border-bottom-color: darken($ac-gold-dark, 12%) !important;
+        color: $ac-navy-dark !important;
+
+        &::before { background: linear-gradient(180deg, $ac-navy, $ac-blue); }
+        .fa { color: $ac-navy-dark !important; }
+    }
+
+    // Green — upload / export / print / create
+    .tsu-btn.tsu-btn-green {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 42%),
+            linear-gradient(180deg, #43a047 0%, #2e7d32 52%, #1b5e20 100%) !important;
+        border-color: #1a5a38 !important;
+        border-bottom-color: #12402a !important;
+        color: #ffffff !important;
+
+        &::before { background: $ac-gold; }
+        .fa { color: #c8e6c9 !important; }
+    }
+
+    // Danger — remove / destructive
+    .tsu-btn.tsu-btn-danger {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 42%),
+            linear-gradient(180deg, #ef5350 0%, #c62828 52%, #9b1c1c 100%) !important;
+        border-color: #8a1818 !important;
+        border-bottom-color: #6d1212 !important;
+        color: #ffffff !important;
+
+        &::before { background: #ffe082; }
+        .fa { color: #ffe082 !important; }
+    }
+
+    // Teal — secondary utility (distinct from blue)
+    .tsu-btn.tsu-btn-teal {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 42%),
+            linear-gradient(180deg, #26a69a 0%, #00897b 52%, #00695c 100%) !important;
+        border-color: #004d40 !important;
+        border-bottom-color: #00352c !important;
+        color: #ffffff !important;
+
+        &::before { background: $ac-gold; }
+        .fa { color: #b2dfdb !important; }
+    }
+
+    // Ghost — outline / quieter action
+    .tsu-btn.tsu-btn-ghost,
+    .tsu-top .tsu-btn-ghost {
+        background: rgba(21, 101, 192, 0.08) !important;
+        border-color: rgba(21, 101, 192, 0.35) !important;
+        border-bottom-color: rgba(21, 101, 192, 0.55) !important;
+        color: $ac-navy !important;
+        box-shadow: none !important;
+
+        &::before { background: $ac-blue; }
+        .fa { color: $ac-blue !important; }
+
+        &:hover:not(.is-disabled):not([disabled]) {
+            background: rgba(21, 101, 192, 0.16) !important;
+            border-color: $ac-gold !important;
+            color: $ac-navy-dark !important;
+        }
+    }
+
+    // Locked — muted slate
+    .tsu-btn.tsu-btn-locked,
+    .tsu-btn.is-disabled,
+    .tsu-btn[disabled] {
+        background: linear-gradient(180deg, #90a4ae 0%, #78909c 52%, #607d8b 100%) !important;
+        border-color: #546e7a !important;
+        border-bottom-color: #455a64 !important;
+        color: rgba(255, 255, 255, 0.85) !important;
+        opacity: 0.7 !important;
+        cursor: not-allowed !important;
+        filter: none !important;
+        transform: none !important;
+
+        &::before { background: rgba(255, 255, 255, 0.35); }
+        .fa { color: rgba(255, 255, 255, 0.75) !important; }
+    }
+
+    // Restore helper class if used without gold
+    .tsu-btn.tsu-btn-restore {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 45%),
+            linear-gradient(180deg, lighten($ac-gold, 10%) 0%, $ac-gold 50%, $ac-gold-dark 100%) !important;
+        border-color: darken($ac-gold-dark, 4%) !important;
+        border-bottom-color: darken($ac-gold-dark, 12%) !important;
+        color: $ac-navy-dark !important;
+
+        &::before { background: $ac-navy; }
+        .fa { color: $ac-navy-dark !important; }
+    }
+
+    // Section nav — jersey tab strip
+    .tsu-nav {
+        background: linear-gradient(180deg, #ffffff 0%, #eef4fb 100%) !important;
+        border-bottom: 2px solid rgba(21, 101, 192, 0.18) !important;
+        gap: 8px !important;
+        padding: 10px 14px !important;
+    }
+
+    .tsu-nav-btn {
+        position: relative;
+        background: #e8f0fa !important;
+        color: #5a6f8c !important;
+        border: 1px solid rgba(21, 101, 192, 0.12) !important;
+        border-radius: 6px !important;
+        font-family: $ac-font-display !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+        text-transform: uppercase !important;
+        padding: 10px 16px !important;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
+
+        &.is-active {
+            background:
+                linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 40%),
+                linear-gradient(180deg, #1976d2 0%, #1565c0 52%, #123a8c 100%) !important;
+            color: #ffffff !important;
+            border-color: #0d47a1 !important;
+            box-shadow: 0 4px 12px rgba(21, 101, 192, 0.3) !important;
+
+            &::after {
+                content: '';
+                position: absolute;
+                left: 12px;
+                right: 12px;
+                bottom: 0;
+                height: 3px;
+                border-radius: 3px 3px 0 0;
+                background: $ac-gold;
+            }
+        }
+
+        &:hover:not(.is-active) {
+            border-color: rgba(245, 166, 35, 0.55) !important;
+            color: $ac-navy !important;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(21, 101, 192, 0.12);
+        }
+    }
+
+    // Bottom sticky action bar buttons
+    .tsu-bottom {
+        button {
+            &.is-active {
+                background:
+                    linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, transparent 45%),
+                    linear-gradient(180deg, lighten($ac-gold, 8%) 0%, $ac-gold 52%, $ac-gold-dark 100%) !important;
+                color: $ac-navy-dark !important;
+                border-color: $ac-gold-dark !important;
+
+                &::before { background: $ac-navy; }
+                .fa { color: $ac-navy-dark !important; }
+            }
+        }
+    }
+
+    // Tier / chip pills — scoreboard tags
+    .tsu-tier-pill {
+        font-family: $ac-font-display !important;
+        letter-spacing: 0.06em !important;
+        text-transform: uppercase !important;
+        border-radius: 6px !important;
+        box-shadow:
+            inset 0 0 0 1px rgba(21, 101, 192, 0.18),
+            0 2px 6px rgba(13, 27, 62, 0.08) !important;
+    }
+
+    .tsu-switch-ui input:checked + .tsu-switch-track {
+        background: $ac-gold !important;
+        border-color: $ac-gold-dark !important;
+    }
+
+    .tsu-switch-ui input:checked + .tsu-switch-track .tsu-switch-knob {
+        background: $ac-navy-dark !important;
+    }
+
+    // Brand / logo
+    .tsu-title-logo-wrap {
+        border-color: rgba(245, 166, 35, 0.5) !important;
+        box-shadow: 0 2px 10px rgba(21, 101, 192, 0.12) !important;
+    }
+
+    .tsu-h {
+        color: $ac-navy-dark !important;
+        text-transform: uppercase;
+    }
+
+    // Cards
+    .tsu-card {
+        border-color: $ac-border !important;
+        box-shadow: 0 4px 16px rgba(21, 101, 192, 0.07) !important;
+    }
+
+    .tsu-card.is-gold {
+        background: linear-gradient(135deg, $ac-gold, $ac-gold-dark) !important;
+        color: $ac-navy-dark !important;
+    }
+
+    .tsu-card.is-edit {
+        background: rgba(245, 166, 35, 0.12) !important;
+        border-color: rgba(245, 166, 35, 0.45) !important;
+        box-shadow: inset 3px 0 0 $ac-gold, 0 4px 16px rgba(21, 101, 192, 0.06) !important;
+    }
+
+    .tsu-status.is-unpaid {
+        color: $ac-gold-dark !important;
+    }
+
+    // Forms / inputs focus
+    input:focus,
+    select:focus,
+    textarea:focus,
+    .tsu-input:focus,
+    .tsu-select:focus {
+        border-color: $ac-blue !important;
+        box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.22) !important;
+        outline: none;
+    }
+
+    // Tabs / chips / secondary surfaces that still hardcode old blue
+    .tsu-tab.is-active,
+    .tsu-chip.is-active,
+    .tsu-pill.is-on {
+        background: $ac-blue !important;
+        border-color: $ac-blue !important;
+        color: #ffffff !important;
+    }
+
+    a {
+        color: $ac-blue;
+
+        &:hover { color: darken($ac-blue, 8%); }
+    }
+}

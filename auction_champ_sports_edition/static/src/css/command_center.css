@@ -1,0 +1,248 @@
+/* Tournament Command Center — Sports Edition */
+
+.o_ac_command_center {
+    min-height: calc(100vh - 100px);
+    padding: 16px 18px 24px;
+    background: #eef4fb;
+    color: #0d1b3e;
+    font-family: 'Rajdhani', 'Trebuchet MS', system-ui, sans-serif;
+    box-sizing: border-box;
+}
+
+.o_ac_command_center * {
+    box-sizing: border-box;
+}
+
+.cc-hdr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.cc-hdr-text {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.cc-kicker {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1565c0;
+}
+
+.cc-title {
+    margin: 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #0d1b3e;
+    line-height: 1.2;
+}
+
+.cc-sub {
+    margin: 2px 0 0;
+    font-size: 0.9rem;
+    color: #4a5568;
+}
+
+.cc-hdr-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cc-btn {
+    border: 1px solid #c5d4e8;
+    background: #ffffff;
+    color: #0d1b3e;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.cc-btn:hover {
+    background: #eaf2fc;
+    border-color: #1565c0;
+}
+
+.cc-btn.primary {
+    background: #f5a623;
+    border-color: #f5a623;
+    color: #0d1b3e;
+}
+
+.cc-btn.primary:hover {
+    background: #d4831a;
+    border-color: #d4831a;
+}
+
+.cc-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.cc-kpi {
+    background: linear-gradient(160deg, #ffffff 0%, #eaf2fc 100%);
+    border: 1px solid #c5d4e8;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 4px 14px rgba(21, 101, 192, 0.08);
+    min-width: 0;
+}
+
+.cc-kpi-label {
+    margin: 0 0 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #4a5568;
+}
+
+.cc-kpi-value {
+    margin: 0;
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: #1565c0;
+    line-height: 1.1;
+}
+
+.cc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.cc-card {
+    background: #ffffff;
+    border: 1px solid #c5d4e8;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 4px 14px rgba(21, 101, 192, 0.06);
+    min-width: 0;
+}
+
+.cc-card h3 {
+    margin: 0 0 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #0d1b3e;
+}
+
+.cc-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e2ebf5;
+    font-size: 0.92rem;
+}
+
+.cc-row:last-child {
+    border-bottom: 0;
+}
+
+.cc-row-name {
+    font-weight: 600;
+    color: #0d1b3e;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cc-row-meta {
+    color: #4a5568;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.cc-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: #eaf2fc;
+    color: #1565c0;
+}
+
+.cc-badge.live {
+    background: rgba(245, 166, 35, 0.18);
+    color: #d4831a;
+}
+
+.cc-empty {
+    margin: 0;
+    color: #718096;
+    font-size: 0.9rem;
+}
+
+.cc-funnel {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.cc-funnel-item {
+    background: #eef4fb;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+}
+
+.cc-funnel-item strong {
+    display: block;
+    font-size: 1.25rem;
+    color: #1565c0;
+}
+
+.cc-funnel-item span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #4a5568;
+}
+
+.cc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 992px) {
+    .cc-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cc-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 576px) {
+    .o_ac_command_center {
+        padding: 12px;
+    }
+    .cc-kpis {
+        grid-template-columns: 1fr 1fr;
+    }
+    .cc-funnel {
+        grid-template-columns: 1fr 1fr;
+    }
+}

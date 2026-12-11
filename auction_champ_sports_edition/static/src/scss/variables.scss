@@ -1,0 +1,33 @@
+// AuctionChamp Sports Edition — backend helper tokens
+// Overrides auction_backend_theme $ac-* palette + typography.
+
+$ac-navy-dark:    #0d1b3e;
+$ac-navy:         #123a8c;
+$ac-blue:         #1565c0;
+$ac-blue-light:   #1976d2;
+$ac-gold:         #f5a623;   // website CTA gold — CTAs / active rail only
+$ac-gold-dark:    #d4831a;
+$ac-text-light:   rgba(255, 255, 255, 0.92);
+$ac-text-muted:   rgba(255, 255, 255, 0.55);
+$ac-glass:        rgba(255, 255, 255, 0.12);
+$ac-glass-hover:  rgba(255, 255, 255, 0.20);
+
+$ac-canvas:       #eef4fb;
+$ac-card:         #ffffff;
+$ac-border:       #c5d4e8;
+$ac-text:         #0d1b3e;
+
+$ac-sidebar-bg:   $ac-navy;
+$ac-sidebar-color: $ac-text-light;
+$ac-sidebar-width-large: 196px;
+$ac-sidebar-width-small: 72px;
+
+// Sportive type stack — Oswald for athletic labels, Barlow for readable UI
+$ac-font-display: 'Oswald', 'Arial Narrow', sans-serif;
+$ac-font-ui:      'Barlow', system-ui, -apple-system, sans-serif;
+
+$font-family-sans-serif: $ac-font-ui;
+$font-family-base:       $ac-font-ui;
+$o-font-family:          $ac-font-ui;
+
+$link-color: lighten($ac-blue, 8%);

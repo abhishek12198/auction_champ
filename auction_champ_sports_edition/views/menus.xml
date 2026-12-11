@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Command Center only additive root (existing auction_module roots unchanged) -->
+        <menuitem id="menu_command_center"
+                  name="Command Center"
+                  action="action_command_center"
+                  sequence="5"
+                  web_icon="auction_champ_sports_edition,static/src/icons/command_center.png"
+                  groups="auction_module.group_auction_group,auction_module.group_auction_player_dashboard,auction_module.group_auction_group_admin"/>
+        <record id="menu_command_center" model="ir.ui.menu">
+            <field name="parent_id" eval="False"/>
+            <field name="sequence">5</field>
+        </record>
+
+        <!-- Refresh icons on existing roots (preserve XML IDs and sequences) -->
+        <record id="auction_module.menu_action_auction_tournament" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/tournaments.png</field>
+        </record>
+        <record id="auction_module.menu_action_player_dashboard" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/dashboard.png</field>
+        </record>
+        <record id="auction_module.menu_action_launch_auction_root" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/live_auction.png</field>
+        </record>
+        <record id="auction_module.menu_action_team_pool_wizard" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/pool.png</field>
+        </record>
+        <record id="auction_module.menu_action_auction_root" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/settings.png</field>
+        </record>
+        <record id="auction_module.menu_action_payment_marker" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/payment.png</field>
+        </record>
+
+        <!-- Optional SaaS Manager root (no hard depend on ac_saas_manager) -->
+        <function model="res.users" name="_auction_sports_apply_optional_icons"/>
+    </data>
+</odoo>

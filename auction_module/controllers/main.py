@@ -2708,6 +2708,97 @@ class Auction(http.Controller):
                 ],
             )
 
+    @http.route(
+        [
+            '/<string:db_name>/auction/display_auction/<string:tournament_slug>/print-squad-poster',
+            '/<string:db_name>/auction/display_auction/<string:tournament_slug>/print-squad-poster/',
+        ],
+        type='http', auth='none', website=False, csrf=False, methods=['GET', 'POST'],
+    )
+    def display_auction_print_squad_poster(self, db_name, tournament_slug, **kw):
+        """JPG squad posters for the selected teams, packed as one ZIP.
+
+        Same team selection as Print Squad on the Thank You page. Uses the
+        Pillow squad-poster renderer from auction_champ_ai when installed.
+        """
+        with self._with_db(db_name) as ok:
+            if not ok:
+                return self._not_found()
+            tournament = self._resume_resolve_tournament(db_name, tournament_slug)
+            if not tournament:
+                return self._not_found()
+
+            raw = kw.get('ids') or request.params.get('ids') or ''
+            if isinstance(raw, (list, tuple)):
+                raw_parts = []
+                for item in raw:
+                    raw_parts.extend(str(item).split(','))
+            else:
+                raw_parts = str(raw).split(',')
+            auction_ids = []
+            for part in raw_parts:
+                part = str(part).strip()
+                if part.isdigit():
+                    auction_ids.append(int(part))
+            seen = set()
+            auction_ids = [i for i in auction_ids if not (i in seen or seen.add(i))]
+            if not auction_ids:
+                return _http_response(
+                    'No teams selected.',
+                    headers=[('Content-Type', 'text/plain; charset=utf-8')],
+                    status=400,
+                )
+
+            Auction = request.env['auction.auction'].sudo()
+            if not hasattr(Auction, '_ai_squad_poster_zip'):
+                return _http_response(
+                    'Squad posters are not available. Install AuctionChamp AI.',
+                    headers=[('Content-Type', 'text/plain; charset=utf-8')],
+                    status=501,
+                )
+
+            auctions = Auction.search([
+                ('id', 'in', auction_ids),
+                ('tournament_id', '=', tournament.id),
+            ])
+            by_id = {a.id: a for a in auctions}
+            ordered = Auction.browse([i for i in auction_ids if i in by_id])
+            if not ordered:
+                return _http_response(
+                    'No matching teams found for this tournament.',
+                    headers=[('Content-Type', 'text/plain; charset=utf-8')],
+                    status=404,
+                )
+
+            try:
+                filename, payload = ordered._ai_squad_poster_zip()
+            except Exception as exc:
+                _logger.exception(
+                    'Squad poster ZIP failed for tournament=%s auctions=%s',
+                    tournament.id, ordered.ids,
+                )
+                detail = ''
+                try:
+                    from odoo.exceptions import UserError
+                    if isinstance(exc, UserError):
+                        detail = str(exc.args[0] if exc.args else exc)
+                except Exception:
+                    detail = ''
+                return _http_response(
+                    detail or 'Could not generate squad posters.',
+                    headers=[('Content-Type', 'text/plain; charset=utf-8')],
+                    status=500,
+                )
+
+            return request.make_response(
+                payload,
+                headers=[
+                    ('Content-Type', 'application/zip'),
+                    ('Content-Length', str(len(payload))),
+                    ('Content-Disposition', 'attachment; filename="%s"' % filename),
+                ],
+            )
+
     def _roster_pdf_filename(self, auction):
         team_name = (auction.team_id.name if auction.team_id else 'Team') or 'Team'
         safe = re.sub(r'[^\w\-]+', '_', team_name).strip('_') or 'Team'
@@ -8303,7 +8394,12 @@ class Auction(http.Controller):
     @http.route('/<string:db_name>/player/card_preview/<int:player_id>',
                 type='http', auth='none', website=False, sitemap=False)
     def player_card_preview(self, db_name, player_id, **kw):
-        """Render the player card as inline HTML for preview (no PDF conversion)."""
+        """Render the 9:16 Instagram Story / registration status card as inline HTML.
+
+        Uses the same template as the JPG download so the success-page
+        iframe matches what players share. Pass ``?print=1`` to preview the
+        legacy themed PDF print card instead.
+        """
         with self._with_db(db_name) as ok:
             if not ok:
                 return self._not_found()
@@ -8311,6 +8407,73 @@ class Auction(http.Controller):
             player = request.env['auction.team.player'].sudo().browse(player_id)
             if not player.exists():
                 return self._not_found()
+
+            want_print = str(kw.get('print') or '').strip().lower() in ('1', 'true', 'yes')
+
+            if not want_print:
+                # Preferred: show the exact premium JPG that players download,
+                # so preview and share image can never drift apart.
+                try:
+                    jpg = player.render_instagram_status_jpg()
+                    if jpg:
+                        page = (
+                            '<!DOCTYPE html><html><head><meta charset="utf-8">'
+                            '<style>html,body{margin:0;padding:0;overflow:hidden;'
+                            'background:transparent}img{display:block;width:1080px;'
+                            'height:1920px}</style></head><body>'
+                            '<img alt="Player card" src="data:image/jpeg;base64,%s"/>'
+                            '</body></html>' % base64.b64encode(jpg).decode('ascii')
+                        )
+                        return request.make_response(
+                            page.encode('utf-8'),
+                            headers=[
+                                ('Content-Type', 'text/html; charset=utf-8'),
+                                ('Cache-Control', 'no-store'),
+                                ('X-Frame-Options', 'SAMEORIGIN'),
+                            ]
+                        )
+                except Exception:
+                    _logger.exception(
+                        "Player card preview JPG render failed player_id=%s", player_id)
+                try:
+                    # Fallback: standalone <html> document — same markup as download JPG.
+                    # Bust portrait CSS/asset caches so chrome rebuilds pick up.
+                    type(player)._PORTRAIT_CSS = None
+                    type(player)._BEAMS_URI = None
+                    type(player)._BRAND_LOGO = None
+                    type(player)._CARD_ASSET_URI = {}
+                    type(player)._STADIUM_CACHE = {}
+                    html_content = player._render_card_html(player)
+                except Exception:
+                    _logger.exception(
+                        "Player card preview HTML render failed player_id=%s",
+                        player_id)
+                    return self._not_found()
+
+                if isinstance(html_content, str):
+                    html_content = html_content.encode('utf-8')
+
+                cleanup = (
+                    b'<style>'
+                    b'html,body{'
+                    b'margin:0!important;padding:0!important;'
+                    b'overflow:hidden!important;'
+                    b'}'
+                    b'</style>'
+                )
+                if b'</head>' in html_content:
+                    html_content = html_content.replace(b'</head>', cleanup + b'</head>', 1)
+                else:
+                    html_content = cleanup + html_content
+
+                return request.make_response(
+                    html_content,
+                    headers=[
+                        ('Content-Type', 'text/html; charset=utf-8'),
+                        ('Cache-Control', 'no-store'),
+                        ('X-Frame-Options', 'SAMEORIGIN'),
+                    ]
+                )
 
             tournament = player.tournament_id
             theme = (tournament.player_display_template or 'vanilla') if tournament else 'vanilla'
@@ -8338,20 +8501,52 @@ class Auction(http.Controller):
                 _logger.exception("Card preview HTML render failed player_id=%s", player_id)
                 return self._not_found()
 
-            # Inject CSS to strip all extra whitespace outside the card border
+            if isinstance(html_content, str):
+                html_content = html_content.encode('utf-8')
+
+            # Report HTML wraps the standalone card document inside web.basic_layout
+            # (body.container / #wrapwrap). Prefer the inner card <html> so the iframe
+            # is not a white Bootstrap shell with empty space beside the card.
+            inner = re.search(
+                br'<html[^>]*\blang=(["\'])en\1[^>]*>.*?</html>',
+                html_content,
+                flags=re.I | re.S,
+            )
+            if inner:
+                html_content = inner.group(0)
+                # Drop print padding so the card shell fills the iframe edge-to-edge.
+                html_content = re.sub(
+                    br'(<body\b[^>]*\spadding:)10px',
+                    br'\g<1>0',
+                    html_content,
+                    count=1,
+                    flags=re.I,
+                )
+
+            # Fill the iframe: no page chrome, no forced white background, card edge-to-edge.
             cleanup = (
                 b'<style>'
                 b'html,body{'
-                b'  margin:0!important;padding:0!important;'
-                b'  overflow:hidden!important;height:auto!important;'
-                b'  background:#ffffff!important;'
+                b'margin:0!important;padding:0!important;'
+                b'overflow:hidden!important;height:auto!important;'
+                b'background:transparent!important;'
                 b'}'
-                b'.page{margin:0!important;padding:0!important;}'
+                b'body.container,#wrapwrap,main,.article,.page{'
+                b'margin:0!important;padding:0!important;'
+                b'max-width:none!important;width:100%!important;'
+                b'background:transparent!important;'
+                b'min-height:0!important;'
+                b'}'
+                b'body>div{'
+                b'max-width:none!important;width:100%!important;'
+                b'margin:0!important;'
+                b'}'
                 b'</style>'
             )
-            if isinstance(html_content, str):
-                html_content = html_content.encode('utf-8')
-            html_content = html_content.replace(b'</head>', cleanup + b'</head>', 1)
+            if b'</head>' in html_content:
+                html_content = html_content.replace(b'</head>', cleanup + b'</head>', 1)
+            else:
+                html_content = cleanup + html_content
 
         return request.make_response(
             html_content,

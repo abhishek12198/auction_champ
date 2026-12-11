@@ -19,8 +19,8 @@
           rel="stylesheet"/>
 
     <!-- Registration form CSS -->
-    <link rel="stylesheet" href="/auction_module/static/src/css/player_registration.css?v=1.5.990"/>
-    <link rel="stylesheet" href="/auction_module/static/src/css/player_registration_pro.css?v=1.6.3"/>
+    <link rel="stylesheet" href="/auction_module/static/src/css/player_registration.css?v=1.5.1095"/>
+    <link rel="stylesheet" href="/auction_module/static/src/css/player_registration_pro.css?v=1.6.4"/>
 
     <!-- ── Per-theme CSS custom properties ────────────────────── -->
     <style>
@@ -2573,9 +2573,9 @@
     var frame  = document.querySelector('.reg-card-preview-frame');
     if (!scaler || !frame) return;
 
-    var CARD_W = 832;
-    var CARD_H = 421;
-    var MAX_H  = 220;   // max displayed height — keeps preview compact
+    var CARD_W = 1080;  // Instagram Story / registration status card (9:16)
+    var CARD_H = 1920;
+    var MAX_H  = 560;   // portrait height; still fits success panel
 
     function fitCard() {
         var availW = (wrap &amp;&amp; wrap.clientWidth) ? wrap.clientWidth : scaler.parentElement.clientWidth;

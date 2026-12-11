@@ -48,7 +48,7 @@
 
     &:focus {
         border-color: $ac-blue;
-        box-shadow: 0 0 0 2px rgba(34, 82, 181, 0.2);
+        box-shadow: 0 0 0 2px rgba($ac-blue, 0.2);
     }
 }
 
@@ -151,10 +151,10 @@
     background: rgba(10, 20, 41, 0.05);
 }
 ::-webkit-scrollbar-thumb {
-    background: rgba(34, 82, 181, 0.3);
+    background: rgba($ac-blue, 0.3);
     border-radius: 3px;
 
-    &:hover { background: rgba(34, 82, 181, 0.5); }
+    &:hover { background: rgba($ac-blue, 0.5); }
 }
 
 // Toast notifications
