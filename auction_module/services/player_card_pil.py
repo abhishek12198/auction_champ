@@ -85,6 +85,25 @@ def font(fname, size):
     return f
 
 
+def _text_width(fnt, text):
+    """Width of ``text`` for FreeType and bitmap fallback fonts."""
+    if not text:
+        return 0
+    try:
+        return float(fnt.getlength(text))
+    except Exception:
+        pass
+    try:
+        bbox = fnt.getbbox(text)
+        return float(bbox[2] - bbox[0]) if bbox else 0.0
+    except Exception:
+        pass
+    try:
+        return float(fnt.getsize(text)[0])
+    except Exception:
+        return float(len(text) * getattr(fnt, 'size', 10))
+
+
 def _fa(size):
     return font('fontawesome-webfont.ttf', size)
 
@@ -110,12 +129,16 @@ def text_layer(text, fnt, fill, spacing=0, shear=0.0, pad=36):
     """Render text to a tight RGBA layer; optional letter-spacing + italic shear."""
     text = text or ''
     if spacing:
-        widths = [fnt.getlength(c) for c in text]
+        widths = [_text_width(fnt, c) for c in text]
         tw = int(sum(widths) + spacing * max(0, len(text) - 1))
     else:
-        tw = int(fnt.getlength(text))
-    asc, desc = fnt.getmetrics()
-    layer = Image.new('RGBA', (tw + 2 * pad, asc + desc + 2 * pad), (0, 0, 0, 0))
+        tw = int(_text_width(fnt, text))
+    try:
+        asc, desc = fnt.getmetrics()
+    except Exception:
+        size = int(getattr(fnt, 'size', 10) or 10)
+        asc, desc = size, max(2, size // 4)
+    layer = Image.new('RGBA', (max(1, tw) + 2 * pad, asc + desc + 2 * pad), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     if spacing:
         x = pad
@@ -137,7 +160,7 @@ def fit_font(fname, text, max_w, start, minimum=24, spacing=0):
     size = start
     while size > minimum:
         f = font(fname, size)
-        w = f.getlength(text) + spacing * max(0, len(text) - 1)
+        w = _text_width(f, text) + spacing * max(0, len(text) - 1)
         if w <= max_w:
             return f
         size -= 2
@@ -319,7 +342,7 @@ def _fit_wrapped(text, fname, max_w, start, minimum, max_lines=2, spacing=1):
     size = start
     while size >= minimum:
         f = font(fname, size)
-        if f.getlength(text) + spacing * max(0, len(text) - 1) <= max_w:
+        if _text_width(f, text) + spacing * max(0, len(text) - 1) <= max_w:
             return f, [text]
         words = text.split()
         if len(words) < 2 or max_lines < 2:
@@ -329,7 +352,7 @@ def _fit_wrapped(text, fname, max_w, start, minimum, max_lines=2, spacing=1):
         lines, cur = [], ''
         for w in words:
             trial = (cur + ' ' + w).strip()
-            if f.getlength(trial) <= max_w:
+            if _text_width(f, trial) <= max_w:
                 cur = trial
             else:
                 if cur:
@@ -339,18 +362,18 @@ def _fit_wrapped(text, fname, max_w, start, minimum, max_lines=2, spacing=1):
                     break
         if cur and len(lines) < max_lines:
             lines.append(cur)
-        if len(lines) <= max_lines and all(f.getlength(ln) <= max_w for ln in lines):
+        if len(lines) <= max_lines and all(_text_width(f, ln) <= max_w for ln in lines):
             # if leftover words remain, shrink
             used = ' '.join(lines)
             if used == text or size <= minimum:
                 return f, lines
         size -= 2
     f = font(fname, minimum)
-    if f.getlength(text) <= max_w:
+    if _text_width(f, text) <= max_w:
         return f, [text]
     # hard truncate last resort
     out = text
-    while out and f.getlength(out + '…') > max_w:
+    while out and _text_width(f, out + '…') > max_w:
         out = out[:-1]
     return f, [(out + '…') if out else text[:1]]
 
@@ -459,7 +482,7 @@ def _balanced_name_lines(text, max_w, start=42, minimum=22):
     size = start
     while size >= minimum:
         f = font(fname, size)
-        lengths = lambda s_: f.getlength(s_) + 1 * max(0, len(s_) - 1)
+        lengths = lambda s_: _text_width(f, s_) + 1 * max(0, len(s_) - 1)
         if len(words) < 2 or (lengths(text) <= max_w * 0.60):
             if lengths(text) <= max_w:
                 return f, [text]
@@ -907,7 +930,7 @@ def dedupe_cells(cells, role_sub=''):
 def _value_layer(val, max_w, color, start=50, fname='Oswald-Bold.ttf'):
     """Single line when it fits, otherwise a balanced two-line wrap."""
     f = fit_font(fname, val, max_w, start, 34, 0)
-    if f.getlength(val) <= max_w:
+    if _text_width(f, val) <= max_w:
         return text_layer(val, f, color)
     words = val.replace('(', ' (').split()
     if len(words) >= 2:
