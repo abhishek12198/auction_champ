@@ -3015,9 +3015,82 @@ class AuctionTournament(models.Model):
         part = re.sub(r'[^A-Za-z0-9]+', '_', label or 'Overall').strip('_')
         return part or 'Overall'
 
+    def _top_bid_title_parts(self):
+        """Split a 'Battle of X' name into eyebrow + main title for the premium header."""
+        name = (self.name or 'Tournament').strip()
+        m = re.match(r'^(battle\s+of)\s+(.+)$', name, flags=re.IGNORECASE)
+        if m:
+            return m.group(1).upper(), m.group(2).strip()
+        return '', name
+
+    def _top_bid_poster_pil_jpg(self, lines, scope_label, night_color=None):
+        """Premium Pillow Top 5 Bids sheet (1080×1350)."""
+        from io import BytesIO
+        from PIL import Image
+        from odoo.addons.auction_module.services import top_bid_poster_pil
+
+        self.ensure_one()
+        paint = self._top_bid_palette()
+        Player = self.env['auction.team.player']
+        eyebrow, title = self._top_bid_title_parts()
+        description = (self.description or '').strip()
+        # Category sheets: show the tier in the gold ribbon when description is empty.
+        ribbon = description
+        if night_color and scope_label and scope_label.lower() not in ('overall',):
+            ribbon = scope_label if not description else description
+
+        cards = []
+        for index, line in enumerate(lines[:5], start=1):
+            player = line.player_id
+            team = line.auction_id.team_id or player.assigned_team_id
+            photo_im = None
+            face = None
+            raw_photo = player.photo or player.photo_card
+            if raw_photo:
+                try:
+                    photo_im = Image.open(BytesIO(base64.b64decode(raw_photo)))
+                    photo_im.load()
+                except Exception:
+                    photo_im = None
+            if photo_im is not None:
+                try:
+                    face = Player._detect_face_box(photo_im.convert('RGB'))
+                except Exception:
+                    face = None
+            team_logo = None
+            if team and team.logo:
+                try:
+                    team_logo = base64.b64decode(team.logo)
+                except Exception:
+                    team_logo = team.logo
+            cards.append({
+                'name': (player.name or 'Player').upper(),
+                'role': self._top_bid_role(player),
+                'points_display': self.format_points(line.points or 0),
+                'team_name': ((team.name if team else '') or 'Team').upper(),
+                'team_logo': team_logo,
+                'photo': photo_im,
+                'face': face,
+            })
+
+        return top_bid_poster_pil.render_top_bid_poster({
+            'tournament_name': title,
+            'title_eyebrow': eyebrow,
+            'description': ribbon,
+            'scope_label': scope_label or '',
+            'edition_label': Player._CARD_EDITIONS.get(paint.get('key') or '', 'Auction Edition'),
+            'ink': paint.get('ink') or '#1e5bb8',
+            'bright': paint.get('bright') or '#f5a623',
+            'night_color': night_color,
+            'key': paint.get('key') or 'vanilla',
+            'cards': cards,
+        })
+
     def _top_bid_poster_jpg(self, lines, scope_label, scope_style, night_color=None):
         """One 1080×1350 sheet for these sales.
 
+        Prefers the premium Pillow compositor (reference look). Falls back to
+        the legacy wkhtml template if Pillow fails.
         night_color paints the sheet from a tier colour. Empty keeps the theme.
         """
         import shutil
@@ -3025,12 +3098,21 @@ class AuctionTournament(models.Model):
         self.ensure_one()
         if not lines:
             return None
+
+        try:
+            jpg = self._top_bid_poster_pil_jpg(lines, scope_label, night_color)
+            if jpg:
+                return jpg
+        except Exception:
+            _logger.exception(
+                'Premium Top 5 Bid poster failed; trying HTML fallback')
+
         Player = self.env['auction.team.player']
         binary = Player._card_render_binary()
         if not binary:
             raise UserError(_(
-                'The wkhtmltoimage tool was not found on the server, which is '
-                'required to render the posters.'
+                'Could not render the top bid poster (Pillow failed and '
+                'wkhtmltoimage was not found on the server).'
             ))
 
         paint = self._top_bid_palette()

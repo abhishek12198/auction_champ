@@ -844,12 +844,20 @@ def squad_card(canvas, p, x, y, cw, ch, pal, finder):
         put(canvas, rt, cx=x + cw / 2.0, cy=y + ch - 9 - rh / 2.0 - 1)
 
 
-def squad_rows(players):
-    """First row is the short one; fuller rows follow. At most nine per row."""
+def squad_rows(players, force_two_rows=False):
+    """First row is the short one; fuller rows follow. At most nine per row.
+
+    When ``force_two_rows`` is set (no icon players and the squad would
+    otherwise sit on a single short row), split into two rows so cards can
+    grow instead of looking like a thin strip across the poster.
+    """
     n = len(players)
     if not n:
-        return []
-    rows_n = int(math.ceil(n / 9.0))
+        return [], 0
+    if force_two_rows and n >= 2:
+        rows_n = 2
+    else:
+        rows_n = int(math.ceil(n / 9.0))
     per = int(math.ceil(n / float(rows_n)))
     first = n - per * (rows_n - 1)
     rows, idx = [players[:first]], first
@@ -879,10 +887,17 @@ def plan(d):
     if players:
         g['squad_banner'] = y + 22
         y += 72
-        rows, per = squad_rows(players)
-        cw = min(150, int((W - 2 * 34 - (per - 1) * 9) / float(per)))
+        # No icons + only one default row → two larger rows so cards aren't tiny.
+        force_two = (not icons) and 2 <= len(players) <= 9
+        rows, per = squad_rows(players, force_two_rows=force_two)
+        cw_cap = 190 if force_two else 150
+        cw = min(cw_cap, int((W - 2 * 34 - (per - 1) * 9) / float(max(1, per))))
         ch = int(cw * 1.34)
-        g.update({'rows': rows, 'per': per, 'sq_cw': cw, 'sq_ch': ch, 'sq_y0': y + 6, 'sq_gap': 12})
+        gap = 14 if force_two else 12
+        g.update({
+            'rows': rows, 'per': per, 'sq_cw': cw, 'sq_ch': ch,
+            'sq_y0': y + 6, 'sq_gap': gap,
+        })
         y = g['sq_y0'] + len(rows) * ch + (len(rows) - 1) * g['sq_gap'] + 26
     if sponsors:
         g['spons_y'] = y + 4
