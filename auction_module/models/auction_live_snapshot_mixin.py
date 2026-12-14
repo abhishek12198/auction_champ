@@ -31,8 +31,9 @@ WATCHED_FIELDS = {
         'is_on_stage': frozenset(('lb', 'pj', 'bal')),
         'state': frozenset(('lb', 'pj', 'bal')),
         # BID must refresh Live Board Redis/SSE (not only auctioneer Odoo inject).
-        'current_bid': frozenset(('lb', 'pj')),
-        'current_bid_team_id': frozenset(('lb', 'pj')),
+        # ``bal`` carries the "Now bidding" strip on Bid Summary.
+        'current_bid': frozenset(('lb', 'pj', 'bal')),
+        'current_bid_team_id': frozenset(('lb', 'pj', 'bal')),
         'owner_bid_deadline': frozenset(('pj',)),
         'owner_bid_held': frozenset(('pj',)),
         'owner_bid_hold_remaining': frozenset(('pj',)),
@@ -69,9 +70,10 @@ WATCHED_FIELDS = {
         'dice_state': frozenset(('pj',)),
         'dice_result': frozenset(('pj',)),
         'break_time_active': frozenset(('lb', 'pj')),
-        'stamp_player_id': frozenset(('lb', 'pj')),
-        'stamp_state': frozenset(('lb', 'pj')),
-        'stamp_expires_at': frozenset(('lb', 'pj')),
+        # Bid Summary "Now bidding" strip also shows the sold/unsold stamp.
+        'stamp_player_id': frozenset(('lb', 'pj', 'bal')),
+        'stamp_state': frozenset(('lb', 'pj', 'bal')),
+        'stamp_expires_at': frozenset(('lb', 'pj', 'bal')),
         'celebration_until': frozenset(('pj',)),
         'projector_board_mode': frozenset(('pj',)),
         'projector_board_reveal_until': frozenset(('pj',)),

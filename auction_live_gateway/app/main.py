@@ -98,6 +98,9 @@ def _serve_kind(db, slug, kind, wrap_jsonrpc=False):
             return _error()
         if not isinstance(bal, dict) or not isinstance(bal.get('players'), dict):
             return _miss()
+        # Bid Summary "Now bidding" strip — older snapshots lack this key.
+        if 'live' not in bal:
+            return _miss()
         bags = bal.get('players') or {}
         for bucket in ('sold', 'unsold', 'auction'):
             rows = bags.get(bucket) or []

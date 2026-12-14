@@ -174,6 +174,9 @@ def _snapshot_schema_ok(kind, payload):
         # was added must rebuild once so the socket carries names and purses.
         if 'squad_meta' not in payload:
             return False
+        # Bid Summary "Now bidding" strip (older snapshots lack the key).
+        if 'live' not in payload:
+            return False
         teams = payload.get('teams') or []
         if teams and isinstance(teams[0], dict) and 'name' not in teams[0]:
             return False

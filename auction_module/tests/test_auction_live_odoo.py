@@ -46,7 +46,7 @@ class TestLiveSnapshotOdoo(TransactionCase):
         self.assertIn(t.id, dirty)
         self.assertTrue({'lb', 'pj'} <= dirty[t.id])
 
-    def test_bid_does_not_mark_balance(self):
+    def test_bid_marks_balance_for_now_bidding_strip(self):
         t = self._make_tournament()
         player = self.env['auction.team.player'].create({
             'name': 'Bid Player',
@@ -64,7 +64,7 @@ class TestLiveSnapshotOdoo(TransactionCase):
             self.env.cr._auction_live_postcommit = False
         player.write({'current_bid': 250})
         dirty = self.env.cr._auction_live_dirty.get(t.id, set())
-        self.assertEqual(dirty, {'pj'})
+        self.assertEqual(dirty, {'lb', 'pj', 'bal'})
 
     def test_unrelated_tournament_write_skips(self):
         t = self._make_tournament()

@@ -583,8 +583,7 @@ class AuctionTournament(models.Model):
         string='Sold Sound',
         default=True,
         help='When enabled, the Projector and Live Board play a cash-register '
-             'sound once when a player is confirmed sold and the winning bid is saved. '
-             'The bid summary still uses the coin sound.',
+             'sound once when a player is confirmed sold and the winning bid is saved.',
     )
     pool_draw_json = fields.Text(
         string='Saved Pool Draw',

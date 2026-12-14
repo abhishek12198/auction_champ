@@ -262,7 +262,119 @@
     return n ? n.textContent.trim() : '';
   }
 
+  // "Now bidding" strip on the Summary tab. Fed by `payload.live` on the bal
+  // snapshot, so it follows the same SSE / poll updates as the team purses.
+  var liveFp = null;
+
+  function setText(id, text) {
+    var el = $(id);
+    if (el && el.textContent !== text) { el.textContent = text; }
+  }
+
+  function setSealArc(textId, value) {
+    var node = $(textId);
+    if (!node) { return; }
+    var path = node.querySelector('textPath');
+    if (path) { path.textContent = value; }
+  }
+
+  function paintLive(live) {
+    var box = $('live-bid');
+    if (!box) { return; }
+    if (!live) {
+      liveFp = null;
+      box.hidden = true;
+      box.classList.remove('has-bid', 'is-sold', 'is-unsold');
+      box.setAttribute('data-state', '');
+      var sealHide = $('lb-seal');
+      if (sealHide) { sealHide.hidden = true; sealHide.style.display = 'none'; }
+      return;
+    }
+    var state = live.state || 'auction';
+    var soldTeam = live.sold_team || null;
+    var bidTeam = live.bid_team || null;
+    var amount = state === 'sold'
+      ? Number(live.sold_points || live.current_bid || 0)
+      : Number(live.current_bid || 0);
+    var fp = [
+      live.id, state, live.name, live.role, live.sl_no, live.photo_url,
+      live.base_price, amount,
+      bidTeam ? bidTeam.id : '',
+      soldTeam ? soldTeam.id : '',
+      soldTeam ? soldTeam.logo_url : '',
+      live.stamp_expires_at || '',
+    ].join('\x1f');
+    if (fp === liveFp) { return; }
+    var prevBid = box.getAttribute('data-bid');
+    var prevState = box.getAttribute('data-state') || '';
+    liveFp = fp;
+    box.hidden = false;
+    box.setAttribute('data-state', state);
+    box.classList.toggle('is-sold', state === 'sold');
+    box.classList.toggle('is-unsold', state === 'unsold');
+    box.classList.toggle('has-bid', state === 'auction' && !!amount);
+
+    setText('lb-kicker',
+      state === 'sold' ? 'Sold' : (state === 'unsold' ? 'Unsold' : 'Now bidding'));
+    setText('lb-name', (live.sl_no ? '#' + live.sl_no + ' ' : '') + (live.name || '—'));
+    setText('lb-role', [live.role, live.tier_name].filter(Boolean).join(' · '));
+    setText('lb-base', live.base_price ? fmtPts(live.base_price) : '—');
+
+    if (state === 'sold') {
+      setText('lb-bid-label', 'Sold to');
+      setText('lb-bid', amount ? fmtPts(amount) : '—');
+    } else if (state === 'unsold') {
+      setText('lb-bid-label', 'Result');
+      setText('lb-bid', 'Unsold');
+    } else {
+      setText('lb-bid-label', 'Current bid');
+      setText('lb-bid', amount ? fmtPts(amount) : 'No bid yet');
+    }
+
+    var team = $('lb-team');
+    if (team) {
+      var showTeam = state === 'sold' ? soldTeam : (state === 'auction' ? bidTeam : null);
+      team.innerHTML = showTeam
+        ? (showTeam.logo_url ? '<img src="' + esc(showTeam.logo_url) + '" alt=""/>' : '') +
+          '<span>' + esc(showTeam.name || '') + '</span>'
+        : '';
+    }
+
+    var photo = $('lb-photo');
+    if (photo) {
+      photo.innerHTML = live.photo_url
+        ? '<img src="' + esc(live.photo_url) + '" alt="" decoding="async" onerror="this.style.display=\'none\'"/>'
+        : '<span class="bs2-sq-rph">&#128100;</span>';
+    }
+
+    var seal = $('lb-seal');
+    if (seal) {
+      var showSeal = state === 'sold' || state === 'unsold';
+      seal.hidden = !showSeal;
+      seal.style.display = showSeal ? '' : 'none';
+      seal.setAttribute('data-kind', state === 'unsold' ? 'unsold' : 'sold');
+      seal.setAttribute('aria-hidden', showSeal ? 'false' : 'true');
+      setSealArc('bs2SealArcTopText', state === 'sold' ? 'SOLD TO' : 'NO BID');
+      setSealArc('bs2SealArcBotText', state === 'sold'
+        ? ((soldTeam && soldTeam.name) || 'TEAM').slice(0, 18)
+        : 'UNSOLD');
+    }
+
+    box.setAttribute('data-bid', String(amount));
+    if (state === 'auction' && prevState === 'auction' && prevBid !== null && prevBid !== String(amount)) {
+      var v = $('lb-bid');
+      if (v) {
+        v.classList.remove('is-bump');
+        void v.offsetWidth;
+        v.classList.add('is-bump');
+      }
+    }
+  }
+
   window.__acTrackerOnBalance = function (payload) {
+    if (payload && Object.prototype.hasOwnProperty.call(payload, 'live')) {
+      paintLive(payload.live);
+    }
     var changed = ingestSnapshot(payload);
     if (state.tab !== 'teams' && (changed || !$('pl-list') || !$('pl-list').children.length)) {
       loadPlayers(false);
@@ -270,6 +382,8 @@
   };
 
   function boot() {
+    var seal0 = $('lb-seal');
+    if (seal0) { seal0.hidden = true; seal0.style.display = 'none'; }
     pinTop();
     window.addEventListener('resize', pinTop);
 

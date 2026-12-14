@@ -17,12 +17,12 @@ def _kinds(*names):
 
 
 class TestKindsForVals(unittest.TestCase):
-    def test_bid_dirties_live_and_projector(self):
+    def test_bid_dirties_live_projector_and_balance(self):
         kinds = kinds_for_vals('auction.team.player', {
             'current_bid': 500,
             'current_bid_team_id': 3,
         })
-        self.assertEqual(kinds, {'lb', 'pj'})
+        self.assertEqual(kinds, {'lb', 'pj', 'bal'})
         self.assertNotIn('reg', kinds)
 
     def test_player_create_dirties_register_roster(self):

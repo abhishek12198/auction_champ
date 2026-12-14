@@ -2,6 +2,37 @@
    data-screen-idle on <html> is minutes. 0 keeps the screen awake. */
 (function () {
   var root = document.documentElement;
+
+  /* Bid Summary is a silent owner display — block auction SFX on this page only.
+     Live board / projector keep their bid-bell and sold sounds. */
+  if (root.getAttribute('data-balance-json-url')) {
+    var silentTick = function (el, value, finalText) {
+      if (!el) { return; }
+      el.textContent = finalText != null ? finalText : String(value);
+    };
+    window.acPurseTick = silentTick;
+    var NativeAudio = window.Audio;
+    var sfxRe = /sold_coin|sold_kaching|bid_bell/i;
+    if (typeof NativeAudio === 'function') {
+      window.Audio = function (src) {
+        var a = new NativeAudio(src);
+        if (sfxRe.test(String(src || a.src || ''))) {
+          try { a.volume = 0; } catch (e) {}
+          a.play = function () { return Promise.resolve(); };
+        }
+        return a;
+      };
+      window.Audio.prototype = NativeAudio.prototype;
+    }
+    // If an older purse-tick script loads later, keep the silent override.
+    Object.defineProperty(window, 'acPurseTick', {
+      configurable: true,
+      enumerable: false,
+      get: function () { return silentTick; },
+      set: function () { /* ignore sounding replacements */ },
+    });
+  }
+
   var minutes = parseInt(root.getAttribute('data-screen-idle') || '0', 10);
   if (isNaN(minutes) || minutes < 0) minutes = 0;
   var idleMs = minutes * 60000;

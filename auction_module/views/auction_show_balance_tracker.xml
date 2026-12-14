@@ -21,6 +21,48 @@
     </div>
   </template>
 
+  <template id="bid_summary_tracker_live" name="Bid Summary now-bidding strip">
+    <div class="bs2-live-bid" id="live-bid" hidden="hidden" aria-live="polite" data-state="auction">
+      <div class="bs2-lb-photo" id="lb-photo"></div>
+      <div class="bs2-lb-who">
+        <div class="bs2-lb-kicker" id="lb-kicker">Now bidding</div>
+        <div class="bs2-lb-name" id="lb-name"></div>
+        <div class="bs2-lb-role" id="lb-role"></div>
+      </div>
+      <div class="bs2-lb-seal" id="lb-seal" data-kind="sold" hidden="hidden" aria-hidden="true">
+        <div class="bs2-lb-seal-ring"></div>
+        <div class="bs2-lb-seal-ring bs2-lb-seal-ring--inner"></div>
+        <svg class="bs2-lb-seal-svg" viewBox="0 0 200 200" aria-hidden="true"
+             xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+          <defs>
+            <path id="bs2SealArcTop" d="M38,58 A80,80 0 0,1 162,58"/>
+            <path id="bs2SealArcBot" d="M36,158 A80,80 0 0,0 164,158"/>
+          </defs>
+          <text id="bs2SealArcTopText" fill="currentColor" font-size="18" font-weight="800" letter-spacing="3.8">
+            <textPath xlink:href="#bs2SealArcTop" href="#bs2SealArcTop" startOffset="50%" text-anchor="middle">SOLD TO</textPath>
+          </text>
+          <text id="bs2SealArcBotText" fill="currentColor" font-size="16" font-weight="800" letter-spacing="1.4">
+            <textPath xlink:href="#bs2SealArcBot" href="#bs2SealArcBot" startOffset="50%" text-anchor="middle">TEAM</textPath>
+          </text>
+        </svg>
+        <div class="bs2-lb-seal-core">
+          <img class="bs2-lb-seal-mark" src="/auction_module/static/img/sold_overlay_gray.png?v=stamp2" alt=""/>
+        </div>
+      </div>
+      <div class="bs2-lb-stats">
+        <div class="bs2-lb-stat">
+          <div class="bs2-lb-k">Base price</div>
+          <div class="bs2-lb-v" id="lb-base">&#8212;</div>
+        </div>
+        <div class="bs2-lb-stat bs2-lb-bid" id="lb-bid-box">
+          <div class="bs2-lb-k" id="lb-bid-label">Current bid</div>
+          <div class="bs2-lb-v" id="lb-bid">&#8212;</div>
+          <div class="bs2-lb-team" id="lb-team"></div>
+        </div>
+      </div>
+    </div>
+  </template>
+
   <template id="bid_summary_tracker_board" name="Bid Summary player board">
     <div class="bs2-tracker-players" id="tracker-players">
       <div class="bs2-pl-head">

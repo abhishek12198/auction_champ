@@ -13,14 +13,13 @@
     <head>
       <meta charset="UTF-8"/>
       <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-      <script src="/auction_module/static/src/js/screen_idle.js?v=1"></script>
-      <script src="/auction_module/static/src/js/balance_purse_tick.js?v=1"></script>
-      <t t-call="auction_module.social_preview_head">
+      <script src="/auction_module/static/src/js/screen_idle.js?v=3"></script>
+<t t-call="auction_module.social_preview_head">
           <t t-set="og_page_key" t-value="'bid_summary'"/>
           <t t-set="og_record" t-value="tournament"/>
       </t>
       <script src="/auction_module/static/src/js/auction_sse_client.js"></script>
-      <link rel="stylesheet" href="/auction_module/static/src/css/bid_summary_tracker.css?v=1.5.574"/>
+      <link rel="stylesheet" href="/auction_module/static/src/css/bid_summary_tracker.css?v=1.6.7"/>
       <link href="/auction_module/static/src/assets/css/bootstrap.min.css" rel="stylesheet"/>
       <link rel="preconnect" href="https://fonts.googleapis.com"/>
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="1"/>
@@ -1310,6 +1309,7 @@
       <main class="bs2-main">
         <div class="bs2-tracker">
         <div class="bs2-tracker-teams" id="tracker-teams">
+        <t t-call="auction_module.bid_summary_tracker_live"/>
         <div class="bs2-panel" id="list-section" style="display:none">
           <div class="bs2-table-wrap">
             <table class="bs2-table">
@@ -1783,11 +1783,7 @@
               return;
             }
             if (element.textContent.trim() !== nextText) {
-              if (window.acPurseTick && /points/i.test(id || '')) {
-                window.acPurseTick(element, value, nextText);
-              } else {
-                element.textContent = nextText;
-              }
+              element.textContent = nextText;
               flashUpdate(element);
             }
           }
@@ -2004,7 +2000,7 @@
 
           function startPolling() {
             stopPolling();
-            _balanceTimer = setInterval(refreshBalance, 8000);
+            _balanceTimer = setInterval(refreshBalance, 2000);
           }
 
           if (listBtn) {
@@ -2067,7 +2063,7 @@
           }
         }());
       ]]></script>
-      <script src="/auction_module/static/src/js/bid_summary_tracker.js?v=1.5.574"></script>
+      <script src="/auction_module/static/src/js/bid_summary_tracker.js?v=1.6.6"></script>
       <script src="/auction_module/static/src/assets/bootstrap.bundle.min.js" defer="defer"></script>
     </body>
   </html>

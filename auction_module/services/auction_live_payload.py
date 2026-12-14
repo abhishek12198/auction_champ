@@ -614,6 +614,109 @@ def build_projector_payload(env, tournament, db_name):
     }
 
 
+def build_balance_live_player(env, tournament, on_stage, db_name):
+    """Player for the Bid Summary "Now bidding" strip.
+
+    Matches live-board priority: an in-auction player on stage wins; otherwise
+    a still-valid SOLD/UNSOLD stamp is shown. Mystery players stay masked until
+    revealed. Returns ``None`` when nothing should be displayed.
+    """
+    stamp_player = None
+    stamp_state = None
+    now_dt = fields.Datetime.now()
+    if (
+        tournament
+        and tournament.stamp_expires_at
+        and tournament.stamp_expires_at > now_dt
+        and tournament.stamp_player_id
+        and tournament.stamp_state in ('sold', 'unsold')
+    ):
+        stamp_player = tournament.stamp_player_id
+        stamp_state = tournament.stamp_state
+
+    player = None
+    state = None
+    if on_stage and on_stage.state == 'auction' and not on_stage._kept_out_of_auction():
+        player = on_stage
+        state = 'auction'
+    elif stamp_player:
+        player = stamp_player
+        state = stamp_state
+    elif on_stage and not on_stage._kept_out_of_auction():
+        player = on_stage
+        state = on_stage.state if on_stage.state in ('sold', 'unsold', 'auction') else None
+
+    if not player or not state:
+        return None
+
+    mystery = bool(
+        player.tier_id and player.tier_id.mystery and not player.mystery_revealed
+    )
+    base_price = player.effective_base_price or player.base_price or 0
+    # current_bid* come from the auctioneer add-on; tolerate it being absent.
+    bid = int(getattr(player, 'current_bid', 0) or 0)
+    bid_team = getattr(player, 'current_bid_team_id', False) if bid else False
+    sold_points = 0
+    sold_team = None
+
+    if state == 'sold':
+        auc_line = env['auction.auction.player'].sudo().search(
+            [('player_id', '=', player.id)], limit=1
+        )
+        sold_points = int(auc_line.points or 0) if auc_line else bid
+        team = player.assigned_team_id or (bid_team if bid_team else False)
+        if team:
+            sold_team = {
+                'id': team.id,
+                'name': team.name or '',
+                'logo_url': (
+                    _public_img_url(
+                        db_name, 'auction.team', team.id, 'logo',
+                        team.write_date,
+                    ) if _has_binary(team, 'logo') else ''
+                ),
+            }
+        bid = sold_points or bid
+        bid_team = False
+
+    return {
+        'id': player.id,
+        'state': state,
+        'sl_no': 0 if mystery else (player.sl_no or 0),
+        'name': 'Mystery Player?' if mystery else (player.name or ''),
+        'role': '' if mystery else (player.role or ''),
+        'tier_name': '' if mystery else (
+            player.tier_id.name if player.tier_id else ''
+        ),
+        'photo_url': (
+            '/auction_module/static/img/default_icon.png' if mystery
+            else (
+                _public_img_url(
+                    db_name, 'auction.team.player', player.id, 'photo',
+                    player.write_date, sz='sq',
+                ) if _has_binary(player, 'photo') else ''
+            )
+        ),
+        'base_price': base_price,
+        'current_bid': bid if state == 'auction' else sold_points or bid,
+        'bid_team': {
+            'id': bid_team.id,
+            'name': bid_team.name or '',
+            'logo_url': (
+                _public_img_url(
+                    db_name, 'auction.team', bid_team.id, 'logo',
+                    bid_team.write_date,
+                ) if _has_binary(bid_team, 'logo') else ''
+            ),
+        } if (state == 'auction' and bid_team) else None,
+        'sold_points': sold_points if state == 'sold' else 0,
+        'sold_team': sold_team if state == 'sold' else None,
+        'stamp_expires_at': (
+            _stamp_iso(tournament) if state in ('sold', 'unsold') else None
+        ),
+    }
+
+
 def build_balance_payload(env, tournament):
     """Bid Summary JSON dict. ``max_call`` is computed here, not on every viewer poll
     when Redis serves the snapshot.
@@ -660,6 +763,7 @@ def build_balance_payload(env, tournament):
     buckets, counts = build_balance_player_buckets(env, tournament)
     desc = ((tournament.description or '').strip() if tournament else '')
     return {
+        'live': build_balance_live_player(env, tournament, on_stage, db_name),
         'teams': teams_data,
         'player_counts': counts,
         'players': buckets,
