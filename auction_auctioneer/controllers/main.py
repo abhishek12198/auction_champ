@@ -372,7 +372,7 @@ class AuctionAuctioneerController(http.Controller):
                 'mystery_revealed': mystery_revealed,
                 'awaiting_reveal': awaiting_reveal,
                 'bid_timer': (
-                    current_player.get_owner_bid_timer_state()
+                    current_player.get_owner_bid_timer_state(try_automatic=True)
                     if hasattr(current_player, 'get_owner_bid_timer_state')
                     else {'enabled': False, 'seconds': 0, 'remaining': 0, 'frozen': False, 'running': False}
                 ),

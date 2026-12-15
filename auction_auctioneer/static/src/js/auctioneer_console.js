@@ -595,7 +595,9 @@
             t.frozen = true;
             t.running = false;
             el.className = 'ac-owner-bid-timer is-frozen';
-            el.textContent = 'Time up — last bid stands. Mark Sold or Unsold';
+            el.textContent = t.automatic
+                ? 'Time up — auto Sold / Unsold'
+                : 'Time up — last bid stands. Mark Sold or Unsold';
             return;
         }
         var hasBid = state.currentPlayer && (state.currentPlayer.current_bid || 0) > 0;
@@ -607,19 +609,21 @@
 
     function syncOwnerBidTimer(timer) {
         timer = timer || {};
+        var automatic = !!timer.automatic_sold_unsold;
         if (!timer.enabled) {
-            state.ownerBidTimer = {enabled: false};
+            state.ownerBidTimer = {enabled: false, automatic: automatic};
         } else if (timer.frozen) {
-            state.ownerBidTimer = {enabled: true, frozen: true, running: false};
+            state.ownerBidTimer = {enabled: true, frozen: true, running: false, automatic: automatic};
         } else if (timer.running) {
             state.ownerBidTimer = {
                 enabled: true,
                 frozen: false,
                 running: true,
+                automatic: automatic,
                 remainUntil: Date.now() + Math.max(0, (timer.remaining || 0) * 1000),
             };
         } else {
-            state.ownerBidTimer = {enabled: true, frozen: false, running: false};
+            state.ownerBidTimer = {enabled: true, frozen: false, running: false, automatic: automatic};
         }
         paintOwnerBidTimer();
         if (!state._ownerBidTimerTick) {

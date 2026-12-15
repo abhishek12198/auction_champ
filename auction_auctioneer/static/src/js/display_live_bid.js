@@ -445,6 +445,15 @@
         }
         if (p && p.state === 'auction') {
             var leavingSale = !playerCache || playerCache.state !== 'auction' || Number(playerCache.id) !== Number(p.id);
+            // Capture before merge — owner/SSE bids update Current Bid via paintBidHero
+            // but team tiles need a fresh /auction/auctioneer/data poll for next_bid.
+            var prevBid = playerCache ? Number(playerCache.current_bid || 0) : 0;
+            var prevLeadId = 0;
+            if (playerCache && playerCache.current_bid_team) {
+                prevLeadId = Number(playerCache.current_bid_team.id || 0);
+            } else if (playerCache && playerCache.current_bid_team_id) {
+                prevLeadId = Number(playerCache.current_bid_team_id.id || playerCache.current_bid_team_id || 0);
+            }
             heroResultHold = null;
             playerCache = Object.assign({}, playerCache || {}, p);
             var live = playerCache;
@@ -452,8 +461,14 @@
             var liveAmt = live && live.state === 'sold'
                 ? Number(live.sold_points || live.current_bid || 0)
                 : Number((live && live.current_bid) || 0);
+            var nextBid = Number((live && live.current_bid) || 0);
+            var nextLeadId = liveLead ? Number(liveLead.id || 0) : 0;
             paintBidHero(liveLead, liveLead ? logoUrl(liveLead) : '', liveAmt);
-            if (leavingSale) pollSoon();
+            // Always refresh tiles on live auction SSE: next_bid is not in the
+            // projector payload, and SSE stops the HTTP interval poll.
+            if (leavingSale || nextBid !== prevBid || nextLeadId !== prevLeadId || nextBid > 0) {
+                pollSoon();
+            }
         }
     }
 
@@ -1271,10 +1286,15 @@
             try { payload = ev && ev.data ? JSON.parse(ev.data) : null; } catch (e1) { payload = null; }
             if (!payload) return;
             applyProjectorSnapshot(payload);
+            // Belt-and-suspenders: any projector update while a player is in
+            // auction must refresh team next_bid tiles (owner bids especially).
+            var livePlayer = payload.player || payload.current_player;
+            if (livePlayer && livePlayer.state === 'auction') {
+                pollSoon();
+            }
             var recovered = window.AuctionConnectivity ? window.AuctionConnectivity.noteSuccess() : false;
             if (recovered) {
-                var p = payload.player || payload.current_player;
-                recoverPlayerZoneIfStale(p && p.id);
+                recoverPlayerZoneIfStale(livePlayer && livePlayer.id);
             }
         }
         es.addEventListener('snapshot', onEvt);
