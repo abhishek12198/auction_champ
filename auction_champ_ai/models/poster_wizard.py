@@ -61,7 +61,11 @@ class AuctionAiPosterWizard(models.TransientModel):
             'view_mode': 'form',
             'views': [(view.id, 'form')],
             'target': 'current',
-            'context': {'form_view_initial_mode': 'edit'},
+            'context': {
+                'form_view_initial_mode': 'edit',
+                'ac_setup_wizard': True,
+                'ac_setup_step': 'header',
+            },
         }
 
     def _create_tournament(self, raw, data):
@@ -106,6 +110,7 @@ class AuctionAiPosterWizard(models.TransientModel):
         if logo:
             vals['logo'] = base64.b64encode(logo)
         Tournament = self.env['auction.tournament']
+        vals = Tournament._ac_organizer_vals(vals)
         if Tournament.check_access_rights('create', raise_exception=False):
             return Tournament.create(vals)
         tournament = Tournament.sudo().create(vals)

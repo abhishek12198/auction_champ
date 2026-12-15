@@ -61,6 +61,16 @@ class AuctionTournament(models.Model):
              '0 turns the window off. Each new bid gives the other owners this full time again. '
              'If nobody raises in time, bidding closes for every owner except the one who bid last.',
     )
+    # Also defined on auction_module; kept here so auction_owner upgrades always
+    # register the field before this module's form inherit is validated.
+    automatic_sold_unsold = fields.Boolean(
+        string='Fully Automated Auction',
+        default=False,
+        help='When enabled, after the owner bid window expires the player is marked Sold '
+             'if any team bid, or Unsold if nobody bid, and display_auction loads the next player. '
+             'When disabled, Sold / Unsold stay manual (current behaviour). '
+             'Requires Owner Bid Window (seconds) greater than 0.',
+    )
 
     # ── Bid Revoke settings ───────────────────────────────────────────────
     revoke_enabled = fields.Boolean(

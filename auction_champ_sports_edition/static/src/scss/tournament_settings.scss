@@ -390,4 +390,117 @@ body.o_web_client .o_tournament_settings_user,
 
         &:hover { color: darken($ac-blue, 8%); }
     }
+
+    // Mobile / small screens — compact action buttons so more fit without scrolling
+    @media (max-width: 768px) {
+        .tsu-actions {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 5px !important;
+            margin-bottom: 8px !important;
+        }
+
+        .tsu-nav {
+            gap: 4px !important;
+            padding: 6px 8px !important;
+        }
+
+        .tsu-nav-btn {
+            padding: 5px 8px !important;
+            font-size: 9px !important;
+            letter-spacing: 0.04em !important;
+            min-height: 26px !important;
+            border-radius: 4px !important;
+
+            &.is-active::after {
+                left: 8px !important;
+                right: 8px !important;
+                height: 2px !important;
+            }
+        }
+
+        .tsu-top button,
+        .tsu-btn,
+        .tsu-bottom button,
+        .tsu-more-close {
+            min-height: 28px !important;
+            padding: 4px 8px !important;
+            font-size: 9px !important;
+            letter-spacing: 0.04em !important;
+            border-radius: 4px !important;
+            border-bottom-width: 2px !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                0 1px 4px rgba(13, 27, 62, 0.12) !important;
+
+            &::before {
+                width: 3px !important;
+            }
+
+            &:hover:not(.is-disabled):not([disabled]) {
+                transform: none;
+            }
+
+            .fa {
+                font-size: 0.9em !important;
+                margin-right: 1px !important;
+            }
+        }
+
+        .tsu-bottom {
+            gap: 4px !important;
+            padding: 6px 8px !important;
+
+            button {
+                flex: 1 1 0;
+                min-width: 0;
+            }
+        }
+
+        .tsu-page-head .tsu-h {
+            font-size: 0.95rem !important;
+        }
+
+        .tsu-more-sheet {
+            padding: 8px !important;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 5px !important;
+
+            .tsu-nav-btn {
+                width: 100% !important;
+                min-height: 28px !important;
+                padding: 5px 6px !important;
+                font-size: 9px !important;
+                letter-spacing: 0.03em !important;
+                white-space: normal !important;
+                line-height: 1.2 !important;
+            }
+
+            .tsu-more-close {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    @media (max-width: 480px) {
+        .tsu-actions {
+            gap: 4px !important;
+        }
+
+        .tsu-top button,
+        .tsu-btn,
+        .tsu-bottom button,
+        .tsu-more-close {
+            min-height: 26px !important;
+            padding: 3px 6px !important;
+            font-size: 8px !important;
+            letter-spacing: 0.02em !important;
+        }
+
+        .tsu-nav-btn {
+            padding: 4px 6px !important;
+            font-size: 8px !important;
+        }
+    }
 }

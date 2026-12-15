@@ -244,32 +244,37 @@
       var heroAvailW = Math.max(80, (hero.clientWidth || availW) - 8);
       fitW = Math.floor((heroAvailW - Math.max(0, heroCount - 1) * heroGap) / heroCount);
     }
+
+    // When icons are present, squad photos stay at 90% of the icon side
+    // (icon = 100 → squad = 90). Size both from the same fit so leftover
+    // height does not shrink the grid cards into tiny squares.
+    var ICON_TO_SQUAD = 0.9;
     var heroSide = 0;
+    var cardW;
+    var cardH;
+    var heroBlock = 0;
     if (heroCount) {
-      var maxByHeight = Math.floor(availH * (heroCount === 1 ? 0.46 : 0.38));
-      heroSide = Math.max(110, Math.min(fitW, maxByHeight, 300));
-    }
-    var heroBlock = heroCount ? (heroSide + heroExtra) : 0;
-    var gridAvail = Math.max(96, availH - heroBlock);
-    var rowH = Math.max(56, Math.floor((gridAvail - (rows - 1) * rowGap) / rows));
-    var cardW = Math.min(colW, rowH);
-    var cardH = cardW;
-    if (cardW < 48) cardW = Math.max(40, colW);
-    if (heroCount) cardH = cardW;
-    if (heroCount && heroSide < cardW + 28) {
-      var want = Math.min(fitW, cardW + 48, 300);
-      var grow = want - heroSide;
-      if (grow > 0 && gridAvail - grow > rows * 56) {
-        heroSide = want;
-        heroBlock = heroSide + heroExtra;
-        gridAvail = Math.max(96, availH - heroBlock);
-        rowH = Math.max(56, Math.floor((gridAvail - (rows - 1) * rowGap) / rows));
-        cardW = Math.min(colW, rowH);
-        cardH = cardW;
-        if (cardW < 48) cardW = Math.max(40, colW);
+      var gridGaps = Math.max(0, rows - 1) * rowGap;
+      var heightBudget = Math.max(120, availH - heroExtra - gridGaps);
+      // heroSide + rows * (0.9 * heroSide) <= heightBudget
+      var byHeight = Math.floor(heightBudget / (1 + ICON_TO_SQUAD * rows));
+      var byWidth = Math.min(fitW, Math.floor(colW / ICON_TO_SQUAD), 300);
+      heroSide = Math.max(96, Math.min(byHeight, byWidth));
+      cardW = Math.max(48, Math.floor(heroSide * ICON_TO_SQUAD));
+      if (cardW > colW) {
+        cardW = colW;
+        heroSide = Math.min(fitW, Math.floor(cardW / ICON_TO_SQUAD), 300);
+        cardW = Math.max(48, Math.floor(heroSide * ICON_TO_SQUAD));
       }
+      cardH = cardW;
+      heroBlock = heroSide + heroExtra;
+      applyCardBox(heroCards, heroSide, heroSide);
+    } else {
+      var rowH = Math.max(56, Math.floor((availH - (rows - 1) * rowGap) / rows));
+      cardW = Math.min(colW, rowH);
+      cardH = cardW;
+      if (cardW < 48) cardW = Math.max(40, colW);
     }
-    if (heroCount) applyCardBox(heroCards, heroSide, heroSide);
 
     rowsEls.forEach(function (row) {
       var cards = row.querySelectorAll('.sp-card');

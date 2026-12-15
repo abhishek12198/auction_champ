@@ -19,14 +19,18 @@
         groups="auction_module.group_auction_group_admin"
         sequence="40"/>
 
+    <!-- Tournament(s) must stay split:
+         - Admin menu → Administrators only
+         - SaaS menu  → SaaS account users only
+         Plain Auction / User must NOT see either root (they use Player Dashboard).
+         Explicit reset undoes an earlier AI change that opened the admin menu
+         to all Auction Users and hid the SaaS copy. -->
     <record id="auction_module.menu_action_auction_tournament" model="ir.ui.menu">
-        <field name="groups_id" eval="[(4, ref('auction_module.group_auction_group'))]"/>
+        <field name="groups_id" eval="[(6, 0, [ref('auction_module.group_auction_group_admin')])]"/>
     </record>
-
-    <!-- Account users already imply Auction / User, so they use the menu above.
-         Leave the SaaS copy hidden so Tournament(s) appears once. -->
     <record id="ac_saas_manager.menu_saas_tournament" model="ir.ui.menu">
-        <field name="active" eval="False"/>
+        <field name="active" eval="True"/>
+        <field name="groups_id" eval="[(6, 0, [ref('ac_saas_manager.group_saas_account_user')])]"/>
     </record>
 
     <menuitem

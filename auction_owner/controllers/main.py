@@ -512,7 +512,7 @@ class AuctionOwnerController(http.Controller):
                 'sold_points': sold_points,
                 'batting_style': '' if mystery_hidden else (current_player.batting_style or ''),
                 'bowling_style': '' if mystery_hidden else (current_player.bowling_style or ''),
-                'bid_timer': current_player.get_owner_bid_timer_state(),
+                'bid_timer': current_player.get_owner_bid_timer_state(try_automatic=True),
                 'age': '' if mystery_hidden else (profile.get('age') or ''),
                 'location': '' if mystery_hidden else (profile.get('location') or ''),
                 'mobile': '' if mystery_hidden else (profile.get('mobile') or ''),

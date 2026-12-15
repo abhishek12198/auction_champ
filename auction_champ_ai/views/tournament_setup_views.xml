@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_auction_tournament_form_setup" model="ir.ui.view">
+        <field name="name">auction.tournament.form.setup</field>
+        <field name="model">auction.tournament</field>
+        <field name="inherit_id" ref="auction_module.view_auction_tournament_form"/>
+        <field name="arch" type="xml">
+            <form position="attributes">
+                <attribute name="js_class">auction_tournament_setup_form</attribute>
+            </form>
+            <xpath expr="//form/sheet/div[hasclass('d-flex') and hasclass('align-items-start')]" position="attributes">
+                <attribute name="class" add="o_ac_title_block" separator=" "/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

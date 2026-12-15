@@ -2,7 +2,8 @@
 <templates xml:space="preserve">
 
     <t t-name="auction_backend_theme.AppsBar" owl="1">
-        <div class="ac-apps-sidebar-panel">
+        <div class="ac-apps-sidebar-panel"
+             t-att-class="{ 'ac-sidebar-is-folded': state.folded }">
             <!-- Logo at top of sidebar -->
             <a href="/"
                class="ac-sidebar-logo-wrap"
@@ -27,19 +28,23 @@
                             t-att-data-menu-id="app.id"
                             t-att-data-menu-xmlid="app.xmlid"
                             t-att-data-action-id="app.actionID or false"
+                            t-att-data-menu-name="app.name"
                             class="nav-link ac-sidebar-link"
                             role="menuitem"
-                            t-att-title="app.name"
+                            t-att-aria-label="app.name"
+                            t-att-title="state.folded ? app.name : ''"
                         >
                             <img
                                 t-if="app.webIconData"
                                 class="ac-sidebar-icon"
                                 t-attf-src="data:image/png;base64,{{ app.webIconData }}"
+                                t-att-alt="app.name"
                             />
                             <img
                                 t-else=""
                                 class="ac-sidebar-icon"
                                 src="/auction_backend_theme/static/img/default_icon.png"
+                                t-att-alt="app.name"
                             />
                             <span class="ac-sidebar-name">
                                 <t t-esc="app.name"/>
@@ -48,6 +53,16 @@
                     </li>
                 </t>
             </ul>
+            <!-- Expand / fold toggle -->
+            <button type="button"
+                    class="ac-sidebar-fold-btn"
+                    t-on-click="toggleFold"
+                    t-att-aria-pressed="state.folded ? 'true' : 'false'"
+                    t-att-title="state.folded ? 'Expand menu' : 'Fold menu'"
+                    t-att-aria-label="state.folded ? 'Expand menu' : 'Fold menu'">
+                <i t-att-class="state.folded ? 'fa fa-angle-right' : 'fa fa-angle-left'"
+                   aria-hidden="true"/>
+            </button>
         </div>
     </t>
 

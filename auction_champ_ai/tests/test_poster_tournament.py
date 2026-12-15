@@ -122,6 +122,9 @@ class TestPosterTournament(TransactionCase):
         self.assertTrue(tournament.ai_has_gaps)
         self.assertEqual(action['views'][0][0], self.env.ref('auction_module.view_auction_tournament_form').id)
         self.assertEqual(action['context']['form_view_initial_mode'], 'edit')
+        self.assertTrue(action['context']['ac_setup_wizard'])
+        self.assertEqual(action['context']['ac_setup_step'], 'header')
+        self.assertFalse(tournament.organizer_uid)
         self.assertEqual(action['target'], 'current')
         log = self.env['auction.ai.request'].search([
             ('use_case', '=', 'poster_tournament'),
@@ -225,8 +228,11 @@ class TestPosterTournament(TransactionCase):
             action = wizard.action_submit()
         tournament = self.env['auction.tournament'].browse(action['res_id'])
         self.assertEqual(tournament.name, 'City Premier League')
+        self.assertEqual(tournament.organizer_uid, user)
+        self.assertIn(user, tournament.organizer_uids)
         self.assertIn(tournament, user.tournament_ids)
         self.assertEqual(user.tournament_id, tournament)
+        self.assertEqual(action['context']['ac_setup_step'], 'header')
         tournament.with_user(user).write({'description': 'Filled by the organiser'})
         self.assertEqual(tournament.description, 'Filled by the organiser')
 
@@ -241,3 +247,30 @@ class TestPosterTournament(TransactionCase):
             self.env['auction.ai.poster.wizard'].with_user(user).create({
                 'poster': self.poster,
             })
+
+    def test_auction_user_setup_assigns_the_signed_in_organizer(self):
+        user = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Setup User',
+            'login': 'setup_user_test',
+            'email': 'setup_user_test@example.com',
+            'groups_id': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref('auction_module.group_auction_group').id,
+            ])],
+        })
+        action = self.env['auction.tournament'].with_user(user).create_from_setup({
+            'name': 'Manual Cup',
+            'tournament_type': 'football',
+            'description': 'Evening league',
+        }, 'teams')
+        tournament = self.env['auction.tournament'].browse(action['res_id'])
+        self.assertEqual(tournament.name, 'Manual Cup')
+        self.assertEqual(tournament.tournament_type, 'football')
+        self.assertEqual(tournament.description, 'Evening league')
+        self.assertEqual(tournament.organizer_uid, user)
+        self.assertIn(user, tournament.organizer_uids)
+        self.assertIn(tournament, user.tournament_ids)
+        self.assertTrue(action['context']['ac_setup_wizard'])
+        self.assertEqual(action['context']['ac_setup_step'], 'teams')
+        with self.assertRaises(UserError):
+            self.env['auction.tournament'].create_from_setup({'name': 'Admin path'})

@@ -292,10 +292,9 @@ def auction_backend_home_url(tournament=None):
     (URL action), they loop back to this rules lock screen.
     """
     user = request.env.user
-    # Auction users and SaaS account users (they imply Auction / User)
-    # land on Tournament(s). Administrators can open one tournament's form.
-    if user.has_group('auction_module.group_auction_group'):
-        if tournament and user.has_group('auction_module.group_auction_group_admin'):
+    # Administrators → admin Tournament(s); optional deep-link to one form.
+    if user.has_group('auction_module.group_auction_group_admin'):
+        if tournament:
             url = _auction_web_action_href(
                 'auction_module.action_auction_tournament', tournament,
             )
@@ -307,7 +306,15 @@ def auction_backend_home_url(tournament=None):
         )
         if url:
             return url
-    # Auction organiser → Player Dashboard (Tournament Settings lives there)
+    # SaaS account users → their own Tournament(s) menu (not the admin one).
+    if user.has_group('ac_saas_manager.group_saas_account_user'):
+        url = _auction_web_menu_action_href(
+            'ac_saas_manager.menu_saas_tournament',
+            'ac_saas_manager.action_saas_tournament',
+        )
+        if url:
+            return url
+    # Plain Auction / User organiser → Player Dashboard (no Tournament root menu).
     url = _auction_web_menu_action_href(
         'auction_module.menu_action_player_dashboard',
         'auction_module.action_player_dashboard_client',
@@ -1312,11 +1319,78 @@ class Auction(http.Controller):
         if not player or not player.exists() or not hasattr(player, 'get_owner_bid_timer_state'):
             return {'enabled': False}
         try:
-            state = player.get_owner_bid_timer_state()
+            # try_automatic=True resolves Sold/Unsold when Fully Automated Auction
+            # is enabled and the owner bid window has frozen (auction_owner).
+            state = player.get_owner_bid_timer_state(try_automatic=True)
+        except TypeError:
+            try:
+                state = player.get_owner_bid_timer_state()
+            except Exception:
+                return {'enabled': False}
         except Exception:
             return {'enabled': False}
+        # Re-browse after try_automatic may have sold/unsold the player.
+        player = Player.browse(player.id)
         state['player_id'] = player.id
         state['state'] = player.state or ''
+        tournament = player.tournament_id
+        display_secs = int(tournament.sold_display_seconds or 5) if tournament else 5
+        if display_secs < 1:
+            display_secs = 5
+        state['display_seconds'] = display_secs
+        state['tournament_id'] = tournament.id if tournament else False
+        # Enough detail for display_auction to run the same Sold/Unsold → next
+        # player UI even when another console's poll already consumed auto_result.
+        queue_remaining = 0
+        if tournament and player.state in ('sold', 'unsold'):
+            try:
+                queue_remaining = Player.search_count(
+                    [
+                        ('tournament_id', '=', tournament.id),
+                        ('state', '=', 'auction'),
+                    ] + Player._auction_candidate_domain()
+                )
+            except Exception:
+                queue_remaining = 0
+        if player.state == 'sold':
+            team = player.assigned_team_id
+            final_point = 0
+            try:
+                sale = request.env['auction.auction.player'].sudo().search(
+                    [('player_id', '=', player.id)], order='id desc', limit=1
+                )
+                if sale:
+                    final_point = int(sale.points or 0)
+                    if not team and sale.auction_id:
+                        team = sale.auction_id.team_id
+            except Exception:
+                pass
+            is_mystery = bool(player.tier_id and player.tier_id.mystery)
+            awaiting_reveal = bool(is_mystery and not player.mystery_revealed)
+            state['result_ui'] = {
+                'success': True,
+                'kind': 'sold',
+                'player_id': player.id,
+                'player_name': 'Mystery Player' if awaiting_reveal else (player.name or ''),
+                'team_id': team.id if team else False,
+                'team_name': team.name if team else '',
+                'final_point': final_point,
+                'display_seconds': display_secs,
+                'tournament_id': tournament.id if tournament else False,
+                'queue_remaining': queue_remaining,
+                'awaiting_reveal': awaiting_reveal,
+                'is_mystery': is_mystery,
+            }
+        elif player.state == 'unsold':
+            state['result_ui'] = {
+                'success': True,
+                'kind': 'unsold',
+                'player_id': player.id,
+                'player_name': player.name or '',
+                'display_seconds': display_secs,
+                'tournament_id': tournament.id if tournament else False,
+                'queue_remaining': queue_remaining,
+            }
         return state
 
     @http.route(['/auction/bid_timer', '/<string:db_name>/auction/bid_timer'],

@@ -7,51 +7,36 @@ odoo.define('auction_champ_ai.tournament_list', function (require) {
     var KanbanView = require('web.KanbanView');
     var viewRegistry = require('web.view_registry');
     var session = require('web.session');
+    var core = require('web.core');
 
-    function openPosterWizard(ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        this.do_action('auction_champ_ai.action_auction_ai_poster_wizard');
-    }
+    var _t = core._t;
 
-    var AiPosterButtonMixin = {
+    var TournamentAiListController = ListController.extend({
         willStart: function () {
             var self = this;
             var ready = this._super.apply(this, arguments);
-            var group = session.user_has_group('auction_module.group_auction_group');
-            return Promise.all([ready, group]).then(function (results) {
-                self.aiPoster = !!results[1];
+            return Promise.all([
+                ready,
+                session.user_has_group('auction_module.group_auction_group'),
+            ]).then(function (results) {
+                self._acUser = !!results[1];
             });
         },
 
-        _ensureAiButton: function () {
-            if (!this.$buttons) {
-                return;
-            }
-            if (!this.aiPoster) {
-                this.$buttons.find('.o_auction_ai_create').remove();
-                return;
-            }
-            if (!this.$buttons.find('.o_auction_ai_create').length) {
-                this.$buttons.append(
-                    $('<button>', {
-                        type: 'button',
-                        class: 'btn btn-secondary o_auction_ai_create',
-                        text: 'Create using AI',
-                    })
-                );
-            }
-            this.$buttons.off('click.aiPoster');
-            this.$buttons.on('click.aiPoster', '.o_auction_ai_create', openPosterWizard.bind(this));
-        },
-    };
-
-    var TournamentAiListController = ListController.extend(AiPosterButtonMixin, {
-        buttons_template: 'AuctionTournamentAiList.buttons',
-
         renderButtons: function ($node) {
             this._super.apply(this, arguments);
-            this._ensureAiButton();
+            if (!this._acUser || !this.$buttons) {
+                return;
+            }
+            if (this.$buttons.find('.o_list_button_add').length) {
+                return;
+            }
+            this.$buttons.prepend($('<button>', {
+                type: 'button',
+                class: 'btn btn-primary o_list_button_add',
+                text: _t('Create'),
+                title: _t('Create record'),
+            }));
         },
     });
 
@@ -63,18 +48,37 @@ odoo.define('auction_champ_ai.tournament_list', function (require) {
 
     viewRegistry.add('auction_tournament_ai_list', TournamentAiListView);
 
-    var TournamentAiKanbanController = KanbanController.extend(AiPosterButtonMixin, {
-        buttons_template: 'AuctionTournamentAiKanban.buttons',
+    var TournamentAiKanbanController = KanbanController.extend({
+        willStart: function () {
+            var self = this;
+            var ready = this._super.apply(this, arguments);
+            return Promise.all([
+                ready,
+                session.user_has_group('auction_module.group_auction_group'),
+            ]).then(function (results) {
+                self._acUser = !!results[1];
+            });
+        },
 
         renderButtons: function ($node) {
             this._super.apply(this, arguments);
-            if (this.aiPoster && !this.$buttons) {
-                this.$buttons = $('<div>');
-                if ($node) {
-                    this.$buttons.appendTo($node);
-                }
+            if (!this._acUser || !this.hasButtons) {
+                return;
             }
-            this._ensureAiButton();
+            if (this.$buttons && this.$buttons.find('.o-kanban-button-new').length) {
+                return;
+            }
+            this.$buttons = $('<div>');
+            this.$buttons.append($('<button>', {
+                type: 'button',
+                class: 'btn btn-primary o-kanban-button-new',
+                text: _t('Create'),
+                title: _t('Create record'),
+            }));
+            this.$buttons.on('click', 'button.o-kanban-button-new', this._onButtonNew.bind(this));
+            if ($node) {
+                this.$buttons.appendTo($node);
+            }
         },
     });
 

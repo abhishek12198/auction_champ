@@ -213,6 +213,63 @@ body.o_web_client {
     }
 }
 
+// Fold control — sports chrome (pinned bar at bottom)
+.ac-sidebar-fold-btn {
+    border: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+    border-radius: 0 !important;
+    background: rgba(0, 0, 0, 0.16) !important;
+    color: rgba(255, 255, 255, 0.9) !important;
+
+    &:hover {
+        background: rgba(245, 166, 35, 0.28) !important;
+        color: #fff !important;
+    }
+}
+
+// Folded: circular icons + floating name on hover
+body.ac-sidebar-folded {
+    .ac-apps-sidebar-panel {
+        background: linear-gradient(180deg, #123a8c 0%, #1565c0 48%, #1a4fa3 100%) !important;
+    }
+
+    .ac-sidebar-link {
+        .ac-sidebar-icon {
+            width: 40px !important;
+            height: 40px !important;
+            padding: 6px !important;
+            border-radius: 50% !important;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.1)) !important;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.4),
+                0 2px 8px rgba(13, 27, 62, 0.25) !important;
+        }
+
+        .ac-sidebar-name {
+            background: #0d1b3e !important;
+            border-color: rgba(245, 166, 35, 0.45) !important;
+            font-family: $ac-font-display !important;
+            font-weight: 600 !important;
+        }
+
+        &:hover .ac-sidebar-icon {
+            background: linear-gradient(145deg, rgba(245, 166, 35, 0.45), rgba(255, 255, 255, 0.16)) !important;
+        }
+    }
+
+    .ac-sidebar-active .ac-sidebar-link .ac-sidebar-icon {
+        background: linear-gradient(145deg, rgba(245, 166, 35, 0.5), rgba(255, 255, 255, 0.14)) !important;
+        box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.7) !important;
+    }
+
+    .ac-sidebar-fold-btn {
+        border-radius: 0 !important;
+        width: 100% !important;
+        height: 44px !important;
+        flex-shrink: 0 !important;
+    }
+}
+
 // ── Tournament systray (badge + switcher dropdown) ───────────────────────────
 .o_main_navbar .o_menu_systray {
     .o_auction_tournament_badge,
@@ -347,11 +404,13 @@ body.o_web_client {
     font-family: $ac-font-ui !important;
 }
 
-// Icon-only buttons (pager etc.) put .fa on the button — restore glyphs
+// Icon-only buttons (pager, Export XLSX, etc.) put .fa on the button — restore glyphs
 .btn.fa,
 .btn-primary.fa,
 .btn-secondary.fa,
-.btn-light.fa {
+.btn-light.fa,
+.o_list_export_xlsx.fa,
+.o_pivot_download.fa {
     font-family: FontAwesome !important;
     letter-spacing: 0 !important;
     text-transform: none !important;

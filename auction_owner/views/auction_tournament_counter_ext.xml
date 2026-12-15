@@ -13,6 +13,10 @@
                 <field name="owner_bid_timer_seconds"
                        string="Owner Bid Window (seconds)"
                        help="Seconds the other owners have to raise after someone bids. 0 turns the window off. Each new bid gives them this full time again. If nobody raises, bidding closes for every owner except the last bidder."/>
+                <field name="automatic_sold_unsold"
+                       string="Fully Automated Auction"
+                       widget="boolean_toggle"
+                       help="When enabled, after the owner bid window expires the player is marked Sold if any team bid, or Unsold if nobody bid, and display_auction loads the next player. Requires Owner Bid Window &gt; 0."/>
                 <separator string="Bid Revoke"/>
                 <field name="revoke_enabled" string="Enable Bid Revoke"
                        help="Allow owners to revoke (undo) their last bid. Can be toggled off mid-auction to immediately disable."/>

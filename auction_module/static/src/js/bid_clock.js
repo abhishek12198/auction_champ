@@ -153,7 +153,21 @@
     function poll() {
         fetch(timerUrl(), {cache: 'no-store', credentials: 'same-origin'})
             .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-            .then(window.acBidClockSync)
+            .then(function (timer) {
+                window.acBidClockSync(timer);
+                if (!timer || typeof window.acOnAutomaticSoldUnsold !== 'function') return;
+                // Prefer the poll that performed the auto resolve; otherwise use
+                // result_ui when this page still shows the same sold/unsold player
+                // (another console may have consumed auto_result first).
+                var result = timer.auto_result || null;
+                if (!result && timer.result_ui && (timer.state === 'sold' || timer.state === 'unsold')) {
+                    var bodyPid = document.body && document.body.getAttribute('data-player-id');
+                    if (bodyPid && String(timer.player_id || '') === String(bodyPid)) {
+                        result = timer.result_ui;
+                    }
+                }
+                if (result) window.acOnAutomaticSoldUnsold(result);
+            })
             .catch(function () {});
     }
 

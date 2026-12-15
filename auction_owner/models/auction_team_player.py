@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
+import logging
 import time
 from datetime import timedelta
 
 from odoo import api, fields, models
+from psycopg2 import OperationalError
+
+_logger = logging.getLogger(__name__)
 
 
 class AuctionTeamPlayerOwnerBidTimer(models.Model):
@@ -86,8 +90,13 @@ class AuctionTeamPlayerOwnerBidTimer(models.Model):
             )
         return res
 
-    def get_owner_bid_timer_state(self):
-        """Countdown shared by owner consoles and the auctioneer console."""
+    def get_owner_bid_timer_state(self, try_automatic=False):
+        """Countdown shared by owner consoles and the auctioneer console.
+
+        When ``try_automatic`` is True and Fully Automated Auction is on, a
+        frozen window will Sold/Unsold the on-stage player (once) and attach
+        ``auto_result`` for display_auction to advance.
+        """
         self.ensure_one()
         self._ensure_owner_bid_hold_columns()
         tournament = self.tournament_id
@@ -120,7 +129,7 @@ class AuctionTeamPlayerOwnerBidTimer(models.Model):
                     running = True
         else:
             held = False
-        return {
+        state = {
             'enabled': seconds > 0,
             'seconds': seconds,
             'remaining': round(max(0.0, remaining), 2),
@@ -128,7 +137,22 @@ class AuctionTeamPlayerOwnerBidTimer(models.Model):
             'running': running,
             'held': held,
             'epoch': float(self.owner_bid_timer_epoch or 0.0),
+            'automatic_sold_unsold': bool(
+                getattr(tournament, 'automatic_sold_unsold', False)
+            ) if tournament else False,
         }
+        if try_automatic and frozen and self.state == 'auction':
+            try:
+                auto_result = self.action_try_automatic_sold_unsold()
+            except Exception:
+                _logger.exception(
+                    'automatic sold/unsold failed player=%s', self.id
+                )
+                auto_result = False
+            if auto_result:
+                state = self.get_owner_bid_timer_state(try_automatic=False)
+                state['auto_result'] = auto_result
+        return state
 
     def _clear_owner_bid_hold_vals(self):
         return {
@@ -211,3 +235,85 @@ class AuctionTeamPlayerOwnerBidTimer(models.Model):
         if state.get('frozen'):
             return 'Time is up. Only the last bid stays open.'
         return False
+
+    def action_try_automatic_sold_unsold(self):
+        """Fully automated auction: on bid-window expiry, Sold if bid else Unsold.
+
+        Idempotent and safe under concurrent bid_timer polls. Returns False when
+        the feature is off or the timer has not frozen yet; otherwise a result
+        dict (``kind`` = ``sold`` / ``unsold``) matching sell/unsold payloads.
+        """
+        self.ensure_one()
+        tournament = self.tournament_id
+        if not tournament or not getattr(tournament, 'automatic_sold_unsold', False):
+            return False
+        if self.state != 'auction' or not self.is_on_stage:
+            return False
+        timer = self.get_owner_bid_timer_state()
+        if not timer.get('enabled') or not timer.get('frozen') or timer.get('held'):
+            return False
+
+        try:
+            with self.env.cr.savepoint():
+                self.env.cr.execute(
+                    'SELECT id FROM auction_team_player WHERE id = %s FOR UPDATE NOWAIT',
+                    (self.id,),
+                )
+        except OperationalError:
+            return False
+
+        # Re-read after lock — another poll may have already resolved this player.
+        self.invalidate_cache(
+            fnames=[
+                'state', 'is_on_stage', 'current_bid', 'current_bid_team_id',
+                'owner_bid_deadline', 'owner_bid_held', 'owner_bid_hold_remaining',
+                'owner_bid_timer_epoch',
+            ],
+            ids=[self.id],
+        )
+        player = self.browse(self.id)
+        if player.state != 'auction' or not player.is_on_stage:
+            return False
+        timer = player.get_owner_bid_timer_state()
+        if not timer.get('enabled') or not timer.get('frozen') or timer.get('held'):
+            return False
+
+        team = player.current_bid_team_id
+        bid = int(player.current_bid or 0)
+        if team and bid > 0:
+            result = player.action_sell_from_web(player.id, team.id, bid)
+            if not result.get('success'):
+                _logger.warning(
+                    'automatic sold failed player=%s: %s',
+                    player.id, result.get('error'),
+                )
+                result = dict(result)
+                result['kind'] = 'sold'
+                result['player_id'] = player.id
+                return result
+
+            is_mystery = bool(player.tier_id and player.tier_id.mystery)
+            awaiting_reveal = bool(is_mystery and not player.mystery_revealed)
+            # Keep on stage for the SOLD stamp / mystery reveal (same as web sell).
+            player.sudo().write({
+                'current_bid': 0,
+                'current_bid_team_id': False,
+                'is_on_stage': True,
+            })
+
+            result = dict(result)
+            result['kind'] = 'sold'
+            result['awaiting_reveal'] = awaiting_reveal
+            result['is_mystery'] = is_mystery
+            if awaiting_reveal:
+                result['player_name'] = 'Mystery Player'
+            return result
+
+        unsold = player.action_unsold() or {}
+        result = dict(unsold)
+        result['success'] = True
+        result['kind'] = 'unsold'
+        result['player_id'] = player.id
+        result['player_name'] = player.name or ''
+        result['tournament_id'] = tournament.id
+        return result

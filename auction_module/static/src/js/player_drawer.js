@@ -182,13 +182,137 @@
     w.acClearResultStampOnPhoto = acClearResultStampOnPhoto;
     w.acMarkWaitingNextPlayer = acMarkWaitingNextPlayer;
 
+    /* Fully automated auction: after bid window expiry the server marks
+       Sold/Unsold. Reuse the same celebration → next player path as a
+       manual Sell / Unsold click when Player Drawer is Automatic. */
+    var autoHandledKey = '';
+    w.acOnAutomaticSoldUnsold = function (result) {
+        if (!result || !result.success) return;
+        var kind = result.kind === 'sold' ? 'sold' : (result.kind === 'unsold' ? 'unsold' : '');
+        if (!kind) return;
+        var bodyPid = d.body && d.body.getAttribute('data-player-id');
+        if (result.player_id && bodyPid && String(result.player_id) !== String(bodyPid)) {
+            return;
+        }
+        var key = String(result.player_id || bodyPid || '') + ':' + kind;
+        if (key && key === autoHandledKey) return;
+        autoHandledKey = key;
+
+        var secs = Math.max(1, parseInt(result.display_seconds, 10) || 5);
+        if (typeof w.acLockAuctionActions === 'function') {
+            w.acLockAuctionActions();
+        }
+
+        if (kind === 'sold') {
+            try {
+                localStorage.setItem('auction:player_sold', String(Date.now()) + ':' + (result.player_id || ''));
+            } catch (e0) { /* ignore */ }
+
+            var awaitingReveal = !!result.awaiting_reveal
+                || ((d.body && d.body.getAttribute('data-is-mystery') === '1') && !w.AUCTION_MYSTERY_REVEALED);
+            if (awaitingReveal) {
+                w._acMysteryPendingSold = {
+                    team_id: result.team_id,
+                    team_name: result.team_name,
+                    final_point: result.final_point,
+                };
+                if (typeof w.acMysteryMarkSold === 'function') {
+                    w.AUCTION_IS_MYSTERY = true;
+                    w.acMysteryMarkSold(w._acMysteryPendingSold);
+                } else if (typeof w.acShowResultStampOnPhoto === 'function') {
+                    w.acShowResultStampOnPhoto('sold', result);
+                }
+                return;
+            }
+
+            if (acIsManualPlayerDrawer()) {
+                if (typeof w.acShowResultStampOnPhoto === 'function') {
+                    w.acShowResultStampOnPhoto('sold', result);
+                }
+                if (typeof w.acPaintBidHeroResult === 'function') {
+                    w.acPaintBidHeroResult('sold', result);
+                }
+                acMarkWaitingNextPlayer(true);
+                return;
+            }
+
+            // Same path as clicking Sell: sold screen + countdown + smAdvance.
+            if (typeof w.smShowSoldScreen === 'function') {
+                w.smShowSoldScreen(result);
+                return;
+            }
+
+            if (typeof w.acShowResultStampOnPhoto === 'function') {
+                w.acShowResultStampOnPhoto('sold', result);
+            }
+            if (typeof w.acPaintBidHeroResult === 'function') {
+                w.acPaintBidHeroResult('sold', result);
+            }
+            var soldPrefetchId = bodyPid;
+            var soldPrefetch = soldPrefetchId
+                ? w.fetch(w.location.href.split('?')[0] + '?exclude=' + encodeURIComponent(soldPrefetchId) + '&preview=1', {cache: 'no-store'})
+                    .then(function (r) { return r.ok ? r.text() : ''; })
+                    .catch(function () { return ''; })
+                : Promise.resolve('');
+            setTimeout(function () {
+                soldPrefetch.then(function (html) {
+                    if (typeof w.changeImage === 'function') w.changeImage(true, html);
+                    else w.location.reload();
+                });
+            }, secs * 1000);
+            return;
+        }
+
+        // Unsold — same path as Set Unsold confirm.
+        if (typeof w.showUnsoldStamp === 'function') {
+            w.showUnsoldStamp(secs);
+            return;
+        }
+        if (typeof w.acShowResultStampOnPhoto === 'function') {
+            w.acShowResultStampOnPhoto('unsold');
+        }
+        if (typeof w.acPaintBidHeroResult === 'function') {
+            w.acPaintBidHeroResult('unsold');
+        }
+        if (acIsManualPlayerDrawer()) {
+            acMarkWaitingNextPlayer(true);
+            return;
+        }
+        var unsoldPrefetchId = bodyPid;
+        var unsoldPrefetch = unsoldPrefetchId
+            ? w.fetch(w.location.href.split('?')[0] + '?exclude=' + encodeURIComponent(unsoldPrefetchId) + '&preview=1', {cache: 'no-store'})
+                .then(function (r) { return r.ok ? r.text() : ''; })
+                .catch(function () { return ''; })
+            : Promise.resolve('');
+        setTimeout(function () {
+            unsoldPrefetch.then(function (html) {
+                if (typeof w.changeImage === 'function') w.changeImage(true, html);
+                else w.location.reload();
+            });
+        }, secs * 1000);
+    };
+
+    function wrapCommitReset() {
+        var _origCommit = w.acCommitPlayerOnStage;
+        if (typeof _origCommit !== 'function' || _origCommit._autoSoldWrap) return;
+        w.acCommitPlayerOnStage = function (playerId) {
+            autoHandledKey = '';
+            return _origCommit.apply(this, arguments);
+        };
+        w.acCommitPlayerOnStage._autoSoldWrap = true;
+    }
+
     function bootDrawerWraps() {
         wrapUnsoldStamp();
         wrapChangeImage();
+        wrapCommitReset();
     }
     if (d.readyState === 'loading') {
         d.addEventListener('DOMContentLoaded', bootDrawerWraps);
     } else {
         bootDrawerWraps();
     }
+    // sell_modal defines acCommitPlayerOnStage after this file — wrap again late.
+    setTimeout(wrapCommitReset, 0);
+    setTimeout(wrapCommitReset, 500);
 })(window, document);

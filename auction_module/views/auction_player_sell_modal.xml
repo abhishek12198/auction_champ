@@ -1646,14 +1646,20 @@
   }
 
   /* ── Sold celebration screen ─────────────────────────────────── */
-  function smShowSoldScreen(result) {
+  // Exposed so fully-automated auction (bid timer expiry) can reuse the
+  // same Sold → countdown → next player path as a manual Sell click.
+  window.smShowSoldScreen = function smShowSoldScreen(result) {
     // Player is sold — disable Sell / Unsold until next player loads
     if (typeof window.acLockAuctionActions === 'function') {
       window.acLockAuctionActions();
     }
+    // Fully-automated auction calls this without openSellModal — ensure overlay shows.
+    smSetSellModalOpen(true);
     // Hide form, show sold screen
-    document.getElementById('smFormPanel').style.display = 'none';
+    var formPanel = document.getElementById('smFormPanel');
+    if (formPanel) formPanel.style.display = 'none';
     var soldScreen = document.getElementById('smSoldScreen');
+    if (!soldScreen) return;
     var isMystery = ((document.body.getAttribute('data-is-mystery') === '1') || !!window.AUCTION_IS_MYSTERY)
       && !window.AUCTION_MYSTERY_REVEALED;
     if (isMystery) window.AUCTION_IS_MYSTERY = true;

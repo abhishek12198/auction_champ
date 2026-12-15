@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
-        <!-- Command Center only additive root (existing auction_module roots unchanged) -->
+        <!-- Command Center parked: hidden from all users until we evolve it later.
+             Keep XML + client action; do not surface in sidebar/apps drawer. -->
         <menuitem id="menu_command_center"
                   name="Command Center"
                   action="action_command_center"
                   sequence="5"
                   web_icon="auction_champ_sports_edition,static/src/icons/command_center.png"
-                  groups="auction_module.group_auction_group,auction_module.group_auction_player_dashboard,auction_module.group_auction_group_admin"/>
+                  groups="base.group_no_one"/>
         <record id="menu_command_center" model="ir.ui.menu">
             <field name="parent_id" eval="False"/>
             <field name="sequence">5</field>
+            <field name="active" eval="False"/>
+            <field name="groups_id" eval="[(6, 0, [ref('base.group_no_one')])]"/>
         </record>
 
         <!-- Refresh icons on existing roots (preserve XML IDs and sequences) -->
@@ -27,10 +30,18 @@
             <field name="web_icon">auction_champ_sports_edition,static/src/icons/pool.png</field>
         </record>
         <record id="auction_module.menu_action_auction_root" model="ir.ui.menu">
-            <field name="web_icon">auction_champ_sports_edition,static/src/icons/settings.png</field>
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/auction_settings.png</field>
         </record>
         <record id="auction_module.menu_action_payment_marker" model="ir.ui.menu">
             <field name="web_icon">auction_champ_sports_edition,static/src/icons/payment.png</field>
+        </record>
+
+        <!-- Odoo system roots — same sports icon family for a uniform drawer -->
+        <record id="base.menu_management" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/apps.png</field>
+        </record>
+        <record id="base.menu_administration" model="ir.ui.menu">
+            <field name="web_icon">auction_champ_sports_edition,static/src/icons/settings.png</field>
         </record>
 
         <!-- Optional SaaS Manager root (no hard depend on ac_saas_manager) -->

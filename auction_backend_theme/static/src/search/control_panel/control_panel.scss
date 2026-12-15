@@ -162,6 +162,16 @@
             letter-spacing: 0.04em;
             text-transform: uppercase;
 
+            // Export XLSX / other icon-only FA buttons on the button element
+            &.fa,
+            &.o_list_export_xlsx,
+            &.o_pivot_download {
+                font-family: FontAwesome !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
+                font-weight: normal !important;
+            }
+
             &:hover, &:focus {
                 background: rgba($ac-blue, 0.55);
                 color: white;

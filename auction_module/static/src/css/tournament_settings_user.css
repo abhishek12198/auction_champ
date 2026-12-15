@@ -743,17 +743,63 @@
     .o_tournament_settings_user .tsu-actions {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        gap: 6px;
     }
-    .o_tournament_settings_user .tsu-actions .tsu-btn {
+    .o_tournament_settings_user .tsu-top button,
+    .o_tournament_settings_user .tsu-btn,
+    .o_tournament_settings_user .tsu-actions .tsu-btn,
+    .o_tournament_settings_user .tsu-bottom button,
+    .o_tournament_settings_user .tsu-more-close {
         width: 100%;
         min-width: 0;
+        min-height: 28px;
+        padding: 5px 8px;
+        font-size: 10px;
+        line-height: 1.15;
+        gap: 4px;
+        letter-spacing: 0.02em;
+    }
+    .o_tournament_settings_user .tsu-btn .fa {
+        font-size: 0.95em;
+    }
+    .o_tournament_settings_user .tsu-page-head .tsu-actions {
+        gap: 6px;
     }
     .o_tournament_settings_user .tsu-bottom {
         display: flex;
+        gap: 4px;
+        padding: 6px 8px;
+    }
+    .o_tournament_settings_user .tsu-bottom button,
+    .o_tournament_settings_user .tsu-tab {
+        min-height: 28px;
+        padding: 5px 6px;
+        font-size: 9px;
+    }
+    .o_tournament_settings_user .tsu-more {
+        padding: 16px 10px 72px;
+    }
+    .o_tournament_settings_user .tsu-more-sheet {
+        padding: 8px;
+        border-radius: 10px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+    }
+    .o_tournament_settings_user .tsu-more-sheet .tsu-nav-btn {
+        width: 100%;
+        min-height: 28px;
+        padding: 5px 6px;
+        font-size: 9px;
+        white-space: normal;
+        line-height: 1.2;
+    }
+    .o_tournament_settings_user .tsu-more-sheet .tsu-more-close {
+        grid-column: 1 / -1;
     }
     .o_tournament_settings_user .tsu-main {
-        padding: 10px 10px 12px;
+        padding: 8px 8px 10px;
+        padding-bottom: 64px;
     }
     .o_tournament_settings_user .tsu-tour-logo-wrap {
         width: 48px;
@@ -766,6 +812,23 @@
         opacity: 0.4;
         pointer-events: none;
         cursor: not-allowed;
+    }
+}
+
+@media (max-width: 480px) {
+    .o_tournament_settings_user .tsu-actions {
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+    }
+    .o_tournament_settings_user .tsu-top button,
+    .o_tournament_settings_user .tsu-btn,
+    .o_tournament_settings_user .tsu-actions .tsu-btn,
+    .o_tournament_settings_user .tsu-bottom button,
+    .o_tournament_settings_user .tsu-more-close {
+        min-height: 26px;
+        padding: 4px 6px;
+        font-size: 9px;
+        letter-spacing: 0.01em;
     }
 }
 

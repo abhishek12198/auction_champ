@@ -494,6 +494,16 @@ body.o_web_client .o_control_panel,
             color: $ac-text-light !important;
             font-family: $ac-font-display !important;
 
+            // Icon-only FA buttons (Export XLSX, etc.) — keep FontAwesome glyphs
+            &.fa,
+            &.o_list_export_xlsx,
+            &.o_pivot_download {
+                font-family: FontAwesome !important;
+                letter-spacing: 0 !important;
+                text-transform: none !important;
+                font-weight: normal !important;
+            }
+
             &:hover,
             &:focus {
                 background: rgba($ac-blue, 0.65) !important;
@@ -581,6 +591,24 @@ body.o_web_client .o_control_panel,
 
 .btn-secondary {
     font-family: $ac-font-display !important;
+}
+
+// Icon-only buttons put .fa on the <button> itself. Oswald/Barlow must not
+// replace FontAwesome or glyphs look corrupted (boxes / wrong shapes).
+.btn.fa,
+.btn-primary.fa,
+.btn-secondary.fa,
+.btn-light.fa,
+.o_list_export_xlsx,
+.o_pivot_download,
+.o_cp_buttons .btn.fa,
+.o_cp_buttons .btn-secondary.fa,
+.o_cp_bottom .btn.fa,
+.o_pager .btn.fa {
+    font-family: FontAwesome !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    font-weight: normal !important;
 }
 
 .o_field_widget input,

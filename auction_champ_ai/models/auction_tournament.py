@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
+import re
+
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 
 
 class AuctionTournament(models.Model):
@@ -39,6 +41,102 @@ class AuctionTournament(models.Model):
         )
         for tournament in self:
             tournament.ai_has_gaps = any(tournament[name] for name in gap_fields)
+
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        user = self.env.user
+        if user.has_group('auction_module.group_auction_group_admin'):
+            return res
+        if 'organizer_uid' in fields_list and not res.get('organizer_uid'):
+            res['organizer_uid'] = user.id
+        if 'organizer_uids' in fields_list and not res.get('organizer_uids'):
+            res['organizer_uids'] = [(6, 0, [user.id])]
+        return res
+
+    def _ac_organizer_vals(self, vals):
+        """Fill Organizer from the signed-in user. Admin stays empty."""
+        vals = dict(vals or {})
+        user = self.env.user
+        if user.has_group('auction_module.group_auction_group_admin'):
+            return vals
+        if not vals.get('organizer_uid'):
+            vals['organizer_uid'] = user.id
+        if not vals.get('organizer_uids'):
+            vals['organizer_uids'] = [(4, user.id)]
+        return vals
+
+    def _ac_setup_action(self, tournament, step):
+        view = self.env.ref('auction_module.view_auction_tournament_form')
+        if not re.match(r'^[a-z0-9_]+$', step or ''):
+            step = 'teams'
+        return {
+            'type': 'ir.actions.act_window',
+            'name': tournament.name,
+            'res_model': 'auction.tournament',
+            'res_id': tournament.id,
+            'view_mode': 'form',
+            'views': [(view.id, 'form')],
+            'target': 'current',
+            'context': {
+                'form_view_initial_mode': 'edit',
+                'ac_setup_wizard': True,
+                'ac_setup_step': step,
+            },
+        }
+
+    @api.model
+    def create_from_setup(self, vals, step='teams'):
+        """Create a tournament for an auction user and open the setup form.
+
+        Administrators save the form directly. Auction users have no create
+        right, so the header step calls this and the row is assigned to them.
+        """
+        user = self.env.user
+        if not user.has_group('auction_module.group_auction_group'):
+            raise AccessError(_('Only an auction user can create a tournament.'))
+        if user.has_group('auction_module.group_auction_group_admin'):
+            raise UserError(_('Save the form to create the tournament.'))
+        if not isinstance(vals, dict):
+            raise UserError(_('Enter a tournament name.'))
+        name = (vals.get('name') or '').strip()
+        if not name:
+            raise UserError(_('Enter a tournament name.'))
+        clean = {'name': name}
+        for key in (
+            'description', 'tournament_dates', 'auction_venue',
+            'organizer_name', 'organizer_contact',
+        ):
+            text = vals.get(key)
+            if isinstance(text, str) and text.strip():
+                clean[key] = text.strip()
+        for key in ('tournament_date', 'auction_date'):
+            if not vals.get(key):
+                continue
+            try:
+                clean[key] = fields.Date.to_date(vals[key])
+            except Exception:
+                continue
+        if vals.get('venue'):
+            try:
+                clean['venue'] = int(vals['venue'])
+            except (TypeError, ValueError):
+                pass
+        selections = {
+            'tournament_type': {'cricket', 'football', 'badminton', 'kabaddi'},
+            'player_appearance_algorithm': {'random', 'linear'},
+            'player_drawer_mode': {'automatic', 'manual'},
+        }
+        for key, allowed in selections.items():
+            if vals.get(key) in allowed:
+                clean[key] = vals[key]
+        logo = vals.get('logo')
+        if isinstance(logo, str) and 200 < len(logo) < 16000000:
+            clean['logo'] = logo
+        clean = self._ac_organizer_vals(clean)
+        tournament = self.sudo().create(clean)
+        self.env['auction.ai.poster.wizard']._give_user_the_tournament(tournament)
+        return self._ac_setup_action(tournament, step)
 
     def action_open_full_tournament(self):
         """Leave the short poster form and open the normal tournament form."""

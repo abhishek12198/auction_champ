@@ -380,6 +380,14 @@ class AuctionTournament(models.Model):
         default=5,
         help='How many seconds to show the SOLD celebration screen before advancing to the next player.'
     )
+    automatic_sold_unsold = fields.Boolean(
+        string='Fully Automated Auction',
+        default=False,
+        help='When enabled, after the owner bid window expires the player is marked Sold '
+             'if any team bid, or Unsold if nobody bid, and display_auction loads the next player. '
+             'When disabled, Sold / Unsold stay manual (current behaviour). '
+             'Requires Owner Bid Window (seconds) greater than 0.',
+    )
     # ── Live-board stamp tracking (set on sell/unsold, read by live-board endpoint) ──
     stamp_player_id   = fields.Many2one('auction.team.player', string='Stamp Player', copy=False)
     stamp_state       = fields.Char(string='Stamp State', copy=False)   # 'sold' | 'unsold'
@@ -2003,6 +2011,7 @@ class AuctionTournament(models.Model):
                 # dashboard settings timings / jersey / unit
                 'sold_display_seconds', 'next_player_countdown',
                 'owner_bid_timer_seconds',
+                'automatic_sold_unsold',
                 'projector_screen_idle_min', 'live_board_screen_idle_min',
                 'bid_summary_screen_idle_min',
                 'enable_jersey_section', 'point_unit_id',
@@ -4567,6 +4576,7 @@ class AuctionTournament(models.Model):
         'publish_live_board_on_website',
         'sold_display_seconds', 'next_player_countdown',
         'owner_bid_timer_seconds',
+        'automatic_sold_unsold',
         'enable_jersey_section', 'point_unit_id',
         'whatsapp_group_link',
     }
@@ -4894,6 +4904,7 @@ class AuctionTournament(models.Model):
             'sold_seconds': rec.sold_display_seconds or 0,
             'next_countdown': rec.next_player_countdown or 0,
             'owner_bid_timer_seconds': int(getattr(rec, 'owner_bid_timer_seconds', 0) or 0),
+            'automatic_sold_unsold': bool(rec.automatic_sold_unsold),
             'preset_points': rec.preset_points or '',
             'point_unit': point_unit,
             'point_unit_id': point_unit_id,

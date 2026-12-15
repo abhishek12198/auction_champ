@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" rx="6" fill="#1565c0"/><path fill="#fff" d="M8 4h8v1.2h-.8c0 2.4-1.5 4.4-3.2 4.9V12h2.2v1.4H9.8V12H12v-1.9C10.3 9.6 8.8 7.6 8.8 5.2H8V4zM9 15.2h6V17H9z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <rect width="24" height="24" rx="6" fill="#1565c0"/>
+  <!-- Command board: 2x2 KPI tiles -->
+  <rect x="5" y="5" width="6" height="6" rx="1.4" fill="#fff"/>
+  <rect x="13" y="5" width="6" height="6" rx="1.4" fill="#fff"/>
+  <rect x="5" y="13" width="6" height="6" rx="1.4" fill="#fff"/>
+  <rect x="13" y="13" width="6" height="6" rx="1.4" fill="#fff"/>
+  <!-- center hub mark -->
+  <circle cx="12" cy="12" r="1.35" fill="#1565c0"/>
+  <circle cx="12" cy="12" r="2.2" stroke="#fff" stroke-width="1.2" fill="none"/>
+</svg>

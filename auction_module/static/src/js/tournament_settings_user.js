@@ -701,8 +701,6 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                     d.has_auction_rules
                         ? this._btn('Download Auction Rules', {action: 'action_download_auction_rules', icon: 'fa-download'})
                         : '',
-                    this._btn('Top 5 Bid Posters', {action: 'action_download_top_bid_posters', icon: 'fa-file-archive-o'}),
-                    this._btn('Generate Reserved Player Posters', {action: 'action_download_icon_player_posters', icon: 'fa-star', cls: 'tsu-btn-gold'}),
                     this._btn('Upload teams', {action: 'action_upload_teams', icon: 'fa-upload', cls: 'tsu-btn-green'}),
                     this._btn('Add Team', {action: 'action_user_settings_add_team', icon: 'fa-users'}),
                     this._btn('Add Team AI', {action: 'action_add_team_ai', icon: 'fa-magic', cls: 'tsu-btn-green'}),
@@ -971,7 +969,10 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
 
         _paymentHtml: function (d) {
             return [
-                this._pageHead('Poster and payment', 'These saves work for dashboard users'),
+                this._pageHead('Poster and payment', 'These saves work for dashboard users', [
+                    this._btn('Top 5 Bid Posters', {action: 'action_download_top_bid_posters', icon: 'fa-file-archive-o'}),
+                    this._btn('Generate Reserved Player Posters', {action: 'action_download_icon_player_posters', icon: 'fa-star', cls: 'tsu-btn-gold'}),
+                ].join('')),
                 '<div class="tsu-grid tsu-grid-2">',
                     this._fileCard('Tournament poster', 'poster_image', d.poster_url, 'Used on share cards and the public page'),
                     this._fileCard('Social share image', 'social_share_image', d.social_url, 'Optional square crop'),
@@ -1027,6 +1028,13 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                     this._fieldVal('owner_bid_timer_seconds', d.owner_bid_timer_seconds || 0),
                     'seconds',
                     '0 = off. After another owner bids, the rest have this many seconds to raise. If they do not, only the last bid stays open.'
+                ),
+                this._switchCard(
+                    'Fully automated auction',
+                    'automatic_sold_unsold',
+                    !!this._fieldVal('automatic_sold_unsold', d.automatic_sold_unsold),
+                    this._fieldVal('automatic_sold_unsold', d.automatic_sold_unsold) ? 'On' : 'Off',
+                    'When the bid window hits zero: Sold if any team bid, Unsold if nobody bid, then load the next player on display_auction'
                 ),
             ].join('');
         },
@@ -1335,6 +1343,7 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                 || field === 'sold_coin_sound'
                 || field === 'publish_registration_on_website'
                 || field === 'publish_live_board_on_website'
+                || field === 'automatic_sold_unsold'
             ) {
                 this.dirty[field] = ev.currentTarget.checked;
                 this._onSave();

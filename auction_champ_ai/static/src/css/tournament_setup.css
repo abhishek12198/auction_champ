@@ -1,0 +1,424 @@
+.o_form_view.o_ac_setup,
+.o_form_view.o_ac_setup .o_form_sheet_bg,
+.o_form_view.o_ac_setup .o_form_sheet {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.o_form_view.o_ac_setup .o_form_sheet_bg {
+    container-type: inline-size;
+    container-name: ac-setup;
+}
+
+.o_form_view.o_ac_setup .o_form_sheet {
+    width: 100%;
+}
+
+.o_form_view.o_ac_setup .o_form_statusbar {
+    display: none;
+}
+
+.o_ac_chrome {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px 12px 0;
+    min-width: 0;
+}
+
+.o_ac_steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    overflow: visible;
+    padding-bottom: 4px;
+    min-width: 0;
+}
+
+.o_ac_step_actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    padding-left: 8px;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_nav_btn {
+    flex: 0 0 auto;
+    min-height: 36px;
+    white-space: nowrap;
+    margin: 0;
+    padding: 4px 10px;
+    font-size: 0.8125rem;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
+    flex: 0 0 auto;
+    min-height: 36px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #ffffff !important;
+    color: #0d1b3e !important;
+    border: 1px solid #5c6b8a !important;
+    opacity: 1 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    height: auto !important;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_label,
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
+    color: #0d1b3e !important;
+    opacity: 1 !important;
+    text-transform: none !important;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_todo {
+    background: #ffffff !important;
+    color: #0d1b3e !important;
+    border-color: #5c6b8a !important;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_done {
+    background: #e7eefb !important;
+    color: #0d1b3e !important;
+    border-color: #1565c0 !important;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current {
+    background: #f5a623 !important;
+    color: #0d1b3e !important;
+    border-color: #d4890b !important;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_label {
+    color: #0d1b3e !important;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step:hover:not(:disabled) {
+    border-color: #1565c0 !important;
+    background: #f3f7fd !important;
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current:hover:not(:disabled) {
+    background: #f5a623 !important;
+}
+
+.o_ac_step_no {
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+    background: #e8eef8 !important;
+    color: #0d1b3e !important;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex: 0 0 auto;
+}
+
+/* Narrow setup chrome: number-only step pills, no sideways scroll */
+@container ac-setup (max-width: 959px) {
+    .o_ac_steps {
+        gap: 4px;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
+        min-width: 1.75rem;
+        min-height: 1.75rem;
+        width: 1.75rem;
+        height: 1.75rem !important;
+        padding: 0 !important;
+        gap: 0;
+        justify-content: center;
+        border-radius: 999px;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_label {
+        display: none !important;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
+        width: 100%;
+        height: 100%;
+        background: transparent !important;
+        font-size: 0.7rem;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_no {
+        background: transparent !important;
+        color: #0d1b3e !important;
+    }
+
+    .o_ac_step_actions {
+        flex: 1 0 100%;
+        margin-left: 0;
+        padding-left: 0;
+        padding-top: 4px;
+        justify-content: flex-end;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_nav_btn {
+        min-height: 32px;
+        padding: 3px 8px;
+        font-size: 0.75rem;
+    }
+}
+
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_no {
+    background: #0d1b3e !important;
+    color: #ffffff !important;
+}
+
+.o_ac_step_title {
+    color: #0d1b3e !important;
+}
+
+.o_ac_poster h2,
+.o_ac_step_title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.o_ac_lead {
+    margin: 0;
+    color: #495057;
+}
+
+.o_ac_drop {
+    border: 1px dashed #adb5bd;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+.o_ac_poster_preview {
+    width: min(160px, 46vw);
+    max-height: 220px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #f8f9fa;
+}
+
+.o_ac_file {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.o_form_view.o_ac_setup[data-ac-current="poster"] .o_ac_step_title,
+.o_form_view.o_ac_setup:not([data-ac-current="poster"]) .o_ac_poster {
+    display: none !important;
+}
+
+.o_form_view.o_ac_setup[data-ac-current="poster"] .o_form_sheet,
+.o_form_view.o_ac_setup[data-ac-current="poster"] .oe_button_box,
+.o_form_view.o_ac_setup[data-ac-current="header"] .oe_button_box,
+.o_form_view.o_ac_setup[data-ac-current="header"] .o_notebook,
+.o_form_view.o_ac_setup[data-ac-current="poster"] .o_notebook {
+    display: none;
+}
+
+.o_form_view.o_ac_setup:not([data-ac-current="header"]) .o_ac_title_block,
+.o_form_view.o_ac_setup:not([data-ac-current="header"]) .o_at_sport_section,
+.o_form_view.o_ac_setup:not([data-ac-current="header"]) .o_at_info_venue_section,
+.o_form_view.o_ac_setup:not([data-ac-current="header"]) .o_at_callup_section {
+    display: none;
+}
+
+.o_form_view.o_ac_setup .o_notebook_headers {
+    display: none;
+}
+
+.o_form_view.o_ac_setup .o_notebook > .tab-content > .tab-pane {
+    display: none !important;
+}
+
+.o_form_view.o_ac_setup .o_notebook > .tab-content > .tab-pane.o_ac_on {
+    display: block !important;
+}
+
+.o_form_view.o_ac_setup .o_field_image img,
+.o_form_view.o_ac_setup .oe_avatar img {
+    max-width: 100%;
+    height: auto;
+}
+
+.o_form_view.o_ac_setup .o_field_one2many,
+.o_form_view.o_ac_setup .o_field_x2many {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.o_form_view.o_ac_setup .o_at_player_actions,
+.o_form_view.o_ac_setup .o_at_tier_actions,
+.o_form_view.o_ac_setup .o_tourn_player_stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.o_ac_setup_busy {
+    cursor: progress;
+}
+
+@container ac-setup (max-width: 720px) {
+    .o_form_view.o_ac_setup .o_form_sheet {
+        padding: 12px;
+    }
+
+    .o_form_view.o_ac_setup .o_group .o_inner_group {
+        display: block;
+        width: 100% !important;
+        margin-bottom: 12px;
+    }
+
+    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody,
+    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody > tr {
+        display: flex;
+        flex-flow: row wrap;
+    }
+
+    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody > tr > td {
+        display: block;
+        flex: 1 0 100%;
+        width: 100% !important;
+        max-width: 100%;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .o_form_view.o_ac_setup .o_at_tournament_title_row {
+        flex-wrap: wrap;
+    }
+}
+
+@container ac-setup (min-width: 960px) {
+    .o_ac_steps {
+        flex-wrap: wrap;
+        overflow: visible;
+    }
+}
+
+@container ac-setup (min-width: 1280px) {
+    .o_form_view.o_ac_setup .o_form_sheet {
+        max-width: 1200px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
+/* Fallback when container queries are unavailable */
+@media (max-width: 991px) {
+    .o_ac_steps {
+        gap: 4px;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
+        min-width: 1.75rem;
+        min-height: 1.75rem;
+        width: 1.75rem;
+        height: 1.75rem !important;
+        padding: 0 !important;
+        gap: 0;
+        justify-content: center;
+        border-radius: 999px;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_label {
+        display: none !important;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
+        width: 100%;
+        height: 100%;
+        background: transparent !important;
+        font-size: 0.7rem;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_no {
+        background: transparent !important;
+        color: #0d1b3e !important;
+    }
+
+    .o_ac_step_actions {
+        flex: 1 0 100%;
+        margin-left: 0;
+        padding-left: 0;
+        padding-top: 4px;
+        justify-content: flex-end;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_nav_btn {
+        min-height: 32px;
+        padding: 3px 8px;
+        font-size: 0.75rem;
+    }
+}
+
+@media (max-width: 575px) {
+    .o_ac_chrome {
+        padding-left: 8px;
+        padding-right: 8px;
+        gap: 8px;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
+        min-width: 1.55rem;
+        min-height: 1.55rem;
+        width: 1.55rem;
+        height: 1.55rem !important;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
+        font-size: 0.65rem;
+    }
+}
+
+@media (min-width: 1200px) {
+    .o_ac_steps {
+        flex-wrap: wrap;
+        overflow: visible;
+    }
+}
+
+@media (max-width: 991px) {
+    .o_form_view.o_ac_setup .o_form_sheet {
+        padding: 12px;
+    }
+
+    .o_form_view.o_ac_setup .o_group .o_inner_group {
+        display: block;
+        width: 100% !important;
+    }
+
+    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody,
+    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody > tr {
+        display: flex;
+        flex-flow: row wrap;
+    }
+
+    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody > tr > td {
+        display: block;
+        flex: 1 0 100%;
+        width: 100% !important;
+        max-width: 100%;
+    }
+
+    .o_form_view.o_ac_setup .o_at_tournament_title_main h1 {
+        flex-wrap: wrap;
+    }
+}

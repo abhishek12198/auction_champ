@@ -38,7 +38,7 @@
 
 {
     'name': 'Auction Owner Console',
-    'version': '1.0.46',
+    'version': '1.0.47',
     'summary': 'Mobile-friendly owner dashboard for live auction tracking and bidding',
     'depends': ['auction_module', 'auction_auctioneer'],
     'data': [

@@ -561,6 +561,8 @@
           prefetchHtml.then(function(html) { changeImage(true, html); });
         }, secs * 1000);
       }
+      window.showUnsoldStamp = showUnsoldStamp;
+      window.changeImage = changeImage;
       function resolveAuctionPanelUrl(kind) {
         var el = document.documentElement;
         var url = (kind === 'rp' ? el.dataset.rpUrl : el.dataset.balanceUrl) || '';
@@ -762,8 +764,8 @@
       </div>
     </div>
 
-    <script src="/auction_module/static/src/js/player_drawer.js?v=5"></script>
-    <script src="/auction_module/static/src/js/bid_clock.js?v=5"></script>
+    <script src="/auction_module/static/src/js/player_drawer.js?v=7"></script>
+    <script src="/auction_module/static/src/js/bid_clock.js?v=7"></script>
     <t t-call="auction_module.player_break_pause_assets"/>
     <t t-call="auction_module.player_mystery_controls"/>
     <t t-call="auction_module.player_sell_modal"/>
