@@ -344,11 +344,29 @@ class Auction(models.Model):
         # 3️⃣ Slab snapping
         return self._snap_to_slab(rule_cap)
 
-    def action_print_auction_roster(self):
-        """Print squad roster PDF for one or many selected auction rule / team rows."""
-        if not self:
-            raise UserError(_('Please select at least one team to print the roster.'))
-        return self.env.ref('auction_module.action_report_auction_players').report_action(self)
+    def action_open_roster_bulk_download(self):
+        """Open bulk download wizard for roster and/or blank squad template PDFs."""
+        auctions = self.exists()
+        if not auctions:
+            raise UserError(_('Please select at least one team.'))
+        wizard = self.env['auction.roster.bulk.download.wizard'].create({
+            'include_roster': True,
+            'include_template': True,
+            'line_ids': [
+                (0, 0, {'auction_id': auction.id, 'selected': True})
+                for auction in auctions.sorted(
+                    lambda a: ((a.team_id.name or '').lower(), a.id)
+                )
+            ],
+        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Bulk Download Roster / Template'),
+            'res_model': 'auction.roster.bulk.download.wizard',
+            'res_id': wizard.id,
+            'view_mode': 'form',
+            'target': 'new',
+        }
 
 
 class AuctionPlayer(models.Model):

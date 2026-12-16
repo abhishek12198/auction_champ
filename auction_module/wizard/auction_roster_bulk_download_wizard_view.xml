@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_auction_roster_bulk_download_wizard_form" model="ir.ui.view">
+        <field name="name">auction.roster.bulk.download.wizard.form</field>
+        <field name="model">auction.roster.bulk.download.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Bulk Download Roster / Template">
+                <div style="background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);
+                            border-radius:12px;padding:1.15rem 1.4rem;margin-bottom:1.1rem;
+                            border-left:4px solid #3b82f6;">
+                    <h3 style="margin:0 0 .3rem;color:#fff;font-size:1.1rem;font-weight:700;">
+                        Bulk Download Roster / Template
+                    </h3>
+                    <p style="margin:0;color:rgba(255,255,255,.7);font-size:.85rem;line-height:1.5;">
+                        Choose document types and teams. Multiple files download as one ZIP.
+                    </p>
+                </div>
+
+                <group>
+                    <group string="Documents">
+                        <field name="include_roster"/>
+                        <field name="include_template"/>
+                    </group>
+                    <group string="Selection">
+                        <field name="selected_count" string="Teams selected" readonly="1"/>
+                        <field name="team_count" string="Teams listed" readonly="1"/>
+                    </group>
+                </group>
+
+                <div style="display:flex;gap:8px;margin:0 0 .75rem;">
+                    <button name="action_select_all" type="object" string="Select All" class="btn-secondary"/>
+                    <button name="action_select_none" type="object" string="Unselect All" class="btn-secondary"/>
+                </div>
+
+                <field name="line_ids" nolabel="1">
+                    <tree editable="bottom" create="0" delete="0"
+                          decoration-muted="selected == False">
+                        <field name="selected" string="Include"/>
+                        <field name="auction_id" invisible="1"/>
+                        <field name="team_name" string="Team" readonly="1"/>
+                        <field name="manager" string="Owner" readonly="1"/>
+                        <field name="tournament_id" string="Tournament" readonly="1"/>
+                    </tree>
+                </field>
+
+                <footer>
+                    <button name="action_download" type="object" string="Download"
+                            class="btn-primary" icon="fa-download"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
