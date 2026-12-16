@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;family=Bebas+Neue&amp;family=Exo+2:wght@500;600;700;800;900&amp;family=Oswald:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
     <link rel="stylesheet" href="/auction_module/static/src/css/display_hud_themes.css?v=889pj"/>
     <link rel="stylesheet" href="/auction_module/static/src/css/display_hud.css?v=897board"/>
-    <link rel="stylesheet" href="/auction_module/static/src/css/display_hud_board.css?v=937board"/>
+    <link rel="stylesheet" href="/auction_module/static/src/css/display_hud_board.css?v=938board"/>
     <link rel="stylesheet" href="/auction_module/static/src/css/bid_clock.css?v=6"/>
     <style id="hud-pj-fonts">
       html, body { font-family: 'Exo 2', 'Barlow Condensed', sans-serif !important; }
@@ -151,8 +151,11 @@
           </div>
         </div>
         <div class="hud-photo-overlay" t-att-data-sport="player.tournament_type or 'cricket'">
+          <t t-set="hud_sport_key" t-value="player.tournament_type or 'cricket'"/>
+          <t t-set="hud_sport_wash_file"
+             t-value="('%s_light.jpg' % hud_sport_key) if (hud_theme in ('standard', 'lemon', 'strawberry')) else ('%s.jpg' % hud_sport_key)"/>
           <img class="hud-sport-wash" alt="" aria-hidden="true"
-               t-attf-src="/auction_module/static/src/img/hud_sport/#{player.tournament_type or 'cricket'}.jpg"/>
+               t-attf-src="/auction_module/static/src/img/hud_sport/#{hud_sport_wash_file}"/>
           <div class="hud-player-name" data-sm-name=""><t t-esc="player.name.upper()"/></div>
           <div class="hud-overlay-badges">
             <t t-set="tier_color" t-value="(player.tier_id.color or '') if player.tier_id else ''"/>

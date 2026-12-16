@@ -1012,6 +1012,36 @@ html.hud-light[data-theme="standard"] #ac-mobile-ctrl-bar > .hud-next-btn {
     html body .hud-info-col[data-sport="kabaddi"]::after {
         background-image: url("/auction_module/static/src/img/hud_sport/kabaddi.jpg");
     }
+    /* Light themes: navy-kit alternates for readable wash on pale panels */
+    html[data-theme="standard"] body .hud-info-col[data-sport="cricket"]::after,
+    html[data-theme="lemon"] body .hud-info-col[data-sport="cricket"]::after,
+    html[data-theme="strawberry"] body .hud-info-col[data-sport="cricket"]::after {
+        background-image: url("/auction_module/static/src/img/hud_sport/cricket_light.jpg");
+        opacity: .28;
+    }
+    html[data-theme="standard"] body .hud-info-col[data-sport="football"]::after,
+    html[data-theme="lemon"] body .hud-info-col[data-sport="football"]::after,
+    html[data-theme="strawberry"] body .hud-info-col[data-sport="football"]::after {
+        background-image: url("/auction_module/static/src/img/hud_sport/football_light.jpg");
+        opacity: .28;
+    }
+    html[data-theme="standard"] body .hud-info-col[data-sport="badminton"]::after,
+    html[data-theme="lemon"] body .hud-info-col[data-sport="badminton"]::after,
+    html[data-theme="strawberry"] body .hud-info-col[data-sport="badminton"]::after {
+        background-image: url("/auction_module/static/src/img/hud_sport/badminton_light.jpg");
+        opacity: .28;
+    }
+    html[data-theme="standard"] body .hud-info-col[data-sport="kabaddi"]::after,
+    html[data-theme="lemon"] body .hud-info-col[data-sport="kabaddi"]::after,
+    html[data-theme="strawberry"] body .hud-info-col[data-sport="kabaddi"]::after {
+        background-image: url("/auction_module/static/src/img/hud_sport/kabaddi_light.jpg");
+        opacity: .28;
+    }
+    html[data-theme="standard"] body .hud-photo-overlay .hud-sport-wash,
+    html[data-theme="lemon"] body .hud-photo-overlay .hud-sport-wash,
+    html[data-theme="strawberry"] body .hud-photo-overlay .hud-sport-wash {
+        opacity: .30;
+    }
 }
 
 /* Cherry, Pistah, Blackberry: the action row was neon fill, pink ghost,

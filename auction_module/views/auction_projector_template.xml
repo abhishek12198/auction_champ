@@ -62,13 +62,14 @@ body{min-height:100%;min-height:100dvh;font-family:'Exo 2','Barlow Condensed',sa
 
 /* ══ Card-theme palettes (match display_auction themes) ═══════════════ */
 [data-theme="standard"]{
-  --bg:#FFFFFF;--bg2:#FFFFFF;--panel:#ffffff;--panel2:#ffffff;
+  /* Cool blue glass — keeps brand blue while letting sport wash + gloss read */
+  --bg:#E8F0FA;--bg2:#F4F8FD;--panel:rgba(255,255,255,.82);--panel2:rgba(248,251,255,.94);
   --tx:#1A202C;--tx2:rgba(26,32,44,.62);--muted:rgba(26,32,44,.4);
-  --gold:#1058B0;--gold2:#1058B0;--gold-soft:rgba(16,88,176,.10);
-  --line:rgba(16,88,176,.28);--glow:rgba(16,88,176,.16);
-  --danger:#c62828;--ok:#2e7d32;--card:#ffffff;
-  --photo-veil:linear-gradient(90deg,transparent 55%,rgba(255,255,255,.72) 100%);
-  --ray:transparent;
+  --gold:#1058B0;--gold2:#2B74C7;--gold-soft:rgba(16,88,176,.14);
+  --line:rgba(16,88,176,.38);--glow:rgba(16,88,176,.32);
+  --danger:#c62828;--ok:#2e7d32;--card:rgba(255,255,255,.88);
+  --photo-veil:linear-gradient(90deg,transparent 55%,rgba(232,240,250,.62) 100%);
+  --ray:rgba(16,88,176,.16);
 }
 [data-theme="lemon"]{
   --bg:#E8DDB8;--bg2:#F4ECD0;--panel:rgba(240,230,196,.94);--panel2:#F0E6C4;
@@ -100,7 +101,7 @@ body{min-height:100%;min-height:100dvh;font-family:'Exo 2','Barlow Condensed',sa
   opacity:1;
 }
 [data-theme="standard"] #pj-bar{
-  background:#1058B0;
+  background:linear-gradient(180deg,#1a66c4 0%,#1058B0 55%,#0d4a96 100%);
   border-bottom:none;
   color:#FFFFFF;
 }
@@ -167,12 +168,12 @@ body{min-height:100%;min-height:100dvh;font-family:'Exo 2','Barlow Condensed',sa
   --ray:rgba(122,155,190,.18);
 }
 [data-theme="butterscotch"]{
-  --bg:#070B14;--bg2:#0C1120;--panel:rgba(12,17,32,.92);--panel2:rgba(16,22,40,.95);
-  --tx:#ffffff;--tx2:rgba(255,255,255,.55);--muted:rgba(255,255,255,.38);
+  --bg:#0C0A06;--bg2:#16120A;--panel:rgba(22,18,10,.92);--panel2:rgba(28,22,12,.95);
+  --tx:#fff8e8;--tx2:rgba(255,248,232,.55);--muted:rgba(255,248,232,.38);
   --gold:#F5C842;--gold2:#FF9F1C;--gold-soft:rgba(245,200,66,.16);
   --line:rgba(245,200,66,.42);--glow:rgba(245,200,66,.4);
-  --danger:#e53935;--ok:#2ecc71;--card:rgba(12,17,32,.85);
-  --photo-veil:linear-gradient(90deg,transparent 55%,rgba(7,11,20,.78) 100%);
+  --danger:#e53935;--ok:#2ecc71;--card:rgba(22,18,10,.85);
+  --photo-veil:linear-gradient(90deg,transparent 55%,rgba(12,10,6,.78) 100%);
   --ray:rgba(245,200,66,.2);
 }
 [data-theme="strawberry"]{
@@ -185,13 +186,13 @@ body{min-height:100%;min-height:100dvh;font-family:'Exo 2','Barlow Condensed',sa
   --ray:rgba(233,30,99,.14);
 }
 [data-theme="cherry"]{
-  --bg:#070104;--bg2:#12060a;--panel:rgba(22,8,12,.92);--panel2:rgba(28,10,16,.95);
-  --tx:#fff5f7;--tx2:rgba(255,245,247,.58);--muted:rgba(255,245,247,.38);
-  --gold:#E8C547;--gold2:#FB7185;--gold-soft:rgba(225,29,72,.16);
-  --line:rgba(225,29,72,.4);--glow:rgba(225,29,72,.35);
-  --danger:#E11D48;--ok:#2ecc71;--card:rgba(22,8,12,.88);
-  --photo-veil:linear-gradient(90deg,transparent 55%,rgba(7,1,4,.8) 100%);
-  --ray:rgba(225,29,72,.16);
+  --bg:#0A0608;--bg2:#140C10;--panel:rgba(24,14,18,.92);--panel2:rgba(30,18,22,.95);
+  --tx:#fff8f6;--tx2:rgba(255,248,246,.58);--muted:rgba(255,248,246,.38);
+  --gold:#E8C547;--gold2:#E8A0AE;--gold-soft:rgba(232,197,71,.14);
+  --line:rgba(232,197,71,.36);--glow:rgba(190,80,100,.22);
+  --danger:#C23A52;--ok:#2ecc71;--card:rgba(24,14,18,.88);
+  --photo-veil:linear-gradient(90deg,transparent 55%,rgba(10,6,8,.78) 100%);
+  --ray:rgba(200,110,125,.12);
 }
 [data-theme="blueberry"]{
   --bg:#050a14;--bg2:#0a1220;--panel:rgba(13,24,48,.92);--panel2:rgba(17,31,56,.95);
@@ -239,15 +240,110 @@ html[data-sport="badminton"] .pj-sport-wash{
   background-image:url("/auction_module/static/src/img/hud_sport/badminton.jpg")}
 html[data-sport="kabaddi"] .pj-sport-wash{
   background-image:url("/auction_module/static/src/img/hud_sport/kabaddi.jpg")}
+/* Light themes: navy-kit alternates so the wash reads on pale glass */
+html[data-theme="standard"][data-sport="cricket"] .pj-sport-wash,
+html[data-theme="lemon"][data-sport="cricket"] .pj-sport-wash,
+html[data-theme="strawberry"][data-sport="cricket"] .pj-sport-wash{
+  background-image:url("/auction_module/static/src/img/hud_sport/cricket_light.jpg")}
+html[data-theme="standard"][data-sport="football"] .pj-sport-wash,
+html[data-theme="lemon"][data-sport="football"] .pj-sport-wash,
+html[data-theme="strawberry"][data-sport="football"] .pj-sport-wash{
+  background-image:url("/auction_module/static/src/img/hud_sport/football_light.jpg")}
+html[data-theme="standard"][data-sport="badminton"] .pj-sport-wash,
+html[data-theme="lemon"][data-sport="badminton"] .pj-sport-wash,
+html[data-theme="strawberry"][data-sport="badminton"] .pj-sport-wash{
+  background-image:url("/auction_module/static/src/img/hud_sport/badminton_light.jpg")}
+html[data-theme="standard"][data-sport="kabaddi"] .pj-sport-wash,
+html[data-theme="lemon"][data-sport="kabaddi"] .pj-sport-wash,
+html[data-theme="strawberry"][data-sport="kabaddi"] .pj-sport-wash{
+  background-image:url("/auction_module/static/src/img/hud_sport/kabaddi_light.jpg")}
+/* Same contain/center fit as dark themes — only swap asset + opacity */
+html[data-theme="standard"] .pj-sport-wash,
+html[data-theme="lemon"] .pj-sport-wash,
+html[data-theme="strawberry"] .pj-sport-wash{
+  opacity:.34;
+  background-position:center center;
+  background-size:contain;
+}
 
-/* Glossy broadcast wash — every edition except Standard */
-html:not([data-theme="standard"]) #pj-root::before,
-html:not([data-theme="standard"]) #pj-root::after{
+/* ══ Right panel (pj-aside): stadium + athlete collage per theme ═══════ */
+.pj-aside{
+  position:relative;
+  isolation:isolate;
+}
+.pj-aside::before{
+  content:"";
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_blueberry.jpg");
+  background-size:cover;
+  background-position:right center;
+  background-repeat:no-repeat;
+  opacity:.38;
+  mix-blend-mode:soft-light;
+}
+.pj-aside::after{
+  content:"";
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  /* Soft veil so bid text stays readable while stadium/athletes remain visible */
+  background:linear-gradient(180deg,
+    color-mix(in srgb, var(--panel) 58%, transparent) 0%,
+    color-mix(in srgb, var(--panel) 28%, transparent) 45%,
+    color-mix(in srgb, var(--panel) 62%, transparent) 100%);
+}
+html[data-theme="standard"] .pj-aside::after,
+html[data-theme="lemon"] .pj-aside::after,
+html[data-theme="strawberry"] .pj-aside::after{
+  background:linear-gradient(180deg,
+    rgba(255,255,255,.42) 0%,
+    rgba(255,255,255,.18) 45%,
+    rgba(255,255,255,.48) 100%);
+}
+.pj-aside > *{position:relative;z-index:1}
+html[data-theme="standard"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_standard.jpg");
+  opacity:.55;mix-blend-mode:multiply;
+}
+html[data-theme="lemon"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_lemon.jpg");
+  opacity:.52;mix-blend-mode:multiply;
+}
+html[data-theme="strawberry"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_strawberry.jpg");
+  opacity:.52;mix-blend-mode:multiply;
+}
+html[data-theme="vanilla"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_vanilla.jpg");
+  opacity:.42;mix-blend-mode:soft-light;
+}
+html[data-theme="butterscotch"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_butterscotch.jpg");
+  opacity:.52;mix-blend-mode:soft-light;
+}
+html[data-theme="cherry"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_cherry.jpg");
+  opacity:.40;mix-blend-mode:soft-light;
+}
+html[data-theme="blueberry"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_blueberry.jpg");
+  opacity:.46;mix-blend-mode:soft-light;
+}
+html[data-theme="blackberry"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_blackberry.jpg");
+  opacity:.44;mix-blend-mode:soft-light;
+}
+html[data-theme="pistah"] .pj-aside::before{
+  background-image:url("/auction_module/static/src/img/pj_aside/aside_pistah.jpg");
+  opacity:.44;mix-blend-mode:soft-light;
+}
+
+/* Glossy broadcast wash — all projector editions (including Standard) */
+html #pj-root::before,
+html #pj-root::after{
   content:"";
   position:absolute;
   pointer-events:none;
 }
-html:not([data-theme="standard"]) #pj-root::before{
+html #pj-root::before{
   inset:0;
   z-index:45;
   background:
@@ -261,7 +357,7 @@ html:not([data-theme="standard"]) #pj-root::before{
     radial-gradient(70% 40% at 12% -8%, color-mix(in srgb, var(--gold) 28%, transparent) 0%, transparent 70%);
   mix-blend-mode:soft-light;
 }
-html:not([data-theme="standard"]) #pj-root::after{
+html #pj-root::after{
   inset:-18% -10% auto auto;
   width:55%;
   height:55%;
@@ -275,31 +371,51 @@ html:not([data-theme="standard"]) #pj-root::after{
   50%{opacity:.48;transform:translate3d(-4%,3%,0) scale(1.06)}
 }
 @media (prefers-reduced-motion:reduce){
-  html:not([data-theme="standard"]) #pj-root::after{animation:none}
+  html #pj-root::after{animation:none}
 }
-html:not([data-theme="standard"]) #pj-bar{
+html #pj-bar{
   box-shadow:0 10px 28px rgba(0,0,0,.22), 0 0 26px color-mix(in srgb, var(--glow) 42%, transparent);
   border-bottom-color:color-mix(in srgb, var(--gold) 72%, var(--line));
 }
-html:not([data-theme="standard"]) .pj-photo-side{
+html .pj-photo-side{
   box-shadow:inset 0 0 48px color-mix(in srgb, var(--glow) 22%, transparent);
 }
-html:not([data-theme="standard"]) .pj-aside{
+html .pj-aside{
   box-shadow:0 0 34px color-mix(in srgb, var(--glow) 38%, transparent),
              inset 0 1px 0 rgba(255,255,255,.14);
   border-color:color-mix(in srgb, var(--gold) 78%, var(--line));
 }
-html:not([data-theme="standard"]) .pj-name,
-html:not([data-theme="standard"]) .pj-base-val,
-html:not([data-theme="standard"]) .pj-live-bid__amount,
-html:not([data-theme="standard"]) .pj-live-bid__team-name{
+html .pj-name,
+html .pj-base-val,
+html .pj-live-bid__amount,
+html .pj-live-bid__team-name{
   text-shadow:0 0 22px var(--glow), 0 2px 8px rgba(0,0,0,.28);
 }
-html:not([data-theme="standard"]) .pj-live-bid__head{
+html .pj-live-bid__head{
   box-shadow:0 0 1.8rem -.15rem var(--glow), inset 0 1px 0 rgba(255,255,255,.18);
 }
-html:not([data-theme="standard"]) .pj-recent-band{
+html .pj-recent-band{
   box-shadow:0 -8px 24px color-mix(in srgb, var(--glow) 22%, transparent);
+}
+/* Standard (light glass): softer sheen so blue brand still reads clean */
+[data-theme="standard"] #pj-root::before{
+  background:
+    linear-gradient(122deg,
+      rgba(255,255,255,.42) 0%,
+      rgba(255,255,255,.12) 18%,
+      transparent 40%,
+      transparent 56%,
+      rgba(16,88,176,.08) 78%,
+      rgba(255,255,255,.28) 100%),
+    radial-gradient(70% 40% at 12% -8%, color-mix(in srgb, var(--gold) 22%, transparent) 0%, transparent 70%);
+  mix-blend-mode:soft-light;
+  opacity:.9;
+}
+[data-theme="standard"] .pj-name,
+[data-theme="standard"] .pj-base-val,
+[data-theme="standard"] .pj-live-bid__amount,
+[data-theme="standard"] .pj-live-bid__team-name{
+  text-shadow:0 0 18px rgba(16,88,176,.28), 0 1px 2px rgba(255,255,255,.65);
 }
 
 /* ══ Header ═══════════════════════════════════════════════════════════ */
@@ -947,58 +1063,135 @@ html:not([data-theme="standard"]) .pj-recent-band{
 /* ══ Break Time Overlay ═══════════════════════════════════════════════ */
 #pjBreakOverlay{display:none;position:fixed;inset:0;z-index:950;
   flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;
-  background:radial-gradient(ellipse 150% 90% at 50% -5%,#0e2060 0%,#060c1e 45%,#020408 100%)}
+  color:#fff;
+  background-color:#060c1e;
+  background-image:
+    linear-gradient(180deg, rgba(2,6,18,.55) 0%, rgba(2,6,18,.76) 100%),
+    url("/auction_module/static/src/img/pj_break/break_blueberry.jpg");
+  background-size:cover, cover;
+  background-position:center center, center center;
+  background-repeat:no-repeat, no-repeat}
 #pjBreakOverlay.active{display:flex;animation:pjBrkIn .65s ease}
+/* Hide centre sport-player wash while break banner fills the stage */
+html:has(#pjBreakOverlay.active) .pj-sport-wash{opacity:0 !important;visibility:hidden}
+/* Light themes: pale stadium banner + soft light veil (not blueberry dark) */
+html[data-theme="standard"] #pjBreakOverlay{
+  background-color:#E8F0FA;
+  background-image:
+    linear-gradient(180deg, rgba(244,248,253,.42) 0%, rgba(232,240,250,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_standard.jpg")}
+html[data-theme="lemon"] #pjBreakOverlay{
+  background-color:#F4ECD0;
+  background-image:
+    linear-gradient(180deg, rgba(255,249,236,.4) 0%, rgba(240,230,196,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_lemon.jpg")}
+html[data-theme="strawberry"] #pjBreakOverlay{
+  background-color:#FFF0F5;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(252,228,236,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_strawberry.jpg")}
+/* Dark themes: neon stadium banner */
+html[data-theme="vanilla"] #pjBreakOverlay{
+  background-image:
+    linear-gradient(180deg, rgba(16,28,48,.55) 0%, rgba(10,18,34,.78) 100%),
+    url("/auction_module/static/src/img/pj_break/break_vanilla.jpg")}
+html[data-theme="butterscotch"] #pjBreakOverlay{
+  background-image:
+    linear-gradient(180deg, rgba(12,10,4,.42) 0%, rgba(7,11,20,.72) 100%),
+    url("/auction_module/static/src/img/pj_break/break_butterscotch.jpg")}
+html[data-theme="cherry"] #pjBreakOverlay{
+  background-image:
+    linear-gradient(180deg, rgba(14,8,10,.48) 0%, rgba(8,5,7,.76) 100%),
+    url("/auction_module/static/src/img/pj_break/break_cherry.jpg")}
+html[data-theme="blueberry"] #pjBreakOverlay{
+  background-image:
+    linear-gradient(180deg, rgba(4,10,28,.5) 0%, rgba(2,6,18,.76) 100%),
+    url("/auction_module/static/src/img/pj_break/break_blueberry.jpg")}
+html[data-theme="blackberry"] #pjBreakOverlay{
+  background-image:
+    linear-gradient(180deg, rgba(14,10,24,.55) 0%, rgba(8,6,16,.78) 100%),
+    url("/auction_module/static/src/img/pj_break/break_blackberry.jpg")}
+html[data-theme="pistah"] #pjBreakOverlay{
+  background-image:
+    linear-gradient(180deg, rgba(6,16,10,.55) 0%, rgba(2,10,6,.78) 100%),
+    url("/auction_module/static/src/img/pj_break/break_pistah.jpg")}
+/* Light-theme break copy: dark ink + theme accent (readable on pale banners) */
+html[data-theme="standard"] .pj-brk-hl1,
+html[data-theme="lemon"] .pj-brk-hl1,
+html[data-theme="strawberry"] .pj-brk-hl1{color:rgba(26,32,44,.72)}
+html[data-theme="strawberry"] .pj-brk-hl1{color:rgba(26,10,18,.72)}
+html[data-theme="lemon"] .pj-brk-hl1{color:rgba(31,26,10,.72)}
+html[data-theme="standard"] .pj-brk-sub,
+html[data-theme="lemon"] .pj-brk-sub,
+html[data-theme="strawberry"] .pj-brk-sub,
+html[data-theme="standard"] .pj-brk-timer,
+html[data-theme="lemon"] .pj-brk-timer,
+html[data-theme="strawberry"] .pj-brk-timer{color:rgba(26,32,44,.55)}
+html[data-theme="lemon"] .pj-brk-sub,
+html[data-theme="lemon"] .pj-brk-timer{color:rgba(31,26,10,.55)}
+html[data-theme="strawberry"] .pj-brk-sub,
+html[data-theme="strawberry"] .pj-brk-timer{color:rgba(26,10,18,.55)}
+html[data-theme="standard"] .pj-brk-ad-name,
+html[data-theme="lemon"] .pj-brk-ad-name,
+html[data-theme="strawberry"] .pj-brk-ad-name{color:rgba(26,32,44,.72)}
+html[data-theme="standard"] .pj-brk-scan,
+html[data-theme="lemon"] .pj-brk-scan,
+html[data-theme="strawberry"] .pj-brk-scan{
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(16,88,176,.035) 3px,rgba(16,88,176,.035) 4px)}
+html[data-theme="lemon"] .pj-brk-scan{
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(120,95,0,.04) 3px,rgba(120,95,0,.04) 4px)}
+html[data-theme="strawberry"] .pj-brk-scan{
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(194,24,91,.04) 3px,rgba(194,24,91,.04) 4px)}
 @keyframes pjBrkIn{from{opacity:0}to{opacity:1}}
 .pj-brk-glow{position:absolute;top:-25%;left:50%;transform:translateX(-50%);
   width:min(1000px,140vw);height:min(600px,80vh);border-radius:50%;pointer-events:none;
-  background:radial-gradient(ellipse,rgba(255,193,7,.12) 0%,transparent 65%);
+  background:radial-gradient(ellipse,var(--gold-soft) 0%,transparent 65%);
   animation:pjBrkGlow 4s ease-in-out infinite}
 @keyframes pjBrkGlow{0%,100%{opacity:.5;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.12)}}
 .pj-brk-scan{position:absolute;inset:0;pointer-events:none;
   background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(255,255,255,.012) 3px,rgba(255,255,255,.012) 4px)}
 .pj-brk-bar{position:absolute;left:0;right:0;height:4px;
-  background:linear-gradient(90deg,transparent,#FFD700 20%,#FFC200 50%,#FFD700 80%,transparent);
-  box-shadow:0 0 20px rgba(255,193,7,.7)}
+  background:linear-gradient(90deg,transparent,var(--gold) 20%,var(--gold2) 50%,var(--gold) 80%,transparent);
+  box-shadow:0 0 20px var(--glow)}
 .pj-brk-bar-top{top:0}.pj-brk-bar-bot{bottom:0}
 .pj-brk-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;
   gap:12px;padding:20px 24px;width:100%;max-width:min(980px,96vw)}
 .pj-brk-logo{width:88px;height:88px;object-fit:contain;border-radius:16px;
-  border:2px solid rgba(255,193,7,.35);background:rgba(255,255,255,.04);padding:8px;
-  filter:drop-shadow(0 0 14px rgba(255,193,7,.4))}
-.pj-brk-logo-ph{font-size:2.8rem;opacity:.35}
+  border:2px solid color-mix(in srgb, var(--gold) 45%, transparent);background:rgba(255,255,255,.04);padding:8px;
+  filter:drop-shadow(0 0 14px var(--glow))}
+.pj-brk-logo-ph{font-size:2.8rem;opacity:.35;color:var(--gold)}
 .pj-brk-badge{display:inline-flex;align-items:center;gap:9px;
-  background:rgba(255,200,0,.1);border:1.5px solid rgba(255,200,0,.45);
+  background:var(--gold-soft);border:1.5px solid color-mix(in srgb, var(--gold) 55%, transparent);
   border-radius:30px;padding:7px 20px;font-size:.78rem;font-weight:900;
-  letter-spacing:3.5px;text-transform:uppercase;color:#FFD700}
-.pj-brk-dot{width:8px;height:8px;border-radius:50%;background:#FFD700;
+  letter-spacing:3.5px;text-transform:uppercase;color:var(--gold)}
+.pj-brk-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);
   animation:pjBrkBlink 1.4s ease-in-out infinite}
 @keyframes pjBrkBlink{0%,100%{opacity:1}50%{opacity:.25}}
 .pj-brk-hl1{font-size:clamp(1.6rem,4.5vw,2.9rem);font-weight:900;letter-spacing:5px;
-  text-transform:uppercase;color:rgba(255,255,255,.65);line-height:1}
+  text-transform:uppercase;color:rgba(255,255,255,.72);line-height:1}
 .pj-brk-hl2{font-size:clamp(2.4rem,7vw,5rem);font-weight:900;letter-spacing:4px;
-  text-transform:uppercase;color:#FFD700;line-height:1;
-  text-shadow:0 0 30px rgba(255,200,0,.65),0 0 70px rgba(255,200,0,.25)}
+  text-transform:uppercase;color:var(--gold);line-height:1;
+  text-shadow:0 0 30px var(--glow),0 0 70px color-mix(in srgb, var(--glow) 55%, transparent)}
 .pj-brk-divider{width:110px;height:2px;border-radius:2px;
-  background:linear-gradient(90deg,transparent,#FFD700,transparent)}
-.pj-brk-sub{font-size:clamp(.7rem,1.8vw,.9rem);color:rgba(255,255,255,.42);
+  background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.pj-brk-sub{font-size:clamp(.7rem,1.8vw,.9rem);color:rgba(255,255,255,.5);
   letter-spacing:3px;text-transform:uppercase}
 .pj-brk-rings{position:relative;width:84px;height:84px;display:flex;align-items:center;justify-content:center;margin:6px 0}
-.pj-brk-ring{position:absolute;border-radius:50%;border:2px solid rgba(255,200,0,.45);
+.pj-brk-ring{position:absolute;border-radius:50%;border:2px solid color-mix(in srgb, var(--gold) 55%, transparent);
   animation:pjBrkRing 3s ease-out infinite}
 .pj-brk-ring:nth-child(1){width:42px;height:42px;animation-delay:0s}
 .pj-brk-ring:nth-child(2){width:42px;height:42px;animation-delay:1s}
 .pj-brk-ring:nth-child(3){width:42px;height:42px;animation-delay:2s}
 @keyframes pjBrkRing{0%{transform:scale(1);opacity:.85}100%{transform:scale(3.4);opacity:0}}
-.pj-brk-icon{font-size:1.6rem;z-index:1}
-.pj-brk-timer{font-size:.68rem;color:rgba(255,255,255,.3);letter-spacing:2px;text-transform:uppercase}
+.pj-brk-icon{font-size:1.6rem;z-index:1;color:var(--gold)}
+.pj-brk-timer{font-size:.68rem;color:rgba(255,255,255,.42);letter-spacing:2px;text-transform:uppercase}
 
 /* Break advertisers — 2 at a time, slide every 2s (match live-board) */
 .pj-brk-ads{width:100%;max-width:min(960px,94vw);margin-top:6px}
 .pj-brk-ads-label{font-size:.55rem;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;
-  color:rgba(255,193,7,.45);margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  color:color-mix(in srgb, var(--gold) 70%, transparent);margin-bottom:10px;display:flex;align-items:center;gap:10px}
 .pj-brk-ads-label::before,.pj-brk-ads-label::after{content:'';flex:1;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(255,193,7,.22),transparent)}
+  background:linear-gradient(90deg,transparent,color-mix(in srgb, var(--gold) 35%, transparent),transparent)}
 .pj-brk-ads-viewport{width:100%;overflow:hidden;background:transparent;border:none}
 .pj-brk-ads-track{display:flex;align-items:stretch;transition:transform .55s cubic-bezier(.22,.9,.28,1);will-change:transform}
 .pj-brk-ad-pair{flex:0 0 100%;width:100%;min-width:100%;display:grid;grid-template-columns:1fr 1fr;
@@ -1011,17 +1204,64 @@ html:not([data-theme="standard"]) .pj-recent-band{
   filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 .pj-brk-ad-name{font-size:1.05rem;font-weight:700;color:rgba(255,255,255,.7);text-align:center}
 .pj-brk-ad-dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-.pj-brk-ad-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,193,7,.25);transition:background .3s,transform .3s}
-.pj-brk-ad-dot.active{background:#FFD700;transform:scale(1.25)}
+.pj-brk-ad-dot{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb, var(--gold) 30%, transparent);transition:background .3s,transform .3s}
+.pj-brk-ad-dot.active{background:var(--gold);transform:scale(1.25)}
 
 /* ══ Stage ════════════════════════════════════════════════════════════ */
 #pj-stage{flex:1;position:relative;min-height:0;overflow:hidden}
 
-/* Waiting — full-stage centered stand-by */
+/* Waiting — full-stage centered stand-by (theme landscape banner, not centre player wash) */
 #pj-waiting{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:0;background:rgba(0,0,0,.55);
-  backdrop-filter:blur(4px);transition:opacity .4s;padding:clamp(1rem,3vh,2.5rem) 1.25rem}
-[data-mode="light"] #pj-waiting{background:rgba(255,255,255,.72)}
+  align-items:center;justify-content:center;gap:0;
+  background-color:rgba(0,0,0,.55);
+  background-image:
+    linear-gradient(180deg, rgba(2,6,18,.58) 0%, rgba(2,6,18,.72) 100%),
+    url("/auction_module/static/src/img/pj_break/break_blueberry.jpg");
+  background-size:cover, cover;
+  background-position:center center, center center;
+  background-repeat:no-repeat, no-repeat;
+  backdrop-filter:blur(2px);transition:opacity .4s;padding:clamp(1rem,3vh,2.5rem) 1.25rem}
+#pj-root:has(#pj-waiting:not(.hidden)) .pj-sport-wash{opacity:0 !important;visibility:hidden}
+html[data-theme="standard"] #pj-waiting{
+  background-color:#E8F0FA;
+  background-image:
+    linear-gradient(180deg, rgba(244,248,253,.42) 0%, rgba(232,240,250,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_standard.jpg")}
+html[data-theme="lemon"] #pj-waiting{
+  background-color:#F4ECD0;
+  background-image:
+    linear-gradient(180deg, rgba(255,249,236,.4) 0%, rgba(240,230,196,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_lemon.jpg")}
+html[data-theme="strawberry"] #pj-waiting{
+  background-color:#FFF0F5;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(252,228,236,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_strawberry.jpg")}
+html[data-theme="vanilla"] #pj-waiting{
+  background-image:
+    linear-gradient(180deg, rgba(16,28,48,.55) 0%, rgba(10,18,34,.78) 100%),
+    url("/auction_module/static/src/img/pj_break/break_vanilla.jpg")}
+html[data-theme="butterscotch"] #pj-waiting{
+  background-image:
+    linear-gradient(180deg, rgba(12,10,4,.42) 0%, rgba(7,11,20,.72) 100%),
+    url("/auction_module/static/src/img/pj_break/break_butterscotch.jpg")}
+html[data-theme="cherry"] #pj-waiting{
+  background-image:
+    linear-gradient(180deg, rgba(14,8,10,.48) 0%, rgba(8,5,7,.76) 100%),
+    url("/auction_module/static/src/img/pj_break/break_cherry.jpg")}
+html[data-theme="blueberry"] #pj-waiting{
+  background-image:
+    linear-gradient(180deg, rgba(4,10,28,.5) 0%, rgba(2,6,18,.76) 100%),
+    url("/auction_module/static/src/img/pj_break/break_blueberry.jpg")}
+html[data-theme="blackberry"] #pj-waiting{
+  background-image:
+    linear-gradient(180deg, rgba(14,10,24,.55) 0%, rgba(8,6,16,.78) 100%),
+    url("/auction_module/static/src/img/pj_break/break_blackberry.jpg")}
+html[data-theme="pistah"] #pj-waiting{
+  background-image:
+    linear-gradient(180deg, rgba(6,16,10,.55) 0%, rgba(2,10,6,.78) 100%),
+    url("/auction_module/static/src/img/pj_break/break_pistah.jpg")}
+[data-mode="light"] #pj-waiting{background-color:transparent}
 #pj-waiting.hidden{opacity:0;pointer-events:none}
 .pj-wait-normal{display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;width:100%;max-width:min(96vw,42rem);margin:0 auto;
@@ -1850,7 +2090,7 @@ html:not([data-theme="standard"]) .pj-recent-band{
 /* Right panel */
 .pj-aside{min-width:0;display:flex;flex-direction:column;gap:.85rem;
   padding:clamp(.9rem,1.6vw,1.35rem);margin:.7rem .7rem .55rem 0;
-  background:var(--panel);border:1px solid var(--line);border-radius:.45rem;
+  background:transparent;border:1px solid var(--line);border-radius:.45rem;
   box-shadow:0 12px 30px rgba(0,0,0,.18);overflow:hidden}
 .pj-aside-sec{display:flex;flex-direction:column;gap:.4rem}
 .pj-aside-h{font-family:var(--pj-font-ui);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700}
@@ -2016,7 +2256,7 @@ html:not([data-theme="standard"]) .pj-recent-band{
 .pj-base-val{font-size:min(10.5vh,6vw)}
 /* Right column: one tall bordered bid panel */
 .pj-aside{padding:0;gap:0;margin:.7rem .8rem .6rem 0;border-radius:2px;
-  background:linear-gradient(180deg,rgba(0,0,0,.2),var(--panel));border:1px solid var(--gold)}
+  background:transparent;border:1px solid var(--gold)}
 .pj-aside > .pj-aside-sec{display:none}
 .pj-aside .pj-purse{margin:0;border:none;border-top:1px solid var(--line);border-radius:0;
   padding:.5rem 1.2rem;background:rgba(0,0,0,.25)}
@@ -2106,9 +2346,9 @@ html:not([data-theme="standard"]) .pj-recent-band{
     radial-gradient(ellipse 46% 60% at 50% -6%, rgba(255,255,255,.9) 0%, transparent 58%),
     linear-gradient(180deg, rgba(255,214,90,.7) 0%, transparent 52%)}
 [data-theme="lemon"] .pj-info-side{
-  background:linear-gradient(180deg, rgba(255,249,236,.35), rgba(240,212,140,.16))}
+  background:linear-gradient(180deg, rgba(255,249,236,.28), rgba(240,212,140,.08))}
 [data-theme="lemon"] .pj-aside{
-  background:linear-gradient(180deg, #fff9ee 0%, #f6e7c4 100%);
+  background:transparent;
   box-shadow:0 12px 28px rgba(120,90,20,.12)}
 [data-theme="lemon"] .pj-stat,
 [data-theme="lemon"] .pj-bid-row{background:transparent;border-color:transparent}
@@ -2118,7 +2358,13 @@ html:not([data-theme="standard"]) .pj-recent-band{
 [data-theme="lemon"] .pj-purse-lbl,
 [data-theme="lemon"] .pj-purse-team{color:rgba(58,42,16,.68)}
 [data-theme="lemon"] #pj-waiting{
-  background:linear-gradient(160deg, rgba(255,248,232,.5), rgba(232,191,85,.28))}
+  background-color:#F4ECD0;
+  background-image:
+    linear-gradient(180deg, rgba(255,249,236,.4) 0%, rgba(240,230,196,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_lemon.jpg");
+  background-size:cover, cover;
+  background-position:center center, center center;
+  background-repeat:no-repeat, no-repeat}
 
 [data-theme="vanilla"] #pj-root,
 [data-theme="vanilla"] #pjBoardOverlay{
@@ -2153,7 +2399,7 @@ html:not([data-theme="standard"]) .pj-recent-band{
 [data-theme="vanilla"] .pj-info-side{
   background:linear-gradient(180deg, rgba(28,52,86,.3), rgba(12,24,42,.12))}
 [data-theme="vanilla"] .pj-aside{
-  background:linear-gradient(180deg, #1a3358 0%, #101e36 100%);
+  background:transparent;
   box-shadow:0 14px 30px rgba(0,0,0,.28)}
 [data-theme="vanilla"] .pj-stat,
 [data-theme="vanilla"] .pj-bid-row{background:transparent;border-color:transparent}
@@ -2165,61 +2411,108 @@ html:not([data-theme="standard"]) .pj-recent-band{
 [data-theme="vanilla"] .pj-purse-lbl,
 [data-theme="vanilla"] .pj-purse-team{color:rgba(26,20,8,.7)}
 [data-theme="vanilla"] #pj-waiting{
-  background:linear-gradient(160deg, rgba(18,36,60,.4), rgba(8,16,30,.58))}
+  background-color:rgba(10,18,34,.4);
+  background-image:
+    linear-gradient(180deg, rgba(16,28,48,.55) 0%, rgba(10,18,34,.78) 100%),
+    url("/auction_module/static/src/img/pj_break/break_vanilla.jpg");
+  background-size:cover, cover;
+  background-position:center center, center center;
+  background-repeat:no-repeat, no-repeat}
 
-/* Standard — trademark white field, no grey / beige / ink washes */
+/* Standard — glossy cool-blue glass (sport wash + sheen like other themes) */
 [data-theme="standard"] #pj-root,
 [data-theme="standard"] #pjBoardOverlay{
-  background:#FFFFFF;
-  background-image:none;
+  background:var(--bg);
+  background-image:
+    radial-gradient(90% 70% at 18% 45%, var(--ray) 0%, transparent 55%),
+    radial-gradient(70% 55% at 88% 20%, var(--ray) 0%, transparent 50%),
+    linear-gradient(160deg, var(--bg2), var(--bg));
 }
 [data-theme="standard"] .pj-photo-side{
-  background:#FFFFFF;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, rgba(255,255,255,.55) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 40%, var(--gold-soft) 0%, transparent 60%),
+    linear-gradient(180deg, #d7e6f8, #b9ceea);
+  border-right-color:rgba(16,88,176,.28);
 }
 [data-theme="standard"] .pj-spotlight{
-  background:none;opacity:0;
+  mix-blend-mode:soft-light;opacity:.55;
+  background:
+    radial-gradient(ellipse 48% 62% at 50% -4%, rgba(255,255,255,.7) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(16,88,176,.22) 0%, transparent 46%);
 }
 [data-theme="standard"] .pj-floor{
-  background:none;opacity:0;
+  background:radial-gradient(ellipse at center,
+    rgba(16,88,176,.28) 0%, rgba(16,88,176,.1) 42%, transparent 72%);
+  opacity:.85;
 }
+/* Keep centre column translucent so the single root sport wash shows through
+   (do not paint a second player wash here — that caused a double/shadow figure). */
 [data-theme="standard"] .pj-info-side{
-  background:#FFFFFF;
+  background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(16,88,176,.03));
+}
+html[data-theme="lemon"] .pj-info-side{
+  background:linear-gradient(180deg, rgba(255,249,236,.18), rgba(240,212,140,.05));
+}
+html[data-theme="strawberry"] .pj-info-side{
+  background:linear-gradient(180deg, rgba(255,255,255,.18), rgba(194,24,91,.04));
 }
 [data-theme="standard"] .pj-aside{
-  background:#FFFFFF;
-  box-shadow:none;
+  background:transparent;
+  border-color:rgba(16,88,176,.45);
+  box-shadow:0 14px 34px rgba(16,88,176,.18), inset 0 1px 0 rgba(255,255,255,.85);
 }
 [data-theme="standard"] .pj-stat,
 [data-theme="standard"] .pj-bid-row{background:transparent;border-color:transparent}
-[data-theme="standard"] .pj-base,
-[data-theme="standard"] .pj-purse,
-[data-theme="standard"] .pj-aside .pj-purse,
-[data-theme="standard"] .pj-recent-band{
-  background:#FFFFFF;
+[data-theme="standard"] .pj-base{
+  background:linear-gradient(180deg, rgba(255,255,255,.75), rgba(16,88,176,.12));
+  border-color:rgba(16,88,176,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 6px 18px rgba(16,88,176,.12);
 }
-[data-theme="standard"] .pj-tier{background:#FFFFFF !important}
+[data-theme="standard"] .pj-purse,
+[data-theme="standard"] .pj-aside .pj-purse{
+  background:linear-gradient(100deg, #eff6ff 0%, #cfe0f7 48%, #a8c6ef 100%);
+  border-color:rgba(16,88,176,.35);
+}
+[data-theme="standard"] .pj-recent-band{
+  background:linear-gradient(180deg, rgba(255,255,255,.55), rgba(16,88,176,.12));
+  border-top-color:rgba(16,88,176,.35);
+}
+[data-theme="standard"] .pj-tier{
+  background:linear-gradient(180deg, #ffffff, #e8f1fc) !important;
+  border-color:rgba(16,88,176,.35);
+}
 [data-theme="standard"] .pj-bid-photo,
-[data-theme="standard"] .pj-team-chip{background:#FFFFFF}
+[data-theme="standard"] .pj-team-chip{
+  background:rgba(255,255,255,.92);
+  box-shadow:0 4px 14px rgba(16,88,176,.12);
+}
 [data-theme="standard"] #pj-waiting{
-  background:#FFFFFF;
+  background-color:#E8F0FA;
+  background-image:
+    linear-gradient(180deg, rgba(244,248,253,.42) 0%, rgba(232,240,250,.55) 100%),
+    url("/auction_module/static/src/img/pj_break/break_standard.jpg");
+  background-size:cover, cover;
+  background-position:center center, center center;
+  background-repeat:no-repeat, no-repeat;
 }
 [data-theme="standard"] #pjSquadOverlay,
 [data-theme="standard"] #pjRemainOverlay{
-  background:#FFFFFF;
+  background:linear-gradient(160deg, rgba(232,240,250,.92), rgba(185,206,234,.88));
 }
 [data-theme="standard"] #pjSquadOverlay{
-  --s-ink-04:#FFFFFF;--s-ink-08:#FFFFFF;--s-ink-16:#FFFFFF;
-  --s-acc-10:#FFFFFF;--s-acc-22:#FFFFFF;
+  --s-ink-04:rgba(16,88,176,.04);--s-ink-08:rgba(16,88,176,.08);--s-ink-16:rgba(16,88,176,.14);
+  --s-acc-10:rgba(16,88,176,.1);--s-acc-22:rgba(16,88,176,.2);
 }
-[data-theme="standard"] #pjSquadOverlay::before,
-[data-theme="standard"] #pjSquadOverlay::after{background:none}
 [data-theme="standard"] .pjs-hero{
-  background:#FFFFFF;box-shadow:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.92), rgba(232,240,250,.88));
+  box-shadow:0 12px 32px rgba(16,88,176,.14), inset 0 1px 0 rgba(255,255,255,.9);
 }
 [data-theme="standard"] #pjSquadOverlay .pjs-wrap{padding:0 0 calc(18*var(--u))}
 [data-theme="standard"] #pjSquadOverlay .pjs-top{
-  background:#1058B0;color:#FFFFFF;
+  background:linear-gradient(180deg, #1a66c4, #1058B0);color:#FFFFFF;
   height:auto;min-height:56px;padding:0 1.2rem;
+  box-shadow:0 10px 28px rgba(16,88,176,.28);
 }
 [data-theme="standard"] #pjSquadOverlay .pjs-sub{color:#FFFFFF;opacity:1}
 [data-theme="standard"] #pjSquadOverlay .pjs-back,
@@ -2240,7 +2533,8 @@ html:not([data-theme="standard"]) .pj-recent-band{
 [data-theme="standard"] .pj-rm-photo,
 [data-theme="standard"] .pj-rm-photo-ph,
 [data-theme="standard"] .pj-bd-hd{
-  background:#FFFFFF;
+  background:linear-gradient(180deg, rgba(255,255,255,.94), rgba(232,240,250,.9));
+  box-shadow:0 8px 22px rgba(16,88,176,.1);
 }
   </style>
 </head>

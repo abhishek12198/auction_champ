@@ -17,14 +17,14 @@
   color:#fff !important;
 }
 
-/* Glossy broadcast wash — every projector edition except Standard */
-html:not([data-theme="standard"]) #pj-root::before,
-html:not([data-theme="standard"]) #pj-root::after{
+/* Glossy broadcast wash — all projector editions (including Standard) */
+html #pj-root::before,
+html #pj-root::after{
   content:"";
   position:absolute;
   pointer-events:none;
 }
-html:not([data-theme="standard"]) #pj-root::before{
+html #pj-root::before{
   inset:0;
   z-index:45;
   background:
@@ -38,7 +38,7 @@ html:not([data-theme="standard"]) #pj-root::before{
     radial-gradient(70% 40% at 12% -8%, color-mix(in srgb, var(--gold) 28%, transparent) 0%, transparent 70%);
   mix-blend-mode:soft-light;
 }
-html:not([data-theme="standard"]) #pj-root::after{
+html #pj-root::after{
   inset:-18% -10% auto auto;
   width:55%;
   height:55%;
@@ -52,29 +52,59 @@ html:not([data-theme="standard"]) #pj-root::after{
   50%{opacity:.48;transform:translate3d(-4%,3%,0) scale(1.06)}
 }
 @media (prefers-reduced-motion:reduce){
-  html:not([data-theme="standard"]) #pj-root::after{animation:none}
+  html #pj-root::after{animation:none}
 }
-html:not([data-theme="standard"]) #pj-bar{
+html #pj-bar{
   box-shadow:0 10px 28px rgba(0,0,0,.22), 0 0 26px color-mix(in srgb, var(--glow) 42%, transparent);
   border-bottom-color:color-mix(in srgb, var(--gold) 72%, var(--line));
 }
-html:not([data-theme="standard"]) .pj-photo-side{
+html .pj-photo-side{
   box-shadow:inset 0 0 48px color-mix(in srgb, var(--glow) 22%, transparent);
 }
-html:not([data-theme="standard"]) .pj-aside{
+html .pj-aside{
   box-shadow:0 0 34px color-mix(in srgb, var(--glow) 38%, transparent),
              inset 0 1px 0 rgba(255,255,255,.14);
   border-color:color-mix(in srgb, var(--gold) 78%, var(--line));
 }
-html:not([data-theme="standard"]) .pj-name,
-html:not([data-theme="standard"]) .pj-base-val,
-html:not([data-theme="standard"]) .pj-live-bid__amount,
-html:not([data-theme="standard"]) .pj-live-bid__team-name{
+html .pj-name,
+html .pj-base-val,
+html .pj-live-bid__amount,
+html .pj-live-bid__team-name{
   text-shadow:0 0 22px var(--glow), 0 2px 8px rgba(0,0,0,.28);
 }
-html:not([data-theme="standard"]) .pj-live-bid__head{
+html .pj-live-bid__head{
   box-shadow:0 0 1.8rem -.15rem var(--glow), inset 0 1px 0 rgba(255,255,255,.18);
 }
-html:not([data-theme="standard"]) .pj-recent-band{
+html .pj-recent-band{
   box-shadow:0 -8px 24px color-mix(in srgb, var(--glow) 22%, transparent);
+}
+
+/* Standard light-glass sheen */
+[data-theme="standard"] #pj-root::before{
+  background:
+    linear-gradient(122deg,
+      rgba(255,255,255,.42) 0%,
+      rgba(255,255,255,.12) 18%,
+      transparent 40%,
+      transparent 56%,
+      rgba(16,88,176,.08) 78%,
+      rgba(255,255,255,.28) 100%),
+    radial-gradient(70% 40% at 12% -8%, color-mix(in srgb, var(--gold) 22%, transparent) 0%, transparent 70%);
+  mix-blend-mode:soft-light;
+  opacity:.9;
+}
+[data-theme="standard"] .pj-name,
+[data-theme="standard"] .pj-base-val,
+[data-theme="standard"] .pj-live-bid__amount,
+[data-theme="standard"] .pj-live-bid__team-name{
+  text-shadow:0 0 18px rgba(16,88,176,.28), 0 1px 2px rgba(255,255,255,.65);
+}
+
+/* Light themes use navy-kit *_light.jpg sport washes (see projector template) */
+html[data-theme="standard"] .pj-sport-wash,
+html[data-theme="lemon"] .pj-sport-wash,
+html[data-theme="strawberry"] .pj-sport-wash{
+  opacity:.34;
+  background-position:center center;
+  background-size:contain;
 }
