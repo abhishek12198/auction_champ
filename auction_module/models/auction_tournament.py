@@ -3537,16 +3537,43 @@ class AuctionTournament(models.Model):
             })
         return True
 
+    def _sync_owner_bid_timer_with_break(self, break_active):
+        """Hold the on-stage bid clock while Break Time is on; resume when it ends."""
+        Player = self.env['auction.team.player'].sudo()
+        for rec in self:
+            on_stage = Player.search([
+                ('tournament_id', '=', rec.id),
+                ('is_on_stage', '=', True),
+                ('state', '=', 'auction'),
+            ], limit=1)
+            if not on_stage:
+                continue
+            try:
+                if break_active:
+                    if hasattr(on_stage, 'action_hold_owner_bid_timer'):
+                        on_stage.action_hold_owner_bid_timer()
+                else:
+                    if hasattr(on_stage, 'action_resume_owner_bid_timer'):
+                        on_stage.action_resume_owner_bid_timer()
+            except Exception:
+                _logger.exception(
+                    'break-time bid timer sync failed tournament=%s player=%s active=%s',
+                    rec.id, on_stage.id, break_active,
+                )
+
     def action_toggle_break_time(self):
-        """Toggle the break time screen on the live board."""
+        """Toggle break time on the live board and hold/resume the bid timer."""
         for rec in self:
             rec.break_time_active = not rec.break_time_active
+            rec._sync_owner_bid_timer_with_break(rec.break_time_active)
+        return True
 
     def action_set_break_time(self, active=True):
-        """Explicitly enable/disable break time (projector + live board)."""
+        """Explicitly enable/disable break time (projector + live board + bid timer)."""
         active = bool(active)
         for rec in self:
             rec.break_time_active = active
+            rec._sync_owner_bid_timer_with_break(active)
         return active
 
     def action_clear_stage(self):

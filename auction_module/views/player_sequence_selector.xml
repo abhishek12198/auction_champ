@@ -3224,13 +3224,18 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     lbl.textContent = team.team_name; lbl.style.display = 'block';
 
     var _fmt = window.fmtUnit || function(n){ return Number(n||0).toLocaleString(); };
+    var playersLeft = (team.remaining_players !== undefined && team.remaining_players !== null)
+      ? team.remaining_players
+      : team.remaining_players_count;
+    playersLeft = Number(playersLeft);
+    if (!isFinite(playersLeft)) playersLeft = 0;
     document.getElementById('smRemainingPts').textContent     = _fmt(team.remaining_points);
-    document.getElementById('smRemainingPlayers').textContent = team.remaining_players;
+    document.getElementById('smRemainingPlayers').textContent = playersLeft;
     document.getElementById('smMaxCall').textContent          = _fmt(team.max_call);
     document.getElementById('teamDetailsStrip').style.display = 'flex';
 
     var sug = document.getElementById('sellSuggestion');
-    sug.innerHTML = team.remaining_players > 1
+    sug.innerHTML = playersLeft > 1
       ? '\u2139 Max bid <strong>' + (window.fmtUnit ? window.fmtUnit(team.max_call) : (team.max_call + ' pts')) + '</strong> &#160;|&#160; Base: <strong>' + (window.fmtUnit ? window.fmtUnit(team.effective_base_point) : (team.effective_base_point + ' pts')) + '</strong>'
       : '\u2139 Last player slot! Max bid: <strong>' + (window.fmtUnit ? window.fmtUnit(team.max_call) : (team.max_call + ' pts')) + '</strong>';
     sug.style.display = 'block';
@@ -3318,6 +3323,13 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
         team_id: data.team_id || (smSelTeam && smSelTeam.team_id),
         team_name: data.team_name || (smSelTeam && smSelTeam.team_name) || ''
       });
+      if (typeof data.queue_remaining === 'number' && typeof window.hudSetPlayersLeft === 'function') {
+        window.hudSetPlayersLeft(data.queue_remaining);
+      } else if (typeof window.hudRefreshPlayersLeft === 'function') {
+        window.hudRefreshPlayersLeft();
+      } else if (typeof window.hudAdjustPlayersLeft === 'function') {
+        window.hudAdjustPlayersLeft(-1);
+      }
       smShowSoldScreen2(data);
       if (data.player_name) currentPlayerRealName = data.player_name;
     }).catch(function() {

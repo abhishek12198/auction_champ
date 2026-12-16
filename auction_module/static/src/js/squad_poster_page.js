@@ -248,6 +248,8 @@
     // When icons are present, squad photos stay at 90% of the icon side
     // (icon = 100 → squad = 90). Size both from the same fit so leftover
     // height does not shrink the grid cards into tiny squares.
+    // One squad row: drop the hard 300px cap and size from the real card
+    // count so the photos grow into the empty poster space.
     var ICON_TO_SQUAD = 0.9;
     var heroSide = 0;
     var cardW;
@@ -256,14 +258,24 @@
     if (heroCount) {
       var gridGaps = Math.max(0, rows - 1) * rowGap;
       var heightBudget = Math.max(120, availH - heroExtra - gridGaps);
+      var squadColW = colW;
+      if (rows === 1 && rowsEls[0]) {
+        var oneRowCount = rowsEls[0].querySelectorAll('.sp-card').length || cols;
+        oneRowCount = Math.max(1, oneRowCount);
+        squadColW = Math.max(
+          48,
+          Math.floor((availW - (oneRowCount - 1) * gap) / oneRowCount)
+        );
+      }
       // heroSide + rows * (0.9 * heroSide) <= heightBudget
       var byHeight = Math.floor(heightBudget / (1 + ICON_TO_SQUAD * rows));
-      var byWidth = Math.min(fitW, Math.floor(colW / ICON_TO_SQUAD), 300);
+      var widthCap = rows === 1 ? 480 : 300;
+      var byWidth = Math.min(fitW, Math.floor(squadColW / ICON_TO_SQUAD), widthCap);
       heroSide = Math.max(96, Math.min(byHeight, byWidth));
       cardW = Math.max(48, Math.floor(heroSide * ICON_TO_SQUAD));
-      if (cardW > colW) {
-        cardW = colW;
-        heroSide = Math.min(fitW, Math.floor(cardW / ICON_TO_SQUAD), 300);
+      if (cardW > squadColW) {
+        cardW = squadColW;
+        heroSide = Math.min(fitW, Math.floor(cardW / ICON_TO_SQUAD), widthCap);
         cardW = Math.max(48, Math.floor(heroSide * ICON_TO_SQUAD));
       }
       cardH = cardW;
@@ -274,6 +286,18 @@
       cardW = Math.min(colW, rowH);
       cardH = cardW;
       if (cardW < 48) cardW = Math.max(40, colW);
+      // No icons and only one squad row: grow squares into leftover height.
+      if (rows === 1 && rowsEls[0]) {
+        var aloneCount = rowsEls[0].querySelectorAll('.sp-card').length || cols;
+        aloneCount = Math.max(1, aloneCount);
+        var aloneColW = Math.max(
+          48,
+          Math.floor((availW - (aloneCount - 1) * gap) / aloneCount)
+        );
+        var aloneByH = Math.max(56, Math.floor(availH - 4));
+        cardW = Math.min(aloneColW, aloneByH, 480);
+        cardH = cardW;
+      }
     }
 
     rowsEls.forEach(function (row) {

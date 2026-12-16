@@ -203,6 +203,12 @@
             w.acLockAuctionActions();
         }
 
+        if (typeof result.queue_remaining === 'number' && typeof w.hudSetPlayersLeft === 'function') {
+            w.hudSetPlayersLeft(result.queue_remaining);
+        } else if (typeof w.hudRefreshPlayersLeft === 'function') {
+            w.hudRefreshPlayersLeft();
+        }
+
         if (kind === 'sold') {
             try {
                 localStorage.setItem('auction:player_sold', String(Date.now()) + ':' + (result.player_id || ''));

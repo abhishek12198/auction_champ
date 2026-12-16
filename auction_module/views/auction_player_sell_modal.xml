@@ -1098,6 +1098,25 @@
         }
         smBreakPaused = wantBreak;
         smSyncPauseUi();
+        /* Mirror Pause/Resume onto the owner bid clock. */
+        (function () {
+          var parts = (window.location.pathname || '').split('/').filter(Boolean);
+          var db = parts[0] || '';
+          var pid = document.body.getAttribute('data-player-id') || '';
+          var tid = String(smTournamentId || document.body.getAttribute('data-tournament-id') || '');
+          var qs = [];
+          if (pid) qs.push('player_id=' + encodeURIComponent(pid));
+          if (tid) qs.push('tournament_id=' + encodeURIComponent(tid));
+          var url = (db ? '/' + db : '') + '/auction/bid_timer/' + (wantBreak ? 'hold' : 'resume') +
+            (qs.length ? ('?' + qs.join('&')) : '');
+          fetch(url, { method: 'POST', cache: 'no-store', credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (timer) {
+              if (timer && typeof window.acBidClockSync === 'function') window.acBidClockSync(timer);
+              else if (typeof window.acBidClockStart === 'function') window.acBidClockStart();
+            })
+            .catch(function () {});
+        })();
         if (!wantBreak) {
           // After resume: keep sold overlay; let operator click Next Player
           if (smIsMysterySold) {
@@ -1489,13 +1508,18 @@
     lbl.textContent = team.team_name; lbl.style.display = 'block';
 
     var _fmt = window.fmtUnit || function(n){ return Number(n||0).toLocaleString(); };
+    var playersLeft = (team.remaining_players !== undefined && team.remaining_players !== null)
+      ? team.remaining_players
+      : team.remaining_players_count;
+    playersLeft = Number(playersLeft);
+    if (!isFinite(playersLeft)) playersLeft = 0;
     document.getElementById('smRemainingPts').textContent     = _fmt(team.remaining_points);
-    document.getElementById('smRemainingPlayers').textContent = team.remaining_players;
+    document.getElementById('smRemainingPlayers').textContent = playersLeft;
     document.getElementById('smMaxCall').textContent          = _fmt(team.max_call);
     document.getElementById('teamDetailsStrip').style.display = 'flex';
 
     var sug = document.getElementById('sellSuggestion');
-    sug.innerHTML = team.remaining_players > 1
+    sug.innerHTML = playersLeft > 1
       ? '\u2139 Max bid <strong>' + _fmt(team.max_call) + '</strong> &#160;|&#160; Base for remaining: <strong>' + _fmt(team.effective_base_point) + '</strong>'
       : '\u2139 Last player slot! Max bid: <strong>' + _fmt(team.max_call) + '</strong>';
     sug.style.display = 'block';
@@ -1580,6 +1604,14 @@
       if (!result.success) {
         smShowError(result.error);
         btn.disabled = false; btn.textContent = 'Sell Player'; return;
+      }
+      /* Sold leaves the In-Auction queue — update Players Left immediately. */
+      if (typeof result.queue_remaining === 'number' && typeof window.hudSetPlayersLeft === 'function') {
+        window.hudSetPlayersLeft(result.queue_remaining);
+      } else if (typeof window.hudRefreshPlayersLeft === 'function') {
+        window.hudRefreshPlayersLeft();
+      } else if (typeof window.hudAdjustPlayersLeft === 'function') {
+        window.hudAdjustPlayersLeft(-1);
       }
       if (typeof window.acIsManualPlayerDrawer === 'function' && window.acIsManualPlayerDrawer()) {
         if (typeof window.closeSellModal === 'function') window.closeSellModal();
@@ -1801,11 +1833,32 @@
           var mysteryFlag = newDoc.body.getAttribute('data-is-mystery') || '0';
           document.body.setAttribute('data-is-mystery', mysteryFlag);
           document.body.removeAttribute('data-mystery-revealed');
-          zone.innerHTML = newZone.innerHTML;
+          if (typeof window.acInstallPlayerZone === 'function') {
+            window.acInstallPlayerZone(zone, newZone);
+          } else {
+            zone.innerHTML = newZone.innerHTML;
+          }
+          if (typeof window.hudSyncChrome === 'function') {
+            window.hudSyncChrome(newDoc);
+          }
+          if (typeof window.hudRefreshPlayersLeft === 'function') {
+            window.hudRefreshPlayersLeft();
+          }
+          if (typeof window.hudStampIcons === 'function') {
+            window.hudStampIcons(zone);
+          } else if (typeof window.acStampPlayerZone === 'function') {
+            window.acStampPlayerZone(zone);
+          }
           if (typeof window.acMysteryApplyFromBody === 'function') {
             window.acMysteryApplyFromBody();
           } else if (typeof window.acMysterySyncFromZone === 'function') {
             window.acMysterySyncFromZone(newZone);
+          }
+          if (typeof window.acClearResultStampOnPhoto === 'function') {
+            window.acClearResultStampOnPhoto();
+          }
+          if (typeof window.acMarkWaitingNextPlayer === 'function') {
+            window.acMarkWaitingNextPlayer(false);
           }
           if (typeof window.acCommitPlayerOnStage === 'function') {
             window.acCommitPlayerOnStage(newId);

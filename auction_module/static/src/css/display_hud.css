@@ -545,6 +545,30 @@ html.hud-light .hud-photo-status{
 }
 .hud-status-seal-logo{display:none !important}
 
+/* Unsold bid strip — red so status is obvious without repeating the word thrice */
+.hud-bidbar.is-unsold{
+    background:linear-gradient(90deg, #7f0000, #c62828 55%, #e53935) !important;
+    color:#fff !important;
+    box-shadow:0 0 0 1px rgba(255,255,255,.12), 0 8px 24px rgba(183,28,28,.35);
+}
+.hud-bidbar.is-unsold .hud-bidbar-k{
+    color:rgba(255,255,255,.78);
+}
+.hud-bidbar.is-unsold .hud-bidbar-val{
+    letter-spacing:.14em;
+    text-indent:.08em;
+    text-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+.hud-bidbar.is-unsold .hud-bidbar-teamname{
+    color:rgba(255,255,255,.9);
+    font-weight:700;
+    letter-spacing:.04em;
+}
+html[data-theme="standard"] .hud-bidbar.is-unsold{
+    background:linear-gradient(90deg, #7f0000, #c62828 55%, #e53935) !important;
+    color:#fff !important;
+}
+
 .hud-footer {
     position: fixed; bottom: 0; left: 0; right: 0;
     height: 42px; z-index: 40;

@@ -471,11 +471,35 @@
     btn.classList.toggle('break-on', on);
     if (on) {
       btn.innerHTML = AC_ICON_PLAY + ' Resume';
-      btn.title = 'Break Time is ON — click to resume live board and projector';
+      btn.title = 'Break Time is ON — click to resume live board, projector, and bid timer';
     } else {
       btn.innerHTML = AC_ICON_PAUSE + ' Pause';
-      btn.title = 'Break Time — show break screen on live board and projector';
+      btn.title = 'Pause — hold bid timer and show break on live board and projector';
     }
+  }
+  function acRefreshBidClock() {
+    if (typeof window.acBidClockStart === 'function') {
+      try { window.acBidClockStart(); } catch (e) {}
+    }
+  }
+  function acBidTimerAction(action) {
+    var db = acDbName();
+    var pid = document.body.getAttribute('data-player-id');
+    var tid = document.body.getAttribute('data-tournament-id') || String(acTournamentId() || '');
+    var qs = [];
+    if (pid) qs.push('player_id=' + encodeURIComponent(pid));
+    if (tid) qs.push('tournament_id=' + encodeURIComponent(tid));
+    var url = (db ? '/' + db : '') + '/auction/bid_timer/' + action +
+      (qs.length ? ('?' + qs.join('&')) : '');
+    return fetch(url, { method: 'POST', cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (timer) {
+        if (timer && typeof window.acBidClockSync === 'function') {
+          window.acBidClockSync(timer);
+        }
+        return timer;
+      })
+      .catch(function () { return null; });
   }
   window.acToggleBreakTime = function () {
     var tid = acTournamentId();
@@ -483,21 +507,48 @@
     _busy = true;
     var btn = document.getElementById('ac-break-btn');
     if (btn) btn.disabled = true;
+    var turningOn = !acBreakOn();
     acConsoleCall('auction.tournament', 'action_toggle_break_time', [[tid]])
       .then(function (res) {
         var err = res && (res.error || (res.result && res.result.error));
         if (err) {
           console.error('[Break Time]', err);
-          return;
+          return null;
         }
-        document.body.setAttribute('data-break-time', acBreakOn() ? '0' : '1');
+        document.body.setAttribute('data-break-time', turningOn ? '1' : '0');
         acSyncBreakBtn();
+        return acBidTimerAction(turningOn ? 'hold' : 'resume');
       })
+      .then(function () { acRefreshBidClock(); })
       .catch(function (e) { console.error('[Break Time]', e); })
       .then(function () {
         _busy = false;
         if (btn) btn.disabled = false;
       });
+  };
+  /* Goto Dashboard: pause auction (break + hold timer) before leaving. */
+  window.acGotoDashboard = function (ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    var href = '/web';
+    var tid = acTournamentId();
+    function go() { window.location.href = href; }
+    if (!tid) { go(); return; }
+    var btn = document.querySelector('.hud-dash-btn');
+    if (btn) {
+      btn.classList.add('is-busy');
+      btn.setAttribute('aria-busy', 'true');
+    }
+    Promise.all([
+      acConsoleCall('auction.tournament', 'action_set_break_time', [[tid], true]),
+      acBidTimerAction('hold')
+    ])
+      .then(function () {
+        document.body.setAttribute('data-break-time', '1');
+        acSyncBreakBtn();
+      })
+      .catch(function (e) { console.error('[Goto Dashboard pause]', e); })
+      .then(go);
+    return false;
   };
 
   function acFindActionBtns() {

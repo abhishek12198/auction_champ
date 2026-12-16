@@ -141,7 +141,7 @@ class Auction(models.Model):
                 points_from_players = sum([line.points for line in record.player_ids])
             record.remaining_points = record.total_point - points_from_players
 
-    @api.depends('player_ids')
+    @api.depends('player_ids', 'max_players')
     def _calculate_remaining_players_count(self):
         for record in self:
             players_recruited = 0

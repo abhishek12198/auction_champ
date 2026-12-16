@@ -492,9 +492,9 @@
         bar.classList.toggle('is-on', on);
         bar.classList.toggle('is-sold', sold);
         bar.classList.toggle('is-unsold', unsold);
-        if (lbl) lbl.textContent = unsold ? 'Unsold' : (sold ? 'Sold' : 'Current Bid');
+        if (lbl) lbl.textContent = unsold ? 'Status' : (sold ? 'Sold' : 'Current Bid');
         if (val) {
-            if (unsold) val.textContent = 'Unsold';
+            if (unsold) val.textContent = 'UNSOLD';
             else if (amount) val.textContent = fmt(amount);
             else val.textContent = base ? fmt(base) : '—';
         }
@@ -544,7 +544,7 @@
         hero.classList.toggle('is-sold', sold);
         hero.classList.toggle('is-unsold', unsold);
         if (lbl) {
-            lbl.textContent = unsold ? 'UNSOLD' : (sold ? 'SOLD' : 'Current Bid');
+            lbl.textContent = unsold ? 'STATUS' : (sold ? 'SOLD' : 'Current Bid');
         }
         if (ptsEl) {
             if (unsold) ptsEl.textContent = 'UNSOLD';
@@ -552,7 +552,7 @@
         }
         if (waitEl) {
             waitEl.textContent = unsold
-                ? 'No bids were placed. This player can be brought back to the auction later.'
+                ? 'No bids were placed'
                 : 'Waiting for opening bid';
         }
         if (teamEl) teamEl.textContent = (on && lead && lead.name) ? lead.name : '';

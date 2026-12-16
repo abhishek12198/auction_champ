@@ -3205,9 +3205,20 @@ class AuctionTeamPlayer(models.Model):
                         'celebration_until': now_dt + timedelta(seconds=sold_secs),
                     })
         display_seconds = self[0].tournament_id.sold_display_seconds if self and self[0].tournament_id else 5
+        queue_remaining = 0
+        tournament = self[:1].tournament_id
+        if tournament:
+            queue_remaining = self.search_count(
+                [
+                    ('tournament_id', '=', tournament.id),
+                    ('state', '=', 'auction'),
+                ] + self._auction_candidate_domain()
+            )
         return {
             'success': True,
             'display_seconds': display_seconds if display_seconds and display_seconds > 0 else 5,
+            'queue_remaining': queue_remaining,
+            'tournament_id': tournament.id if tournament else False,
         }
 
     def _clear_live_bid(self):

@@ -58,7 +58,8 @@
         t-att-data-break-time="'1' if tournament and tournament.break_time_active else '0'"
         t-att-data-player-drawer="'manual' if tournament and tournament.player_appearance_algorithm == 'random' and tournament.player_drawer_mode == 'manual' else 'automatic'">
 
-    <t t-set="players_left" t-value="player.env['auction.team.player'].sudo().search_count([('tournament_id', '=', player.tournament_id.id), ('state', 'in', ('draft', 'unsold', 'auction')), ('icon_player', '=', False)]) if player.tournament_id else 0"/>
+    <!-- Match Remaining Players drawer: In-Auction queue only (drops on sold AND unsold). -->
+    <t t-set="players_left" t-value="player.env['auction.team.player'].sudo().search_count([('tournament_id', '=', player.tournament_id.id), ('state', '=', 'auction')] + player.env['auction.team.player']._auction_candidate_domain()) if player.tournament_id else 0"/>
     <t t-set="hud_bid_amt" t-value="int(player.current_bid or 0)"/>
     <t t-set="hud_show_amt" t-value="hud_bid_amt or int(player.effective_base_price or 0)"/>
     <t t-set="hud_unit" t-value="tournament or player.tournament_id"/>
@@ -102,7 +103,7 @@
           </button>
           <button type="button" class="hud-hdr-drawer-btn" onclick="toggleBidSummary()">Bid Summary</button>
           <button type="button" id="ac-break-btn" class="ac-break-btn" onclick="acToggleBreakTime()" title="Break Time"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg> Pause</button>
-          <a class="hud-hdr-drawer-btn hud-dash-btn" href="/web">Goto Dashboard</a>
+          <a class="hud-hdr-drawer-btn hud-dash-btn" href="/web" onclick="return acGotoDashboard(event)" title="Pause bid timer and open Dashboard">Goto Dashboard</a>
           <button id="fs-btn" onclick="toggleFullscreen()" title="Fullscreen" class="bs-ctrl-btn">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
           </button>
@@ -369,6 +370,54 @@
         var cur = document.querySelector('[data-players-left]');
         if (next &amp;&amp; cur) cur.textContent = next.textContent;
       }
+      function hudSetPlayersLeft(n) {
+        var cur = document.querySelector('[data-players-left]');
+        if (!cur) return;
+        var val = parseInt(n, 10);
+        if (!isFinite(val)) return;
+        cur.textContent = String(Math.max(0, val));
+      }
+      function hudAdjustPlayersLeft(delta) {
+        var cur = document.querySelector('[data-players-left]');
+        if (!cur) return;
+        var n = parseInt((cur.textContent || '').replace(/[^\d-]/g, ''), 10);
+        if (!isFinite(n)) return;
+        hudSetPlayersLeft(n + (parseInt(delta, 10) || 0));
+      }
+      function hudRefreshPlayersLeft() {
+        var tid = parseInt(document.body.getAttribute('data-tournament-id') || '0', 10);
+        if (!tid) return Promise.resolve();
+        var parts = (location.pathname || '').split('/').filter(Boolean);
+        var db = parts[0] || '';
+        var domain = [
+          ['tournament_id', '=', tid],
+          ['state', '=', 'auction'],
+          ['icon_player', '=', false],
+          '|', ['tier_id', '=', false], ['tier_id.is_an_icon_tier', '=', false]
+        ];
+        var payload = {
+          jsonrpc: '2.0', method: 'call', id: Date.now(),
+          params: {
+            model: 'auction.team.player', method: 'search_count',
+            args: [domain], kwargs: {}
+          }
+        };
+        var url = db ? ('/' + db + '/auction/console_call') : '/web/dataset/call_kw';
+        return fetch(url, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          cache: 'no-store',
+          body: JSON.stringify(payload)
+        }).then(function (r) { return r.json(); }).then(function (data) {
+          if (data &amp;&amp; !data.error &amp;&amp; typeof data.result === 'number') {
+            hudSetPlayersLeft(data.result);
+          }
+        }).catch(function () {});
+      }
+      window.hudSetPlayersLeft = hudSetPlayersLeft;
+      window.hudAdjustPlayersLeft = hudAdjustPlayersLeft;
+      window.hudRefreshPlayersLeft = hudRefreshPlayersLeft;
+      window.hudSyncChrome = hudSyncChrome;
       function acInstallPlayerZone(zone, newZone) {
         if (!zone || !newZone) return;
         var nodes = Array.prototype.slice.call(newZone.childNodes);
@@ -379,6 +428,7 @@
           for (var i = 0; i &lt; nodes.length; i++) zone.appendChild(nodes[i]);
         }
       }
+      window.acInstallPlayerZone = acInstallPlayerZone;
       function acWarmNextPhoto(doc) {
         return new Promise(function(resolve) {
           var img = doc &amp;&amp; doc.getElementById &amp;&amp; doc.getElementById('loadImage');
@@ -441,6 +491,7 @@
           await acWarmNextPhoto(newDoc);
           acInstallPlayerZone(zone, newZone);
           hudSyncChrome(newDoc);
+          hudRefreshPlayersLeft();
           hudStampIcons(zone);
           if (typeof window.acMysteryApplyFromBody === 'function') { window.acMysteryApplyFromBody(); }
           if (typeof window.acCommitPlayerOnStage === 'function') {
@@ -474,6 +525,7 @@
         document.body.removeAttribute('data-mystery-revealed');
         acInstallPlayerZone(zone, newZone);
         hudSyncChrome(newDoc);
+        hudRefreshPlayersLeft();
         hudStampIcons(zone);
         if (typeof window.acMysteryApplyFromBody === 'function') { window.acMysteryApplyFromBody(); }
         if (typeof window.acCommitPlayerOnStage === 'function') {
@@ -510,18 +562,27 @@
             showUnsoldToast('Error: Player ID not found', true);
             return;
           }
-          fetch('/web/dataset/call_kw', {
+          var _unsoldParts = (location.pathname || '').split('/').filter(Boolean);
+          var _unsoldDb = _unsoldParts[0] || '';
+          var _unsoldUrl = _unsoldDb ? ('/' + _unsoldDb + '/auction/console_call') : '/web/dataset/call_kw';
+          fetch(_unsoldUrl, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({
-              jsonrpc: '2.0', method: 'call',
+              jsonrpc: '2.0', method: 'call', id: Date.now(),
               params: {model: 'auction.team.player', method: 'action_unsold', args: [[playerId]], kwargs: {}}
             })
           }).then(function(response) { return response.json(); }).then(function(result) {
             if (result.error) {
               showUnsoldToast('Failed to mark player as unsold', true);
             } else {
-              var secs = (result.result &amp;&amp; result.result.display_seconds > 0) ? result.result.display_seconds : 5;
+              var payload = result.result || {};
+              if (typeof payload.queue_remaining === 'number' &amp;&amp; typeof window.hudSetPlayersLeft === 'function') {
+                window.hudSetPlayersLeft(payload.queue_remaining);
+              } else if (typeof window.hudRefreshPlayersLeft === 'function') {
+                window.hudRefreshPlayersLeft();
+              }
+              var secs = (payload.display_seconds > 0) ? payload.display_seconds : 5;
               showUnsoldStamp(secs, hudToken('--gold', '#F5C842'), hudToken('--ink-on-accent', '#090912'));
             }
           }).catch(function() {
@@ -608,7 +669,13 @@
         if (r === '0px' || r === '0') { closeBidSummary(); } else { openBidSummary(); }
       }
       function openRemainingPlayers() {
-        document.getElementById('rpFrame').src = resolveAuctionPanelUrl('rp');
+        var frame = document.getElementById('rpFrame');
+        var url = resolveAuctionPanelUrl('rp');
+        if (frame &amp;&amp; url) {
+          /* Bust cache so drawer always shows post-sale count/list. */
+          var sep = url.indexOf('?') >= 0 ? '&amp;' : '?';
+          frame.src = url + sep + '_=' + Date.now();
+        }
         document.getElementById('rpDrawer').style.right = '0';
         document.getElementById('rpOverlay').style.display = 'block';
         document.body.style.overflow = 'hidden';
@@ -673,6 +740,7 @@
         hudFitPlayerName(scope);
       }
       window.acStampPlayerZone = hudStampIcons;
+      window.hudStampIcons = hudStampIcons;
       function hudFitPlayerName(root) {
         if (!window.matchMedia || !window.matchMedia('(max-width: 1399px)').matches) return;
         var scope = (root &amp;&amp; root.querySelectorAll) ? root : document;

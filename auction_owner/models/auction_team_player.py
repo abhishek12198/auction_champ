@@ -85,9 +85,24 @@ class AuctionTeamPlayerOwnerBidTimer(models.Model):
             vals['owner_bid_timer_epoch'] = time.time()
         res = super().write(vals)
         if start_window:
-            self.filtered(lambda player: player.state == 'auction')._restart_owner_bid_window(
-                require_bid=False,
-            )
+            # Staging must succeed even if the bid-window restart fails
+            # (missing hold columns, concurrent CacheMiss, aborted sub-query).
+            # A bare filtered(state) after a DB error aborts the whole request
+            # and leaves the console stuck on the next player.
+            try:
+                self._ensure_owner_bid_hold_columns()
+                with self.env.cr.savepoint():
+                    players = self.exists()
+                    if players:
+                        players.mapped('state')
+                        players.filtered(
+                            lambda player: player.state == 'auction'
+                        )._restart_owner_bid_window(require_bid=False)
+            except Exception:
+                _logger.exception(
+                    'owner bid window restart failed after staging players=%s',
+                    self.ids,
+                )
         return res
 
     def get_owner_bid_timer_state(self, try_automatic=False):
@@ -162,7 +177,8 @@ class AuctionTeamPlayerOwnerBidTimer(models.Model):
 
     def _restart_owner_bid_window(self, require_bid=True):
         """Replace the deadline with a fresh full window. Never add time on."""
-        for player in self:
+        self._ensure_owner_bid_hold_columns()
+        for player in self.exists():
             tournament = player.tournament_id
             seconds = int(getattr(tournament, 'owner_bid_timer_seconds', 0) or 0) if tournament else 0
             clear_hold = player._clear_owner_bid_hold_vals()

@@ -1319,6 +1319,63 @@ html:not([data-theme="standard"]) .pj-recent-band{
   text-shadow:0 2px 10px rgba(0,0,0,.55);
   white-space:nowrap;
 }
+/* Slot-machine number under the teaser — shuffles, then locks before shutter opens */
+.pj-curtain-slot{
+  display:flex;align-items:baseline;justify-content:center;gap:.12em;
+  min-height:clamp(2.6rem, 7vw, 4.6rem);
+  opacity:0;transform:translateY(.35rem) scale(.92);
+  transition:opacity .18s ease, transform .18s ease;
+}
+.pj-stage-curtain.is-shut .pj-curtain-slot{
+  opacity:1;transform:translateY(0) scale(1);
+  transition-delay:.22s;
+}
+.pj-curtain-slot-hash,
+.pj-curtain-slot-num{
+  font-family:'Bebas Neue','Oswald','Exo 2',sans-serif;
+  font-weight:900;
+  line-height:.9;
+  color:#fff;
+  text-shadow:
+    0 2px 0 rgba(0,0,0,.35),
+    0 0 18px color-mix(in srgb, var(--gold) 55%, transparent),
+    0 8px 28px rgba(0,0,0,.55);
+}
+.pj-curtain-slot-hash{
+  font-size:clamp(1.6rem, 4.2vw, 2.8rem);
+  opacity:.75;letter-spacing:.04em;
+}
+.pj-curtain-slot-num{
+  font-size:clamp(2.8rem, 9vw, 5.2rem);
+  letter-spacing:.06em;
+  min-width:1.4em;text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.pj-curtain-slot.is-spinning .pj-curtain-slot-num{
+  animation:pjSlotFlicker .08s steps(1) infinite;
+  filter:blur(.4px);
+}
+.pj-curtain-slot.is-landed .pj-curtain-slot-num{
+  animation:pjSlotLand .45s cubic-bezier(.15,.9,.2,1.2) both;
+  color:var(--gold2, var(--gold));
+  filter:none;
+}
+@keyframes pjSlotFlicker{
+  0%{opacity:.55;transform:translateY(-2px)}
+  50%{opacity:1;transform:translateY(2px)}
+  100%{opacity:.7;transform:translateY(0)}
+}
+@keyframes pjSlotLand{
+  0%{transform:scale(1.35);opacity:.5}
+  60%{transform:scale(.96);opacity:1}
+  100%{transform:scale(1);opacity:1}
+}
+[data-theme="standard"] .pj-curtain-slot-num{
+  text-shadow:0 2px 0 rgba(0,0,0,.25), 0 0 20px rgba(255,255,255,.35);
+}
+[data-theme="standard"] .pj-curtain-slot.is-landed .pj-curtain-slot-num{
+  color:#FFFFFF;
+}
 @media (prefers-reduced-motion: reduce){
   .pj-stage-curtain{display:none !important}
 }
@@ -2441,6 +2498,10 @@ html:not([data-theme="standard"]) .pj-recent-band{
           <div class="pj-curtain-crest">
             <img class="pj-curtain-logo" src="/auction_module/static/src/assets/images/logo.svg" alt="Auction Champ"/>
             <p class="pj-curtain-teaser">Next player on stage is..</p>
+            <div class="pj-curtain-slot" id="pjCurtainSlot" aria-live="polite" aria-atomic="true">
+              <span class="pj-curtain-slot-hash">#</span>
+              <span class="pj-curtain-slot-num" id="pjCurtainSlotNum">?</span>
+            </div>
           </div>
         </div>
         <div class="pj-photo-ph" id="pjPhotoPh">&#128100;</div>
@@ -3034,6 +3095,10 @@ html:not([data-theme="standard"]) .pj-recent-band{
   var _pjCurtainT3 = null;
   var _pjCurtainShut = false;
   var _pjCurtainReady = null;
+  var _pjCurtainShuffleIv = null;
+  var _pjCurtainShuffleT = null;
+  var _pjCurtainShuffleDone = true;
+  var _pjCurtainShuffleReady = null;
 
   function pjPrefersReducedMotion() {
     return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3042,16 +3107,84 @@ html:not([data-theme="standard"]) .pj-recent-band{
     if (_pjCurtainT1) { clearTimeout(_pjCurtainT1); _pjCurtainT1 = null; }
     if (_pjCurtainT2) { clearTimeout(_pjCurtainT2); _pjCurtainT2 = null; }
     if (_pjCurtainT3) { clearTimeout(_pjCurtainT3); _pjCurtainT3 = null; }
+    if (_pjCurtainShuffleIv) { clearInterval(_pjCurtainShuffleIv); _pjCurtainShuffleIv = null; }
+    if (_pjCurtainShuffleT) { clearTimeout(_pjCurtainShuffleT); _pjCurtainShuffleT = null; }
   }
-  function beginStageCurtain() {
+  function markCurtainShuffleDone() {
+    _pjCurtainShuffleDone = true;
+    if (_pjCurtainShuffleReady) {
+      var fn = _pjCurtainShuffleReady;
+      _pjCurtainShuffleReady = null;
+      fn();
+    }
+  }
+  function startCurtainNumberShuffle(targetNo) {
+    var numEl = document.getElementById('pjCurtainSlotNum');
+    var slot = document.getElementById('pjCurtainSlot');
+    if (_pjCurtainShuffleIv) { clearInterval(_pjCurtainShuffleIv); _pjCurtainShuffleIv = null; }
+    if (_pjCurtainShuffleT) { clearTimeout(_pjCurtainShuffleT); _pjCurtainShuffleT = null; }
+    _pjCurtainShuffleDone = false;
+    _pjCurtainShuffleReady = null;
+    if (!numEl) {
+      markCurtainShuffleDone();
+      return;
+    }
+    var raw = (targetNo === 0 || targetNo) ? String(targetNo) : '?';
+    var target = parseInt(raw, 10);
+    if (slot) {
+      slot.classList.remove('is-landed', 'is-spinning');
+      void slot.offsetWidth;
+    }
+    if (!isFinite(target) || target <= 0 || pjPrefersReducedMotion()) {
+      numEl.textContent = raw;
+      if (slot) slot.classList.add('is-landed');
+      _pjCurtainShuffleT = setTimeout(function () {
+        _pjCurtainShuffleT = null;
+        markCurtainShuffleDone();
+      }, 420);
+      return;
+    }
+    if (slot) slot.classList.add('is-spinning');
+    var maxFake = Math.max(99, target + 25);
+    var ticks = 0;
+    var totalTicks = 30;
+    _pjCurtainShuffleIv = setInterval(function () {
+      ticks++;
+      if (ticks >= totalTicks) {
+        clearInterval(_pjCurtainShuffleIv);
+        _pjCurtainShuffleIv = null;
+        numEl.textContent = String(target);
+        if (slot) {
+          slot.classList.remove('is-spinning');
+          slot.classList.add('is-landed');
+        }
+        _pjCurtainShuffleT = setTimeout(function () {
+          _pjCurtainShuffleT = null;
+          markCurtainShuffleDone();
+        }, 420);
+        return;
+      }
+      var n;
+      if (ticks > totalTicks - 7) {
+        n = target + (Math.floor(Math.random() * 7) - 3);
+        if (n < 1) n = 1;
+      } else {
+        n = 1 + Math.floor(Math.random() * maxFake);
+      }
+      numEl.textContent = String(n);
+    }, 45);
+  }
+  function beginStageCurtain(nextSlNo) {
     var el = document.getElementById('pjStageCurtain');
     if (!el || pjPrefersReducedMotion()) {
       _pjCurtainShut = true;
+      _pjCurtainShuffleDone = true;
       return;
     }
     clearStageCurtainTimers();
     _pjCurtainShut = false;
     _pjCurtainReady = null;
+    startCurtainNumberShuffle(nextSlNo);
     el.classList.remove('is-open');
     el.classList.add('is-run');
     void el.offsetWidth;
@@ -3067,16 +3200,25 @@ html:not([data-theme="standard"]) .pj-recent-band{
   }
   function finishStageCurtain(onShut) {
     var el = document.getElementById('pjStageCurtain');
-    function swapThenOpen() {
+    function openCurtain() {
       if (onShut) onShut();
       if (!el || pjPrefersReducedMotion()) return;
       _pjCurtainT2 = setTimeout(function () {
         el.classList.remove('is-shut');
         el.classList.add('is-open');
+        /* After shutter opens, reveal center name + attributes. */
+        armIdentityReveal(220);
         _pjCurtainT3 = setTimeout(function () {
           el.classList.remove('is-run', 'is-open');
+          var slot = document.getElementById('pjCurtainSlot');
+          if (slot) slot.classList.remove('is-spinning', 'is-landed');
         }, 560);
       }, 140);
+    }
+    function swapThenOpen() {
+      /* Wait for number to land, then open shutter and show center identity. */
+      if (_pjCurtainShuffleDone) openCurtain();
+      else _pjCurtainShuffleReady = openCurtain;
     }
     if (!el || pjPrefersReducedMotion()) {
       if (onShut) onShut();
@@ -3310,7 +3452,7 @@ html:not([data-theme="standard"]) .pj-recent-band{
         var changed = !!(nextPid && _pjLastPid && nextPid !== _pjLastPid && !isRevealIntro);
         if (nextPid) _pjLastPid = nextPid;
         if (changed) {
-          beginStageCurtain();
+          beginStageCurtain(mysteryHidden ? '?' : (p.sl_no || ''));
           shutterOn = !pjPrefersReducedMotion();
         }
         var img = document.createElement('img');
@@ -3745,8 +3887,9 @@ html:not([data-theme="standard"]) .pj-recent-band{
       });
     } else if (identityChanged) {
       _pjShownIdentityId = nextIdentity;
-      /* 450ms shut + 140ms before the curtains open */
-      armIdentityReveal(shutterOn ? 580 : 70);
+      /* With shutter: number lands first, then curtains open, then center name/attrs.
+         Without shutter: reveal promptly. */
+      if (!shutterOn) armIdentityReveal(70);
     }
   }
 
