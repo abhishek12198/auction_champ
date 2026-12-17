@@ -1035,6 +1035,8 @@ class AuctionTeamPlayer(models.Model):
                 'stamp_state': 'sold',
                 'stamp_expires_at': now_dt + timedelta(seconds=stamp_secs),
                 'celebration_until': now_dt + timedelta(seconds=sold_secs),
+                # New sale starts a fresh next-player reservation for all consoles.
+                'reserved_next_player_id': False,
             })
 
         notify_msg = '%s sold to %s for %s!' % (
@@ -3072,51 +3074,81 @@ class AuctionTeamPlayer(models.Model):
             HTML rendering without mutating ``is_on_stage``. The operator UI
             commits the stage later via ``action_set_on_stage`` when the countdown
             ends, so the projector does not jump early.
+
+        Preview and commit share ``tournament.reserved_next_player_id`` so two
+        open display_auction consoles cannot independently roll different next
+        players during the Sold/Unsold countdown.
         """
         tournament = tournament_id or self.env['auction.tournament'].search([('active', '=', True)], limit=1)
         random_player = False
 
-        players = self.get_auction_players(tournament_id=tournament)
-        if players:
-            player_ids = players.ids
+        # Prefer the client-supplied exclude_id (avoids is_on_stage sync issues);
+        # fall back to the is_on_stage flag when no explicit hint is given.
+        current_id = int(exclude_id) if exclude_id else False
+        if not current_id:
+            on_stage_domain = [('is_on_stage', '=', True)]
+            if tournament:
+                on_stage_domain.append(('tournament_id', '=', tournament.id))
+            current_on_stage = self.search(on_stage_domain, limit=1)
+            current_id = current_on_stage.id if current_on_stage else False
 
-            # Prefer the client-supplied exclude_id (avoids is_on_stage sync issues);
-            # fall back to the is_on_stage flag when no explicit hint is given.
-            current_id = int(exclude_id) if exclude_id else False
-            if not current_id:
-                on_stage_domain = [('is_on_stage', '=', True)]
-                if tournament:
-                    on_stage_domain.append(('tournament_id', '=', tournament.id))
-                current_on_stage = self.search(on_stage_domain, limit=1)
-                current_id = current_on_stage.id if current_on_stage else False
-            candidates = (
-                [pid for pid in player_ids if pid != current_id]
-                if current_id and len(player_ids) > 1
-                else list(player_ids)
+        # Lock the tournament row so concurrent phone/laptop prefetches reserve
+        # the same next player.
+        if tournament:
+            self.env.cr.execute(
+                'SELECT id FROM auction_tournament WHERE id = %s FOR UPDATE',
+                (tournament.id,),
             )
+            tournament.invalidate_cache(['reserved_next_player_id'], [tournament.id])
+            reserved = tournament.reserved_next_player_id
+            if (
+                reserved
+                and reserved.state == 'auction'
+                and not reserved._kept_out_of_auction()
+                and (not current_id or reserved.id != current_id)
+                and reserved.any_team_can_take()
+            ):
+                random_player = reserved
 
-            # Skip players no team can buy (tier min/max / purse) so the console
-            # does not stall on an unbidable card. Prefer buyable candidates.
-            buyable = [
-                pid for pid in candidates
-                if self.browse(pid).any_team_can_take()
-            ]
-            pool = buyable or []
-            if not pool:
-                # Nobody left that any team can take — clear stage and stop.
-                if commit_stage:
-                    on_stage_domain = [('is_on_stage', '=', True)]
+        if not random_player:
+            players = self.get_auction_players(tournament_id=tournament)
+            if players:
+                player_ids = players.ids
+                candidates = (
+                    [pid for pid in player_ids if pid != current_id]
+                    if current_id and len(player_ids) > 1
+                    else list(player_ids)
+                )
+
+                # Skip players no team can buy (tier min/max / purse) so the console
+                # does not stall on an unbidable card. Prefer buyable candidates.
+                buyable = [
+                    pid for pid in candidates
+                    if self.browse(pid).any_team_can_take()
+                ]
+                pool = buyable or []
+                if not pool:
+                    # Nobody left that any team can take — clear stage and stop.
                     if tournament:
-                        on_stage_domain.append(('tournament_id', '=', tournament.id))
-                    on_stage = self.search(on_stage_domain)
-                    if on_stage:
-                        on_stage.clear_on_stage()
-                return False
+                        tournament.sudo().write({'reserved_next_player_id': False})
+                    if commit_stage:
+                        on_stage_domain = [('is_on_stage', '=', True)]
+                        if tournament:
+                            on_stage_domain.append(('tournament_id', '=', tournament.id))
+                        on_stage = self.search(on_stage_domain)
+                        if on_stage:
+                            on_stage.clear_on_stage()
+                    return False
 
-            if tournament and tournament.player_appearance_algorithm == 'random':
-                random_player = self.browse(random.choice(pool))
-            else:
-                random_player = self.browse(pool[0])
+                if tournament and tournament.player_appearance_algorithm == 'random':
+                    random_player = self.browse(random.choice(pool))
+                else:
+                    random_player = self.browse(pool[0])
+
+                if tournament and random_player:
+                    tournament.sudo().write({
+                        'reserved_next_player_id': random_player.id,
+                    })
 
         if not commit_stage:
             return random_player
@@ -3136,6 +3168,7 @@ class AuctionTeamPlayer(models.Model):
                     tournament.action_dismiss_projector_board()
                 except Exception:
                     pass
+                tournament.sudo().write({'reserved_next_player_id': False})
 
         # ── Clear stamp only when it has already expired ──
         # A still-valid SOLD/UNSOLD stamp MUST survive here: the sold screen
@@ -3183,15 +3216,48 @@ class AuctionTeamPlayer(models.Model):
         Clears ``is_on_stage`` only within the same tournament. On a shared SaaS
         database, a global clear would touch other tenants (and can raise if any
         of those accounts are frozen), which silently broke projector updates.
+
+        When two display_auction consoles race after a sale, prefer:
+        1) an already-staged In-Auction player (other console won),
+        2) ``tournament.reserved_next_player_id`` (shared preview pick),
+        so both devices converge on the same next player.
         """
+        staged_id = False
         for player in self:
             tournament = player.tournament_id
+            target = player
+
+            if tournament:
+                self.env.cr.execute(
+                    'SELECT id FROM auction_tournament WHERE id = %s FOR UPDATE',
+                    (tournament.id,),
+                )
+                tournament.invalidate_cache(
+                    ['reserved_next_player_id'], [tournament.id],
+                )
+                # Another console already committed the next In-Auction player.
+                existing = self.search([
+                    ('tournament_id', '=', tournament.id),
+                    ('is_on_stage', '=', True),
+                    ('state', '=', 'auction'),
+                ], limit=1)
+                if existing:
+                    target = existing
+                else:
+                    reserved = tournament.reserved_next_player_id
+                    if (
+                        reserved
+                        and reserved.state == 'auction'
+                        and not reserved._kept_out_of_auction()
+                    ):
+                        target = reserved
+
             domain = [('is_on_stage', '=', True)]
             if tournament:
                 domain.append(('tournament_id', '=', tournament.id))
             else:
-                domain.append(('id', 'in', player.ids))
-            others = self.search(domain) - player
+                domain.append(('id', 'in', target.ids))
+            others = self.search(domain) - target
             if others:
                 others.sudo().with_context(saas_skip_freeze=True).write(
                     {'is_on_stage': False}
@@ -3199,13 +3265,14 @@ class AuctionTeamPlayer(models.Model):
             vals = {'is_on_stage': True}
             # Reset mystery mask only for a fresh auction appearance.
             # Sold + already-revealed players must stay revealed.
-            if player.state != 'sold':
+            if target.state != 'sold':
                 vals['mystery_revealed'] = False
             # Runtime stage flag must not be blocked by SaaS freeze of *other*
             # tenants; freeze for *this* tournament is still enforced below via
             # normal write when the account itself is expired.
-            player.sudo().write(vals)
-            player._warm_projector_thumbs()
+            target.sudo().write(vals)
+            target._warm_projector_thumbs()
+            staged_id = target.id
             # Opening a player ends the dice broadcast so the projector can
             # switch to the card immediately (no wait for client idle timeout).
             if tournament and tournament.dice_state and tournament.dice_state != 'idle':
@@ -3219,6 +3286,9 @@ class AuctionTeamPlayer(models.Model):
                     tournament.action_dismiss_projector_board()
                 except Exception:
                     pass
+                tournament.sudo().with_context(saas_skip_freeze=True).write({
+                    'reserved_next_player_id': False,
+                })
             # Clear stamp only when it has already expired — same rule as
             # get_random_player. An active SOLD/UNSOLD stamp must survive so the
             # projector/live board finish the celebration even after the next
@@ -3231,7 +3301,7 @@ class AuctionTeamPlayer(models.Model):
                         'stamp_state': False,
                         'stamp_expires_at': False,
                     })
-        return {'success': True}
+        return {'success': True, 'player_id': staged_id}
 
     def action_clear_stage(self):
         """Called when the auctioneer closes the player drawer.
@@ -3256,6 +3326,7 @@ class AuctionTeamPlayer(models.Model):
                     'stamp_player_id': False,
                     'stamp_state': False,
                     'stamp_expires_at': False,
+                    'reserved_next_player_id': False,
                 })
         return True
 
@@ -3281,6 +3352,7 @@ class AuctionTeamPlayer(models.Model):
                         'stamp_state': 'unsold',
                         'stamp_expires_at': now_dt + timedelta(seconds=stamp_secs),
                         'celebration_until': now_dt + timedelta(seconds=sold_secs),
+                        'reserved_next_player_id': False,
                     })
         display_seconds = self[0].tournament_id.sold_display_seconds if self and self[0].tournament_id else 5
         queue_remaining = 0

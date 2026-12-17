@@ -1274,6 +1274,50 @@
     window.fetch = wrappedFetch;
   })();
 
+  /* Soft-reload the player zone when another console already committed a
+     different next player (shared reserved_next_player_id / on-stage race). */
+  function smResyncOnStagePlayer(actualId) {
+    actualId = parseInt(actualId || '0', 10);
+    if (!actualId) return Promise.resolve();
+    var currentId = document.body.getAttribute('data-player-id');
+    if (String(actualId) === String(currentId || '')) return Promise.resolve();
+    var url = window.location.href.split('?')[0];
+    return fetch(url, { cache: 'no-store' })
+      .then(function(r) { return r.ok ? r.text() : null; })
+      .then(function(html) {
+        if (!html) {
+          window.location.reload();
+          return;
+        }
+        var newDoc = new DOMParser().parseFromString(html, 'text/html');
+        var newId = newDoc.body ? newDoc.body.getAttribute('data-player-id') : null;
+        if (!newId) {
+          window.location.reload();
+          return;
+        }
+        var zone = document.querySelector('[data-player-zone]');
+        var newZone = newDoc.querySelector('[data-player-zone]');
+        document.body.setAttribute('data-player-id', newId);
+        var mysteryFlag = newDoc.body.getAttribute('data-is-mystery') || '0';
+        document.body.setAttribute('data-is-mystery', mysteryFlag);
+        document.body.removeAttribute('data-mystery-revealed');
+        if (typeof window.acInstallPlayerZone === 'function') {
+          window.acInstallPlayerZone(zone, newZone);
+        } else if (zone && newZone) {
+          zone.innerHTML = newZone.innerHTML;
+        }
+        if (typeof window.hudSyncChrome === 'function') window.hudSyncChrome(newDoc);
+        if (typeof window.hudRefreshPlayersLeft === 'function') window.hudRefreshPlayersLeft();
+        if (typeof window.hudStampIcons === 'function') window.hudStampIcons(zone);
+        else if (typeof window.acStampPlayerZone === 'function') window.acStampPlayerZone(zone);
+        if (typeof window.acMysteryApplyFromBody === 'function') window.acMysteryApplyFromBody();
+        if (typeof window.acLiveBidStageMoved === 'function') {
+          window.acLiveBidStageMoved(newId);
+        }
+      })
+      .catch(function() { window.location.reload(); });
+  }
+
   /* Commit on-stage player for the projector after preview prefetch / countdown. */
   window.acCommitPlayerOnStage = function(playerId) {
     playerId = parseInt(playerId || '0', 10);
@@ -1282,9 +1326,17 @@
       window.acLiveBidStageMoved(playerId);
     }
     return smConsoleCall('auction.team.player', 'action_set_on_stage', [[playerId]])
-      .then(function() {
-        window.acUnlockAuctionActions();
-        if (typeof window.acRefreshLiveBidPad === 'function') window.acRefreshLiveBidPad();
+      .then(function(data) {
+        var res = data && data.result;
+        var actualId = res && res.player_id;
+        var sync = Promise.resolve();
+        if (actualId && String(actualId) !== String(playerId)) {
+          sync = smResyncOnStagePlayer(actualId);
+        }
+        return sync.then(function() {
+          window.acUnlockAuctionActions();
+          if (typeof window.acRefreshLiveBidPad === 'function') window.acRefreshLiveBidPad();
+        });
       })
       .catch(function() {
         window.acUnlockAuctionActions();

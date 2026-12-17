@@ -2240,6 +2240,24 @@ class Auction(http.Controller):
             t_domain + [('state', '=', 'auction')] + PlayerActive._auction_candidate_domain(),
             order='sl_no asc, name asc',
         )
+        stalled_players, live_auction = self._resume_split_stalled_players(
+            tournament, auction_players,
+        )
+        # Squads still have room + stalled In-Auction → same Call Players layout
+        # so operators can Back to Draft / Mark Unsold even with an empty draft pool.
+        if (
+            not call_players
+            and stalled_players
+            and not self._tournament_all_squads_full(tournament)
+        ):
+            call_players = True
+        # Call Players: only offer Draft/Unsold in tiers teams can still take
+        # (e.g. hide Bowler when remaining slots are reserved for Batter mins).
+        if call_players:
+            draft_players = self._resume_filter_callable_players(tournament, draft_players)
+            unsold_players = self._resume_filter_callable_players(tournament, unsold_players)
+            draft_count = len(draft_players)
+            unsold_count = len(unsold_players)
         # No In-Auction left → normal empty-queue resume / thank-you path via redirect.
         if not auction_players and not call_players:
             return werkzeug.utils.redirect(empty_url, 302)
@@ -2247,23 +2265,90 @@ class Auction(http.Controller):
         # (all blocked players were cleared) but Draft/Unsold remain.
         if not auction_players and call_players:
             auction_players = PlayerActive.browse()
+            stalled_players = PlayerActive.browse()
+            live_auction = PlayerActive.browse()
         tiers = self._resume_tiers(
             tournament,
-            draft_players | unsold_players | auction_players,
+            draft_players | unsold_players | stalled_players | live_auction,
+            callable_only=bool(call_players),
         )
         html = self._render_auction_resume(
             tournament, db_name, theme, auction_ids,
-            draft_players, unsold_players, auction_players,
-            draft_count, unsold_count, sold_count, len(auction_players),
-            # Call Players chooser when more tiers can still be loaded;
-            # Mark as Unsold only when squads are full / nothing left to call.
+            draft_players, unsold_players,
+            # Squads-full UI lists everyone still In Auction; Call Players
+            # keeps buyable ones aside and shows unbuyable ones as Stalled.
+            auction_players if not call_players else live_auction,
+            draft_count, unsold_count, sold_count,
+            len(auction_players) if not call_players else len(live_auction),
             tiers, squads_full=not call_players,
+            stalled_players=stalled_players if call_players else PlayerActive.browse(),
         )
         return request.make_response(
             html, [('Content-Type', 'text/html; charset=utf-8')]
         )
 
-    def _resume_tiers(self, tournament, players):
+    def _tournament_active_auctions(self, tournament):
+        """Auctions that still have squad slots and purse left."""
+        if not tournament:
+            return request.env['auction.auction'].sudo().browse()
+        auctions = request.env['auction.auction'].sudo().search([
+            ('tournament_id', '=', tournament.id),
+        ])
+        return auctions.filtered(
+            lambda a: (a.remaining_players_count or 0) > 0 and (a.remaining_points or 0) > 0
+        )
+
+    def _tier_callable_by_any_team(self, tournament, tier_id):
+        """True if at least one active team can still take one more of ``tier_id``."""
+        if not tournament or not tier_id:
+            return True
+        for auction in self._tournament_active_auctions(tournament):
+            if not auction.tier_add_block_reason(tier_id):
+                return True
+        return False
+
+    def _resume_callable_tier_ids(self, tournament):
+        """Tier ids that at least one team can still recruit under min/max rules."""
+        Tier = request.env['auction.player.tier'].sudo()
+        if not tournament:
+            return set()
+        tiers = Tier.search([
+            ('tournament_id', '=', tournament.id),
+            ('is_an_icon_tier', '=', False),
+        ])
+        return {
+            tier.id for tier in tiers
+            if self._tier_callable_by_any_team(tournament, tier.id)
+        }
+
+    def _resume_filter_callable_players(self, tournament, players):
+        """Keep Draft/Unsold players whose tier can still be recruited."""
+        if not players:
+            return players
+        callable_ids = self._resume_callable_tier_ids(tournament)
+        return players.filtered(
+            lambda p: (
+                not p.tier_id
+                or p.tier_id.is_an_icon_tier
+                or p.tier_id.id in callable_ids
+            )
+        )
+
+    def _resume_split_stalled_players(self, tournament, auction_players):
+        """Split In-Auction into stalled (nobody can buy) vs still buyable."""
+        Player = request.env['auction.team.player'].sudo()
+        if not auction_players:
+            return Player.browse(), Player.browse()
+        stalled_ids = []
+        live_ids = []
+        for player in auction_players:
+            if player.any_team_can_take():
+                live_ids.append(player.id)
+            else:
+                stalled_ids.append(player.id)
+        return Player.browse(stalled_ids), Player.browse(live_ids)
+
+    def _resume_tiers(self, tournament, players, callable_only=False):
         """Tiers offered on the resume screen. Icon Tier is not a choice here."""
         Tier = request.env['auction.player.tier'].sudo()
         tiers = Tier.browse()
@@ -2276,12 +2361,17 @@ class Auction(http.Controller):
             tiers = players.mapped('tier_id').filtered(
                 lambda tier: tier and not tier.is_an_icon_tier
             )
+        if callable_only and tournament:
+            callable_ids = self._resume_callable_tier_ids(tournament)
+            tiers = tiers.filtered(lambda t: t.id in callable_ids)
         return tiers
 
     def _render_auction_resume(self, tournament, db_name, theme, auction_ids,
                                draft_players, unsold_players, auction_players,
                                draft_count, unsold_count, sold_count, auction_count,
-                               tiers, squads_full=False):
+                               tiers, squads_full=False, stalled_players=None):
+        Player = request.env['auction.team.player'].sudo()
+        stalled_players = stalled_players if stalled_players is not None else Player.browse()
         return request.render('auction_module.auction_resume_template', {
             'tournament': tournament,
             'theme': theme,
@@ -2289,24 +2379,31 @@ class Auction(http.Controller):
             'draft_players': draft_players,
             'unsold_players': unsold_players,
             'auction_players': auction_players,
+            'stalled_players': stalled_players,
             'draft_count': draft_count,
             'unsold_count': unsold_count,
             'sold_count': sold_count,
             'auction_count': auction_count,
+            'stalled_count': len(stalled_players),
             'auction_ids': auction_ids,
             'tiers': tiers,
             'squads_full': bool(squads_full),
         }, lazy=False)
 
-    def _resume_mark_auction_unsold(self, tournament):
-        """Mark all remaining In-Auction players as unsold (squads-full exit path)."""
+    def _resume_mark_auction_unsold(self, tournament, players=None):
+        """Mark In-Auction players as unsold (squads-full or stalled exit path)."""
         Player = request.env['auction.team.player'].sudo()
-        players = Player.search(
-            [
-                ('tournament_id', '=', tournament.id),
-                ('state', '=', 'auction'),
-            ] + Player._auction_candidate_domain()
-        )
+        if players is None:
+            players = Player.search(
+                [
+                    ('tournament_id', '=', tournament.id),
+                    ('state', '=', 'auction'),
+                ] + Player._auction_candidate_domain()
+            )
+        else:
+            players = players.exists().filtered(
+                lambda p: p.tournament_id.id == tournament.id and p.state == 'auction'
+            )
         if not players:
             return players
         for player in players:
@@ -2559,14 +2656,32 @@ class Auction(http.Controller):
                         t_domain + [('state', '=', 'unsold')],
                         order='sl_no asc, name asc',
                     )
+                    auction_left = PlayerActive.search(
+                        t_domain + [('state', '=', 'auction')]
+                        + PlayerActive._auction_candidate_domain(),
+                        order='sl_no asc, name asc',
+                    )
+                    stalled_players, live_auction = self._resume_split_stalled_players(
+                        tournament_id, auction_left,
+                    )
+                    draft_players = self._resume_filter_callable_players(
+                        tournament_id, draft_players,
+                    )
+                    unsold_players = self._resume_filter_callable_players(
+                        tournament_id, unsold_players,
+                    )
                     tiers = self._resume_tiers(
-                        tournament_id, draft_players | unsold_players,
+                        tournament_id,
+                        draft_players | unsold_players | stalled_players,
+                        callable_only=True,
                     )
                     html = self._render_auction_resume(
                         tournament_id, db_name, theme, auction_ids,
-                        draft_players, unsold_players, Player.browse(),
-                        draft_count, unsold_count, sold_count, 0,
+                        draft_players, unsold_players, live_auction,
+                        len(draft_players), len(unsold_players), sold_count,
+                        len(live_auction),
                         tiers, squads_full=False,
+                        stalled_players=stalled_players,
                     )
                 elif sold_count:
                     html = _thank_you_html()
@@ -2616,13 +2731,18 @@ class Auction(http.Controller):
         return out
 
     def _resume_open_players(self, tournament, player_ids):
-        """Move draft/unsold players to auction and stage the next presentation player."""
+        """Move draft/unsold players to auction and stage the next presentation player.
+
+        Skips tiers no active team can still take (min/max squad-slot rules), so
+        calling Bowlers cannot empty the Draft count while leaving them stalled.
+        """
         Player = request.env['auction.team.player'].sudo()
         players = Player.browse(player_ids).exists().filtered(
             lambda p: p.tournament_id.id == tournament.id
             and not p._kept_out_of_auction()
             and p.state in ('draft', 'unsold')
         )
+        players = self._resume_filter_callable_players(tournament, players)
         if not players:
             return players
         # Direct write — avoid notify_success (breaks on auth=none / public env)
@@ -2636,6 +2756,39 @@ class Auction(http.Controller):
             Player.get_random_player(tournament_id=tournament)
         except Exception:
             pass
+        return players
+
+    def _resume_stalled_players(self, tournament):
+        """In-Auction players no active team can buy under current tier rules."""
+        Player = request.env['auction.team.player'].sudo()
+        if not tournament:
+            return Player.browse()
+        auction_players = Player.search(
+            [
+                ('tournament_id', '=', tournament.id),
+                ('state', '=', 'auction'),
+            ] + Player._auction_candidate_domain(),
+            order='sl_no asc, name asc',
+        )
+        stalled, _live = self._resume_split_stalled_players(tournament, auction_players)
+        return stalled
+
+    def _resume_stalled_to_draft(self, tournament):
+        """Return stalled In-Auction players to Draft (callable again later)."""
+        players = self._resume_stalled_players(tournament)
+        if not players:
+            return players
+        players.write({
+            'state': 'draft',
+            'is_on_stage': False,
+            'current_bid': 0,
+            'current_bid_team_id': False,
+        })
+        tournament.sudo().write({
+            'stamp_player_id': False,
+            'stamp_state': False,
+            'stamp_expires_at': False,
+        })
         return players
 
     @http.route(
@@ -2785,6 +2938,87 @@ class Auction(http.Controller):
                         'marked': len(players),
                         'error': None,
                     }
+        wants_json = 'application/json' in (request.httprequest.headers.get('Accept') or '')
+        if result.get('ok') and not wants_json:
+            return werkzeug.utils.redirect(result['redirect'], 303)
+        status = 200 if result.get('ok') else 400
+        return _http_response(
+            _json.dumps(result),
+            headers=[('Content-Type', 'application/json')],
+            status=status,
+        )
+
+    @http.route(
+        [
+            '/<string:db_name>/auction/display_auction/<string:tournament_slug>/resume/stalled-unsold',
+            '/<string:db_name>/auction/display_auction/<string:tournament_slug>/resume/stalled-unsold/',
+        ],
+        type='http', auth='none', website=False, csrf=False, methods=['POST', 'GET'],
+    )
+    def display_auction_resume_stalled_unsold(self, db_name, tournament_slug, **kw):
+        """Mark stalled (unbuyable In-Auction) players as Unsold."""
+        import json as _json
+        display_url = '/%s/auction/display_auction/%s/' % (db_name, tournament_slug)
+        result = {'ok': False, 'error': 'Unknown error', 'redirect': display_url, 'marked': 0}
+        with self._with_db(db_name) as ok:
+            if not ok:
+                result['error'] = 'Database not found'
+            else:
+                tournament = self._resume_resolve_tournament(db_name, tournament_slug)
+                if not tournament:
+                    result['error'] = 'Tournament not found'
+                else:
+                    stalled = self._resume_stalled_players(tournament)
+                    if not stalled:
+                        result['error'] = 'No stalled players to mark unsold'
+                    else:
+                        players = self._resume_mark_auction_unsold(tournament, players=stalled)
+                        result = {
+                            'ok': True,
+                            'redirect': display_url,
+                            'marked': len(players),
+                            'error': None,
+                        }
+        wants_json = 'application/json' in (request.httprequest.headers.get('Accept') or '')
+        if result.get('ok') and not wants_json:
+            return werkzeug.utils.redirect(result['redirect'], 303)
+        status = 200 if result.get('ok') else 400
+        return _http_response(
+            _json.dumps(result),
+            headers=[('Content-Type', 'application/json')],
+            status=status,
+        )
+
+    @http.route(
+        [
+            '/<string:db_name>/auction/display_auction/<string:tournament_slug>/resume/stalled-to-draft',
+            '/<string:db_name>/auction/display_auction/<string:tournament_slug>/resume/stalled-to-draft/',
+        ],
+        type='http', auth='none', website=False, csrf=False, methods=['POST', 'GET'],
+    )
+    def display_auction_resume_stalled_to_draft(self, db_name, tournament_slug, **kw):
+        """Return stalled In-Auction players to Draft."""
+        import json as _json
+        display_url = '/%s/auction/display_auction/%s/' % (db_name, tournament_slug)
+        result = {'ok': False, 'error': 'Unknown error', 'redirect': display_url, 'moved': 0}
+        with self._with_db(db_name) as ok:
+            if not ok:
+                result['error'] = 'Database not found'
+            else:
+                tournament = self._resume_resolve_tournament(db_name, tournament_slug)
+                if not tournament:
+                    result['error'] = 'Tournament not found'
+                else:
+                    players = self._resume_stalled_to_draft(tournament)
+                    if not players:
+                        result['error'] = 'No stalled players to move'
+                    else:
+                        result = {
+                            'ok': True,
+                            'redirect': display_url,
+                            'moved': len(players),
+                            'error': None,
+                        }
         wants_json = 'application/json' in (request.httprequest.headers.get('Accept') or '')
         if result.get('ok') and not wants_json:
             return werkzeug.utils.redirect(result['redirect'], 303)

@@ -260,7 +260,7 @@
       background: rgba(0,0,0,0.35);
       z-index: 40;
     }
-    .ar-head, .ar-stat, .ar-pool, .ar-card, .ar-search, .ar-tier-chip, .ar-actions, .ar-stuck {
+    .ar-head, .ar-stat, .ar-pool, .ar-card, .ar-search, .ar-tier-chip, .ar-actions, .ar-stuck, .ar-stalled {
       background: var(--r-bg2);
       border: 1px solid var(--r-border);
     }
@@ -270,7 +270,8 @@
     html[data-theme="standard"] .ar-search,
     html[data-theme="standard"] .ar-tier-chip,
     html[data-theme="standard"] .ar-actions,
-    html[data-theme="standard"] .ar-stuck {
+    html[data-theme="standard"] .ar-stuck,
+    html[data-theme="standard"] .ar-stalled {
       background: #f7f8fa;
     }
     html[data-theme="standard"] .ar-head {
@@ -344,13 +345,57 @@
     .ar-stat-live { border-color: var(--r-auction); }
     .ar-layout { display: block; min-width: 0; }
     .ar-main { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-    .ar-stuck, .ar-actions, .ar-more {
+    .ar-stuck, .ar-stalled, .ar-actions, .ar-more {
       border-radius: var(--r-radius);
     }
-    .ar-stuck { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .ar-stuck, .ar-stalled { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .ar-stalled {
+      border-color: rgba(248, 113, 113, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.12);
+    }
+    .ar-stalled-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 12px;
+    }
+    .ar-stalled-note {
+      margin: 0;
+      color: var(--r-muted);
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+    .ar-stalled-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ar-stalled-actions .ar-btn {
+      flex: 1 1 160px;
+      min-height: 44px;
+    }
+    .ar-btn-draft {
+      background: transparent;
+      color: var(--r-draft);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
     .ar-section-title {
       font-family: 'Montserrat', sans-serif;
       font-size: 1rem; font-weight: 800;
+    }
+    .ar-section-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.6rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(248, 113, 113, 0.18);
+      color: var(--r-unsold);
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 800;
     }
     .ar-pools {
       display: grid;
@@ -799,8 +844,11 @@
   <t t-set="open_url" t-value="'/%s/auction/display_auction/%s/resume/open' % (db, slug)"/>
   <t t-set="complete_url" t-value="'/%s/auction/display_auction/%s/resume/complete' % (db, slug)"/>
   <t t-set="mark_unsold_url" t-value="'/%s/auction/display_auction/%s/resume/mark-unsold' % (db, slug)"/>
+  <t t-set="stalled_unsold_url" t-value="'/%s/auction/display_auction/%s/resume/stalled-unsold' % (db, slug)"/>
+  <t t-set="stalled_draft_url" t-value="'/%s/auction/display_auction/%s/resume/stalled-to-draft' % (db, slug)"/>
   <t t-set="squads_full" t-value="squads_full or False"/>
   <t t-set="auction_count" t-value="auction_count or 0"/>
+  <t t-set="stalled_count" t-value="stalled_count or 0"/>
   <t t-set="start_pool" t-value="'unsold' if not (draft_count or 0) and (unsold_count or 0) else 'draft'"/>
   <t t-set="live_tiers" t-value="tiers.filtered(lambda t: not t.is_an_icon_tier) if tiers else tiers"/>
 
@@ -812,7 +860,10 @@
        t-att-data-pool="start_pool"
        t-att-data-open-url="open_url"
        t-att-data-complete-url="complete_url"
-       t-att-data-mark-unsold-url="mark_unsold_url">
+       t-att-data-mark-unsold-url="mark_unsold_url"
+       t-att-data-stalled-unsold-url="stalled_unsold_url"
+       t-att-data-stalled-draft-url="stalled_draft_url"
+       t-att-data-stalled-count="stalled_count">
 
     <header class="ar-head">
       <div class="ar-brand">
@@ -828,6 +879,7 @@
           <h1 class="ar-title"><t t-esc="tournament.name if tournament else 'Auction'"/></h1>
           <p class="ar-sub">
             <t t-if="squads_full">Teams are full. Clear the players still on stage.</t>
+            <t t-elif="stalled_count">Some players on stage cannot be bought. Move them back to Draft or Mark Unsold, then call the next tier.</t>
             <t t-else="">The stage is clear. Pick players, then call them.</t>
           </p>
         </div>
@@ -846,14 +898,69 @@
         <span class="ar-stat-label">WAITING</span>
         <span class="ar-stat-value"><t t-esc="(draft_count or 0) + (unsold_count or 0)"/></span>
       </div>
-      <div t-attf-class="ar-stat #{'ar-stat-live' if auction_count else ''}">
-        <span class="ar-stat-label">ON STAGE</span>
-        <span class="ar-stat-value"><t t-esc="auction_count"/></span>
+      <div t-attf-class="ar-stat #{'ar-stat-live' if (auction_count or stalled_count) else ''}">
+        <span class="ar-stat-label"><t t-if="stalled_count and not squads_full">STALLED</t><t t-else="">ON STAGE</t></span>
+        <span class="ar-stat-value"><t t-esc="stalled_count if (stalled_count and not squads_full) else auction_count"/></span>
       </div>
     </section>
 
     <div class="ar-layout">
       <div class="ar-main">
+        <t t-if="not squads_full and stalled_count">
+          <section class="ar-stalled" aria-label="Stalled players">
+            <div class="ar-stalled-head">
+              <h2 class="ar-section-title">Stalled on stage</h2>
+              <span class="ar-section-badge"><t t-esc="stalled_count"/></span>
+            </div>
+            <p class="ar-stalled-note">
+              No team can buy these players under current tier min/max rules.
+              Send them back to Draft, or Mark Unsold, then call a tier teams can still take.
+            </p>
+            <div class="ar-stalled-actions">
+              <button type="button" class="ar-btn ar-btn-draft" id="ar-stalled-draft-btn">
+                Back to Draft
+              </button>
+              <button type="button" class="ar-btn ar-btn-danger" id="ar-stalled-unsold-btn">
+                Mark Unsold
+              </button>
+            </div>
+            <div class="ar-panel" data-panel="stalled">
+              <div class="ar-list" role="list">
+                <t t-foreach="stalled_players" t-as="p">
+                  <div class="ar-card is-static"
+                       role="listitem"
+                       t-att-data-id="p.id"
+                       t-att-data-name="(p.name or '').lower()"
+                       t-att-data-sl-no="str(p.sl_no or '')"
+                       t-att-data-tier-id="p.tier_id.id if p.tier_id and not p.tier_id.is_an_icon_tier else ''"
+                       t-att-data-tier-name="(p.tier_id.name or '').lower() if p.tier_id and not p.tier_id.is_an_icon_tier else ''">
+                    <t t-if="p.photo">
+                      <img class="ar-photo" loading="lazy"
+                           t-att-src="'/%s/auction/public/image/auction.team.player/%d/photo' % (db, p.id)"
+                           alt=""/>
+                    </t>
+                    <t t-else="">
+                      <div class="ar-photo ar-photo-ph" aria-hidden="true"><t t-esc="(p.name or '?')[:1].upper()"/></div>
+                    </t>
+                    <div class="ar-who">
+                      <span class="ar-player"><t t-esc="(p.name or '').upper()"/></span>
+                      <span class="ar-meta">
+                        <t t-if="p.tournament_type == 'football' and p.dominant_position_id">
+                          <t t-esc="p.dominant_position_id.name"/>
+                        </t>
+                        <t t-else="">
+                          <t t-esc="p.role or 'Player'"/>
+                        </t>
+                        <t t-if="p.sl_no"> · <t t-esc="p.sl_no"/></t>
+                        <t t-if="p.tier_id and not p.tier_id.is_an_icon_tier"> · <t t-esc="p.tier_id.name"/></t>
+                      </span>
+                    </div>
+                  </div>
+                </t>
+              </div>
+            </div>
+          </section>
+        </t>
         <t t-if="squads_full">
           <section class="ar-stuck" aria-label="Players still on stage">
             <h2 class="ar-section-title">Still on stage</h2>
@@ -950,6 +1057,17 @@
             </t>
           </div>
           <div class="ar-actions-pick">
+            <t t-if="stalled_count">
+              <div class="ar-stalled-actions ar-stalled-rail">
+                <button type="button" class="ar-btn ar-btn-draft" id="ar-stalled-draft-rail-btn">
+                  Back to Draft
+                </button>
+                <button type="button" class="ar-btn ar-btn-danger" id="ar-stalled-unsold-rail-btn">
+                  Mark Unsold
+                </button>
+              </div>
+              <p class="ar-note">Clear stalled players first, or call a tier teams can still buy.</p>
+            </t>
             <div class="ar-count">0 selected</div>
             <div class="ar-tier-picks" hidden="hidden"></div>
             <button type="button" class="ar-btn ar-btn-primary ar-send" data-open="pool" disabled="disabled">Select players</button>
@@ -1003,6 +1121,9 @@
   var openUrl = shell.getAttribute('data-open-url');
   var completeUrl = shell.getAttribute('data-complete-url');
   var markUnsoldUrl = shell.getAttribute('data-mark-unsold-url');
+  var stalledUnsoldUrl = shell.getAttribute('data-stalled-unsold-url');
+  var stalledDraftUrl = shell.getAttribute('data-stalled-draft-url');
+  var stalledCount = parseInt(shell.getAttribute('data-stalled-count') || '0', 10) || 0;
   var toastEl = document.getElementById('ar-toast');
   var modalEl = document.getElementById('ar-modal');
   var modalCard = document.getElementById('ar-modal-card');
@@ -1597,6 +1718,50 @@
       form.submit();
     });
   }
+  function submitStalledAction(url, opts) {
+    if (busy || !url || !stalledCount) return;
+    arConfirm({
+      icon: opts.icon || '📭',
+      title: opts.title,
+      message: opts.message,
+      confirmLabel: opts.confirmLabel,
+      danger: !!opts.danger,
+    }).then(function (ok) {
+      if (!ok) return;
+      busy = true;
+      shell.classList.add('ar-busy');
+      toast(opts.toast || 'Updating stalled players…');
+      form.setAttribute('action', url);
+      form.setAttribute('method', 'POST');
+      idsInput.name = 'player_ids';
+      idsInput.value = '';
+      form.submit();
+    });
+  }
+  function submitStalledToDraft() {
+    submitStalledAction(stalledDraftUrl, {
+      icon: '↩️',
+      title: 'Send stalled players back to Draft?',
+      message: 'All <strong>' + stalledCount + '</strong> stalled player' +
+        (stalledCount === 1 ? '' : 's') +
+        ' move to <strong>Draft</strong>. You can call them again later when a team has room for their tier.',
+      confirmLabel: stalledCount === 1 ? 'Back to Draft' : ('Move ' + stalledCount + ' to Draft'),
+      danger: false,
+      toast: 'Moving stalled players to Draft…',
+    });
+  }
+  function submitStalledMarkUnsold() {
+    submitStalledAction(stalledUnsoldUrl, {
+      icon: '📭',
+      title: 'Mark stalled players Unsold?',
+      message: 'All <strong>' + stalledCount + '</strong> stalled player' +
+        (stalledCount === 1 ? '' : 's') +
+        ' move to <strong>Unsold</strong>. No team can buy them under current tier rules.',
+      confirmLabel: stalledCount === 1 ? 'Mark Unsold' : ('Mark ' + stalledCount + ' Unsold'),
+      danger: true,
+      toast: 'Marking stalled players as unsold…',
+    });
+  }
 
   document.querySelectorAll('[data-open]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -1643,6 +1808,20 @@
   });
   var markUnsoldBtn = document.getElementById('ar-mark-unsold-btn');
   if (markUnsoldBtn) markUnsoldBtn.addEventListener('click', submitMarkUnsold);
+  [
+    'ar-stalled-draft-btn',
+    'ar-stalled-draft-rail-btn',
+  ].forEach(function (id) {
+    var btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', submitStalledToDraft);
+  });
+  [
+    'ar-stalled-unsold-btn',
+    'ar-stalled-unsold-rail-btn',
+  ].forEach(function (id) {
+    var btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', submitStalledMarkUnsold);
+  });
 
   document.querySelectorAll('.ar-panel').forEach(function (p) {
     applyPaging(p.getAttribute('data-panel'));

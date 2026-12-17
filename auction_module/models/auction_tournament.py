@@ -398,6 +398,14 @@ class AuctionTournament(models.Model):
         help='When the overlay should leave the sold card and show that the next player is coming. '
              'Published on the projector snapshot for the Redis live socket.',
     )
+    reserved_next_player_id = fields.Many2one(
+        'auction.team.player',
+        string='Reserved Next Player',
+        copy=False,
+        help='Single source of truth for the next on-stage player while Sold/Unsold '
+             'celebration runs. Stops two display_auction consoles from independently '
+             'picking different next players during preview=1 prefetch.',
+    )
     next_player_countdown = fields.Integer(
         string='Next Player Countdown (seconds)',
         default=5,
