@@ -526,28 +526,10 @@
         if (btn) btn.disabled = false;
       });
   };
-  /* Goto Dashboard: pause auction (break + hold timer) before leaving. */
+  /* Goto Dashboard: leave only — Pause is a separate control. */
   window.acGotoDashboard = function (ev) {
     if (ev && ev.preventDefault) ev.preventDefault();
-    var href = '/web';
-    var tid = acTournamentId();
-    function go() { window.location.href = href; }
-    if (!tid) { go(); return; }
-    var btn = document.querySelector('.hud-dash-btn');
-    if (btn) {
-      btn.classList.add('is-busy');
-      btn.setAttribute('aria-busy', 'true');
-    }
-    Promise.all([
-      acConsoleCall('auction.tournament', 'action_set_break_time', [[tid], true]),
-      acBidTimerAction('hold')
-    ])
-      .then(function () {
-        document.body.setAttribute('data-break-time', '1');
-        acSyncBreakBtn();
-      })
-      .catch(function (e) { console.error('[Goto Dashboard pause]', e); })
-      .then(go);
+    window.location.href = '/web';
     return false;
   };
 
