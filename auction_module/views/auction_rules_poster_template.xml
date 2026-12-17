@@ -206,7 +206,8 @@
       <table class="grid">
         <tr>
           <th>TIER</th>
-          <th class="num">MAX PLAYERS</th>
+          <th class="num">MIN</th>
+          <th class="num">MAX</th>
           <th class="num">BASE <t t-esc="unit_label"/></th>
           <th class="num" t-if="show_max_call">MAX CALL</th>
         </tr>
@@ -216,6 +217,7 @@
               <span class="dot" t-attf-style="background:#{tier['color']};"></span>
               <t t-esc="tier['name']"/>
             </td>
+            <td class="num"><t t-esc="tier.get('min_players') or '—'"/></td>
             <td class="num"><t t-esc="tier['max_players']"/></td>
             <td class="num"><t t-esc="tier['base']"/></td>
             <td class="num" t-if="show_max_call"><t t-esc="tier['max_call']"/></td>

@@ -39,7 +39,7 @@
 import base64
 
 from odoo import api, models, fields, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools.image import image_data_uri
 
 import werkzeug
@@ -159,6 +159,7 @@ class Auction(models.Model):
         'tier_limit_ids',
         'tier_limit_ids.max_call',
         'tier_limit_ids.base_point',
+        'tier_limit_ids.min_players',
         'tier_limit_ids.max_players',
     )
     def _calculate_max_call(self):
@@ -182,7 +183,11 @@ class Auction(models.Model):
             player = by_tid.get(record.tournament_id.id) if record.tournament_id else None
             record.max_call = record.get_max_bid_for_team(record, player)
 
-    @api.depends('player_ids', 'player_ids.tier_id', 'tier_limit_ids', 'tier_limit_ids.tier_id', 'tier_limit_ids.max_players')
+    @api.depends(
+        'player_ids', 'player_ids.tier_id',
+        'tier_limit_ids', 'tier_limit_ids.tier_id',
+        'tier_limit_ids.min_players', 'tier_limit_ids.max_players',
+    )
     def _compute_tier_recruitment_html(self):
         for record in self:
             if not record.tier_limit_ids:
@@ -194,19 +199,25 @@ class Auction(models.Model):
                     1 for p in record.player_ids
                     if p.player_id.tier_id.id == tl.tier_id.id
                 )
-                is_full = recruited >= tl.max_players
+                min_p = int(tl.min_players or 0)
+                max_p = int(tl.max_players or 0)
+                is_full = max_p > 0 and recruited >= max_p
+                need_more = min_p > 0 and recruited < min_p
                 tier_name = tl.tier_id.name or 'Tier'
                 color = tl.tier_id.color or '#3498db'
-                full_badge = (
-                    '<span class="atb-full-badge">FULL</span>' if is_full else ''
-                )
+                range_label = record._format_tier_range_label(min_p, max_p)
+                badge = ''
+                if is_full:
+                    badge = '<span class="atb-full-badge">FULL</span>'
+                elif need_more:
+                    badge = '<span class="atb-full-badge" style="opacity:.85;">MIN</span>'
                 pills.append(
                     f'<div class="atb-pill{" atb-pill--full" if is_full else ""}"'
                     f' style="border-color:{color};background:{color}1a;">'
                     f'<span class="atb-dot" style="background:{color};box-shadow:0 0 0 3px {color}33;"></span>'
                     f'<span class="atb-tier-name">{tier_name}</span>'
-                    f'<span class="atb-count">{recruited}&nbsp;/&nbsp;{tl.max_players}</span>'
-                    f'{full_badge}'
+                    f'<span class="atb-count">{recruited}&nbsp;/&nbsp;{range_label}</span>'
+                    f'{badge}'
                     f'</div>'
                 )
             record.tier_recruitment_html = (
@@ -277,7 +288,12 @@ class Auction(models.Model):
         tier_options = []
         for tl in team.tier_limit_ids:
             recruited = recruited_by_tier.get(tl.tier_id.id, 0)
-            available = max(tl.max_players - recruited, 0)
+            max_p = int(tl.max_players or 0)
+            # max_players 0 = unlimited tier slots (still capped by squad size)
+            if max_p > 0:
+                available = max(max_p - recruited, 0)
+            else:
+                available = max(remaining_players, slots_to_account)
             if player_tier_id and tl.tier_id.id == player_tier_id:
                 available = max(available - 1, 0)
             if available <= 0:
@@ -311,6 +327,127 @@ class Auction(models.Model):
             if tl and tl[0].max_call > 0:
                 return min(tl[0].max_call, safe_max)
         return safe_max
+
+    @api.model
+    def _format_tier_range_label(self, min_players, max_players):
+        """Display min/max for UI. max 0 = unlimited; min 0 = no floor."""
+        min_p = int(min_players or 0)
+        max_p = int(max_players or 0)
+        max_label = '∞' if max_p <= 0 else str(max_p)
+        if min_p > 0:
+            return '%s–%s' % (min_p, max_label)
+        return max_label
+
+    def _tier_recruited_counts(self, exclude_player_ids=None):
+        """Map tier_id -> recruited count on this auction roster."""
+        self.ensure_one()
+        exclude = set(exclude_player_ids or [])
+        counts = {}
+        for line in self.player_ids:
+            player = line.player_id
+            if not player or player.id in exclude:
+                continue
+            tid = player.tier_id.id if player.tier_id else False
+            if tid:
+                counts[tid] = counts.get(tid, 0) + 1
+        return counts
+
+    def _tier_min_deficit(self, counts_by_tier):
+        """Players still required to satisfy every Min / team rule."""
+        self.ensure_one()
+        deficit = 0
+        for tl in self.tier_limit_ids:
+            min_p = int(tl.min_players or 0)
+            if min_p <= 0 or not tl.tier_id:
+                continue
+            have = int(counts_by_tier.get(tl.tier_id.id, 0))
+            if have < min_p:
+                deficit += (min_p - have)
+        return deficit
+
+    def tier_add_block_reason(self, tier_id, exclude_player_ids=None):
+        """Why this team cannot take one more player of ``tier_id``, else ''.
+
+        Max / team 0 = unlimited. Min / team 0 = no floor.
+        Buying a player must leave enough remaining squad slots to still
+        meet every tier minimum.
+        """
+        self.ensure_one()
+        if not tier_id or not self.tier_limit_ids:
+            return ''
+
+        counts = self._tier_recruited_counts(exclude_player_ids=exclude_player_ids)
+        tl = self.tier_limit_ids.filtered(lambda l: l.tier_id.id == tier_id)[:1]
+        if tl:
+            max_p = int(tl.max_players or 0)
+            have = int(counts.get(tier_id, 0))
+            if max_p > 0 and have >= max_p:
+                return _(
+                    'Tier slot full (max %(max)s for "%(tier)s")'
+                ) % {'max': max_p, 'tier': tl.tier_id.name or ''}
+
+        # After adding this player, remaining squad slots must cover all mins.
+        squad_max = int(self.max_players or 0)
+        current = len([
+            line for line in self.player_ids
+            if line.player_id and line.player_id.id not in set(exclude_player_ids or [])
+        ])
+        after_count = current + 1
+        if squad_max > 0:
+            remaining_after = squad_max - after_count
+            if remaining_after < 0:
+                return _('Squad full')
+        else:
+            remaining_after = 10 ** 9
+
+        after_counts = dict(counts)
+        after_counts[tier_id] = after_counts.get(tier_id, 0) + 1
+        deficit = self._tier_min_deficit(after_counts)
+        if deficit > remaining_after:
+            return _(
+                'Not enough squad slots left to meet tier minimums '
+                '(need %(need)s more reserved slots)'
+            ) % {'need': deficit}
+
+        return ''
+
+    def _assert_roster_tier_limits(self, players):
+        """Raise if a proposed roster breaks min/max tier rules (move/swap)."""
+        self.ensure_one()
+        counts = {}
+        for player in players:
+            tid = player.tier_id.id if player and player.tier_id else False
+            if tid:
+                counts[tid] = counts.get(tid, 0) + 1
+
+        for tl in self.tier_limit_ids:
+            if not tl.tier_id:
+                continue
+            count = counts.get(tl.tier_id.id, 0)
+            max_p = int(tl.max_players or 0)
+            if max_p > 0 and count > max_p:
+                raise UserError(_(
+                    '"%(team)s" would have %(count)s players in tier "%(tier)s" '
+                    '(max %(max)s). Adjust the move or tier limits first.'
+                ) % {
+                    'team': self.team_id.name,
+                    'count': count,
+                    'tier': tl.tier_id.name,
+                    'max': max_p,
+                })
+
+        squad_max = int(self.max_players or 0)
+        total = len(players)
+        remaining = (squad_max - total) if squad_max > 0 else 10 ** 9
+        deficit = self._tier_min_deficit(counts)
+        if remaining < deficit:
+            raise UserError(_(
+                '"%(team)s" would not leave enough squad slots to meet tier '
+                'minimums (need %(need)s more reserved slots).'
+            ) % {
+                'team': self.team_id.name,
+                'need': deficit,
+            })
 
     def _snap_to_slab(self, amount):
         """Adjust amount DOWN to the nearest valid slab step."""
@@ -453,8 +590,35 @@ class AuctionAuctionTierLimit(models.Model):
 
     auction_id = fields.Many2one('auction.auction', ondelete='cascade')
     tier_id = fields.Many2one('auction.player.tier', string='Tier', required=True)
-    max_players = fields.Integer(string='Max Players', required=True, default=1)
+    min_players = fields.Integer(
+        string='Min Players',
+        required=True,
+        default=0,
+        help='Minimum players of this tier each team must recruit. 0 = no minimum.',
+    )
+    max_players = fields.Integer(
+        string='Max Players',
+        required=True,
+        default=1,
+        help='Maximum players of this tier each team may recruit. 0 = unlimited.',
+    )
     base_point = fields.Integer(string='Base Point', default=0,
         help="Minimum bid for this tier. 0 = use the auction Global Base Point.")
     max_call = fields.Integer(string='Max Call for a Player', default=0,
         help="Maximum bid allowed for a single player of this tier. Leave 0 for no cap.")
+
+    @api.constrains('min_players', 'max_players')
+    def _check_tier_min_max(self):
+        for rec in self:
+            if rec.min_players < 0:
+                raise ValidationError(_('Min / team cannot be negative.'))
+            if rec.max_players < 0:
+                raise ValidationError(_('Max / team cannot be negative.'))
+            if rec.max_players > 0 and rec.min_players > rec.max_players:
+                raise ValidationError(_(
+                    'Min / team (%(min)s) cannot exceed Max / team (%(max)s) for tier "%(tier)s".'
+                ) % {
+                    'min': rec.min_players,
+                    'max': rec.max_players,
+                    'tier': rec.tier_id.name or '',
+                })

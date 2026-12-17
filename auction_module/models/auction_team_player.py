@@ -787,21 +787,6 @@ class AuctionTeamPlayer(models.Model):
             auctions.mapped('auction_bid_slab_ids')
             auctions.mapped('player_ids.player_id.tier_id')
 
-        sold_by_auction = {}
-        if player.tier_id and auctions:
-            grouped = self.env['auction.auction.player'].read_group(
-                [
-                    ('auction_id', 'in', auctions.ids),
-                    ('player_id.tier_id', '=', player.tier_id.id),
-                    ('player_id', '!=', player.id),
-                ],
-                ['auction_id'],
-                ['auction_id'],
-            )
-            for grp in grouped:
-                if grp.get('auction_id'):
-                    sold_by_auction[grp['auction_id'][0]] = grp.get('auction_id_count') or 0
-
         teams = []
         for auction in auctions:
             if auction.remaining_players_count <= 0 or auction.remaining_points <= 0:
@@ -817,13 +802,16 @@ class AuctionTeamPlayer(models.Model):
                 if tier_limit and tier_limit[0].base_point > 0:
                     effective_base = tier_limit[0].base_point
 
-            # Tier limit remaining slots
+            # Tier min/max: max 0 = unlimited; min enforced via remaining squad slots.
             # Exclude the current player from the count to avoid stale-record false positives
             # (e.g. if a player was previously sold to this team without proper record cleanup).
             tier_slots_ok = True
-            if tier_limit:
-                already_sold = sold_by_auction.get(auction.id, 0)
-                if already_sold >= tier_limit[0].max_players:
+            if player.tier_id:
+                block = auction.tier_add_block_reason(
+                    player.tier_id.id,
+                    exclude_player_ids=[player.id],
+                )
+                if block:
                     tier_slots_ok = False
 
             # Check the team can actually afford the tier's minimum bid.
@@ -894,21 +882,16 @@ class AuctionTeamPlayer(models.Model):
         if not auction:
             return {'success': False, 'error': 'Selected team is not part of the current auction'}
 
-        # Tier limit check
-        if player.tier_id and auction.tier_limit_ids:
-            tier_limit = auction.tier_limit_ids.filtered(lambda l: l.tier_id.id == player.tier_id.id)
-            if tier_limit:
-                already_sold = self.env['auction.auction.player'].search_count([
-                    ('auction_id', '=', auction.id),
-                    ('player_id.tier_id', '=', player.tier_id.id),
-                ])
-                if already_sold >= tier_limit[0].max_players:
-                    return {
-                        'success': False,
-                        'error': '%s has already reached the maximum of %d player(s) from the "%s" tier' % (
-                            auction.team_id.name, tier_limit[0].max_players, player.tier_id.name
-                        )
-                    }
+        # Tier min/max check (max 0 = unlimited; respect min via squad-slot reserve)
+        if player.tier_id:
+            block = auction.tier_add_block_reason(player.tier_id.id)
+            if block:
+                return {
+                    'success': False,
+                    'error': '%s cannot take "%s": %s' % (
+                        auction.team_id.name, player.tier_id.name, block
+                    ),
+                }
 
         # Effective base point (tier-specific)
         effective_base = auction.base_point

@@ -71,7 +71,9 @@ odoo.define('auction_module.SetAuctionRulesWizard', function (require) {
             if (bid <= 0) {
                 bid = globalBase;
             }
-            var avail = Math.max(sarInt(tl.data && tl.data.max_players), 0);
+            var maxP = Math.max(sarInt(tl.data && tl.data.max_players), 0);
+            // 0 = unlimited tier capacity for reserve math
+            var avail = maxP > 0 ? maxP : slots;
             if (avail) {
                 tierBases.push([bid, avail]);
             }
@@ -728,9 +730,11 @@ odoo.define('auction_module.SetAuctionRulesWizard', function (require) {
                 $row.removeClass('sar-card-row');
                 $row.find('.sar-tier-extra, .sar-cell-step').remove();
                 self._sarTd($row, 'tier_id').addClass('sar-tier-name');
-                self._sarTd($row, 'max_players').addClass('sar-tier-num');
+                self._sarTd($row, 'min_players').addClass('sar-tier-num');
+                var $max = self._sarTd($row, 'max_players').addClass('sar-tier-num');
                 var $base = self._sarTd($row, 'base_point').addClass('sar-tier-num');
                 var $call = self._sarTd($row, 'max_call').addClass('sar-tier-num');
+                $max.toggleClass('sar-hint-uncapped', self._sarNum($row, 'max_players') <= 0);
                 $base.toggleClass('sar-hint-global', self._sarNum($row, 'base_point') <= 0);
                 $call.toggleClass('sar-hint-uncapped', self._sarNum($row, 'max_call') <= 0);
             });

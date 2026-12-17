@@ -298,6 +298,7 @@
                                 <field name="tier_limit_ids" nolabel="1" class="o_ac_tier_table">
                                     <tree editable="bottom" create="0">
                                         <field name="tier_id"     string="Tier" readonly="1" force_save="1"/>
+                                        <field name="min_players" string="Min / team" required="1"/>
                                         <field name="max_players" string="Max / team"  required="1"/>
                                         <field name="base_point"  string="Base (0 = global)" widget="ac_points"/>
                                         <field name="max_call"    string="Max call (0 = none)" widget="ac_points"/>

@@ -124,18 +124,13 @@ class SellPlayer(models.TransientModel):
             return _('Not in auction')
         if (auction.remaining_players_count or 0) <= 0:
             return _('Squad full')
-        if player and player.tier_id and auction.tier_limit_ids:
-            tier_limit = auction.tier_limit_ids.filtered(
-                lambda line: line.tier_id.id == player.tier_id.id
+        if player and player.tier_id:
+            block = auction.tier_add_block_reason(
+                player.tier_id.id,
+                exclude_player_ids=[player.id],
             )
-            if tier_limit:
-                already_sold = self.env['auction.auction.player'].search_count([
-                    ('auction_id', '=', auction.id),
-                    ('player_id.tier_id', '=', player.tier_id.id),
-                    ('player_id', '!=', player.id),
-                ])
-                if already_sold >= (tier_limit[0].max_players or 0):
-                    return _('Tier full')
+            if block:
+                return block
         effective_base = int(self._get_effective_base_point(auction, player) or 0)
         purse = int(auction.remaining_points or 0)
         if purse <= 0 or (effective_base > 0 and purse < effective_base):
@@ -378,28 +373,30 @@ class SellPlayer(models.TransientModel):
             if not tier:
                 continue
             sold = int(sold_by_tier.get(tier.id, 0))
+            min_p = int(tl.min_players or 0)
             max_p = int(tl.max_players or 0)
-            left = max(0, max_p - sold)
+            range_label = auction._format_tier_range_label(min_p, max_p)
+            left = '∞' if max_p <= 0 else str(max(0, max_p - sold))
             color = tier.color or '#64748b'
             is_current = bool(player and player.tier_id and player.tier_id.id == tier.id)
             row_cls = 'asp-tier-row asp-tier-current' if is_current else 'asp-tier-row'
             rows.append(
                 '<tr class="%s">'
                 '<td><span class="asp-tier-dot" style="background:%s"></span>%s%s</td>'
-                '<td class="asp-tier-num">%d / %d</td>'
-                '<td class="asp-tier-num">%d</td>'
+                '<td class="asp-tier-num">%d / %s</td>'
+                '<td class="asp-tier-num">%s</td>'
                 '</tr>' % (
                     row_cls,
                     html_escape(color),
                     html_escape(tier.name or ''),
                     ' <span class="asp-tier-you">this player</span>' if is_current else '',
-                    sold, max_p, left,
+                    sold, html_escape(range_label), left,
                 )
             )
 
         return (
             '<table class="asp-tier-table">'
-            '<thead><tr><th>Tier</th><th>Sold / Max</th><th>Left</th></tr></thead>'
+            '<thead><tr><th>Tier</th><th>Sold / Min–Max</th><th>Left</th></tr></thead>'
             '<tbody>%s</tbody></table>'
             % ''.join(rows)
         )
@@ -604,23 +601,15 @@ class SellPlayer(models.TransientModel):
         elif self.final_point > max_bid:
             self.final_point = max_bid
 
-        if player and player.tier_id and team_auction_record.tier_limit_ids:
-            tier_limit = team_auction_record.tier_limit_ids.filtered(
-                lambda l: l.tier_id.id == player.tier_id.id
+        if player and player.tier_id:
+            block = team_auction_record.tier_add_block_reason(
+                player.tier_id.id,
+                exclude_player_ids=[player.id],
             )
-            if tier_limit:
-                already_sold = self.env['auction.auction.player'].search_count([
-                    ('auction_id', '=', team_auction_record.id),
-                    ('player_id.tier_id', '=', player.tier_id.id),
-                    ('player_id', '!=', player.id),
-                ])
-                remaining_slots = tier_limit[0].max_players - already_sold
-                if remaining_slots <= 0:
-                    raise ValidationError(
-                        _("This team has already reached the maximum limit of %d player(s) "
-                          "allowed from the '%s' tier.") % (
-                            tier_limit[0].max_players, player.tier_id.name)
-                    )
+            if block:
+                raise ValidationError(
+                    _("Cannot sell to this team: %s") % block
+                )
 
         self.onchange_team_auction_id()
 
@@ -673,26 +662,17 @@ class SellPlayer(models.TransientModel):
                     )
                 )
 
-            # Tier limit hard check
-            if player.tier_id and auction.tier_limit_ids:
-                tier_limit = auction.tier_limit_ids.filtered(
-                    lambda l: l.tier_id.id == player.tier_id.id
-                )
-                if tier_limit:
-                    already_sold = self.env['auction.auction.player'].search_count([
-                        ('auction_id', '=', auction.id),
-                        ('player_id.tier_id', '=', player.tier_id.id),
-                    ])
-                    if already_sold >= tier_limit[0].max_players:
-                        raise UserError(
-                            "Cannot sell '%s' to %s — the team has already reached the "
-                            "maximum limit of %d player(s) from the '%s' tier." % (
-                                player.name,
-                                auction.team_id.name,
-                                tier_limit[0].max_players,
-                                player.tier_id.name,
-                            )
+            # Tier min/max hard check (max 0 = unlimited)
+            if player.tier_id:
+                block = auction.tier_add_block_reason(player.tier_id.id)
+                if block:
+                    raise UserError(
+                        "Cannot sell '%s' to %s — %s" % (
+                            player.name,
+                            auction.team_id.name,
+                            block,
                         )
+                    )
             auction_line_data = {
                 'player_id': player.id,
                 'points': self.final_point,

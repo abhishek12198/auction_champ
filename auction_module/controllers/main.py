@@ -1878,12 +1878,16 @@ class Auction(http.Controller):
                 if line.player_id and line.player_id.tier_id
                 and line.player_id.tier_id.id == tier.id
             )
+            min_p = int(tl.min_players or 0)
+            max_p = int(tl.max_players or 0)
             tiers.append({
                 'id': tier.id,
                 'name': tier.name or 'Tier',
                 'color': tier.color or '#3498db',
                 'count': recruited,
-                'max': tl.max_players or 0,
+                'min': min_p,
+                'max': max_p,
+                'range': auction._format_tier_range_label(min_p, max_p),
             })
         return tiers
 

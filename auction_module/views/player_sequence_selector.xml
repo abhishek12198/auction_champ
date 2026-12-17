@@ -3185,7 +3185,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
       btn.dataset.teamId = team.team_id;
       btn.disabled = disabled;
       if (disabled) {
-        btn.title = !team.tier_slots_ok ? 'Tier slot full' : 'Insufficient budget';
+        btn.title = !team.tier_slots_ok ? 'Tier min/max blocks this team' : 'Insufficient budget';
       } else {
         btn.onclick = function() { smSelectTeam2(team); };
       }

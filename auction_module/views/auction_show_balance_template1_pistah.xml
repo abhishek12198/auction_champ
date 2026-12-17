@@ -1703,13 +1703,23 @@
               }
               body.innerHTML =
                 '<table class="bs2-tiers-table">' +
-                  '<thead><tr><th>Tier</th><th class="bs2-tiers-num">Players / Max</th></tr></thead>' +
+                  '<thead><tr><th>Tier</th><th class="bs2-tiers-num">Players / Min–Max</th></tr></thead>' +
                   '<tbody>' +
                   tiers.map(function (t) {
                     var color = t.color || '#3498db';
                     var count = Number(t.count || 0);
+                    var min = Number(t.min || 0);
                     var max = Number(t.max || 0);
+                    var range = t.range || (min > 0
+                      ? (String(min) + '–' + (max > 0 ? String(max) : '∞'))
+                      : (max > 0 ? String(max) : '∞'));
                     var full = max > 0 && count >= max;
+                    var need = min > 0 && count < min;
+                    var badge = full
+                      ? '<span class="bs2-tiers-full" style="color:' + bs2Esc(color) + ';">Full</span>'
+                      : (need
+                        ? '<span class="bs2-tiers-full" style="color:' + bs2Esc(color) + ';">Min</span>'
+                        : '');
                     return '<tr style="border-left:3px solid ' + bs2Esc(color) + ';">' +
                       '<td><span class="bs2-tiers-name">' +
                         '<span class="bs2-tiers-dot" style="background:' + bs2Esc(color) + ';box-shadow:0 0 0 3px ' + bs2Esc(color) + '33;"></span>' +
@@ -1717,9 +1727,9 @@
                       '</span></td>' +
                       '<td class="bs2-tiers-num">' +
                         '<span class="bs2-tiers-count' + (full ? ' is-full' : '') + '" style="color:' + bs2Esc(color) + ';">' +
-                          bs2Esc(String(count)) + ' / ' + bs2Esc(String(max)) +
+                          bs2Esc(String(count)) + ' / ' + bs2Esc(String(range)) +
                         '</span>' +
-                        (full ? '<span class="bs2-tiers-full" style="color:' + bs2Esc(color) + ';">Full</span>' : '') +
+                        badge +
                       '</td>' +
                     '</tr>';
                   }).join('') +

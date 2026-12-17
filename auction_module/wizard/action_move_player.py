@@ -362,20 +362,7 @@ class AuctionMovePlayer(models.TransientModel):
         return self.env['auction.team']
 
     def _assert_tier_capacity(self, auction, players):
-        for tl in auction.tier_limit_ids:
-            if not tl.max_players:
-                continue
-            count = len(players.filtered(lambda p: p.tier_id.id == tl.tier_id.id))
-            if count > tl.max_players:
-                raise UserError(_(
-                    '"%(team)s" would have %(count)s players in tier "%(tier)s" '
-                    '(limit %(max)s). Adjust the move or tier limits first.'
-                ) % {
-                    'team': auction.team_id.name,
-                    'count': count,
-                    'tier': tl.tier_id.name,
-                    'max': tl.max_players,
-                })
+        auction._assert_roster_tier_limits(players)
 
     def action_confirm_move(self):
         self.ensure_one()

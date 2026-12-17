@@ -112,6 +112,7 @@ WATCHED_FIELDS = {
         'active': frozenset(('lb', 'pj', 'bal')),
     },
     'auction.auction.tier.limit': {
+        'min_players': frozenset(('lb', 'pj', 'bal')),
         'max_players': frozenset(('lb', 'pj', 'bal')),
         'base_point': frozenset(('lb', 'pj', 'bal')),
         'max_call': frozenset(('lb', 'pj', 'bal')),

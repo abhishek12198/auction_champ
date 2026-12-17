@@ -47,8 +47,19 @@ class UpdateTierLimitsLine(models.TransientModel):
     wizard_id = fields.Many2one('auction.update.tier.limits', ondelete='cascade')
     tier_id = fields.Many2one('auction.player.tier', string='Tier', readonly=True)
 
+    apply_min_players = fields.Boolean(string='Update Min Players?', default=False)
+    new_min_players = fields.Integer(
+        string='New Min Players',
+        default=0,
+        help='Minimum players of this tier per team. 0 = no minimum.',
+    )
+
     apply_max_players = fields.Boolean(string='Update Max Players?', default=False)
-    new_max_players = fields.Integer(string='New Max Players', default=1)
+    new_max_players = fields.Integer(
+        string='New Max Players',
+        default=1,
+        help='Maximum players of this tier per team. 0 = unlimited.',
+    )
 
     apply_base_point = fields.Boolean(string='Update Base Point?', default=False)
     new_base_point = fields.Integer(string='New Base Point', default=0)
@@ -141,7 +152,9 @@ class UpdateTierLimits(models.TransientModel):
     def default_get(self, fields_list):
         defaults = super().default_get(fields_list)
         auction_ids = self.env.context.get('active_ids', [])
-        auctions = self.env['auction.auction'].browse(auction_ids)
+        # Respect tournament record rules so SAAS / User only touch their auctions
+        auctions = self.env['auction.auction'].search([('id', 'in', auction_ids)])
+        auction_ids = auctions.ids
 
         seen_tier_ids = set()
         lines = []
@@ -151,9 +164,11 @@ class UpdateTierLimits(models.TransientModel):
                     seen_tier_ids.add(tl.tier_id.id)
                     lines.append((0, 0, {
                         'tier_id': tl.tier_id.id,
+                        'new_min_players': tl.min_players,
                         'new_max_players': tl.max_players,
                         'new_base_point': tl.base_point,
                         'new_max_call': tl.max_call,
+                        'apply_min_players': False,
                         'apply_max_players': False,
                         'apply_base_point': False,
                         'apply_max_call': False,
@@ -237,14 +252,17 @@ class UpdateTierLimits(models.TransientModel):
     def button_apply(self):
         self.ensure_one()
 
-        auctions = self.auction_ids
+        # Re-search so SAAS / User record rules still apply at apply time
+        auctions = self.env['auction.auction'].search([
+            ('id', 'in', self.auction_ids.ids),
+        ])
         if not auctions:
             raise UserError(
                 'No auctions found. Please re-open this wizard from the auction list.'
             )
 
         tier_changes = any(
-            l.apply_max_players or l.apply_base_point or l.apply_max_call
+            l.apply_min_players or l.apply_max_players or l.apply_base_point or l.apply_max_call
             for l in self.line_ids
         )
         if (
@@ -281,13 +299,32 @@ class UpdateTierLimits(models.TransientModel):
                 if not tl:
                     continue
                 vals = {}
-                if line.apply_max_players:
-                    if line.new_max_players < 1:
+                if line.apply_min_players:
+                    if line.new_min_players < 0:
                         raise UserError(
-                            'Max Players for tier "%s" must be at least 1.'
+                            'Min Players for tier "%s" cannot be negative.'
+                            % line.tier_id.name
+                        )
+                    vals['min_players'] = line.new_min_players
+                if line.apply_max_players:
+                    if line.new_max_players < 0:
+                        raise UserError(
+                            'Max Players for tier "%s" cannot be negative '
+                            '(use 0 for unlimited).'
                             % line.tier_id.name
                         )
                     vals['max_players'] = line.new_max_players
+                if (
+                    'min_players' in vals or 'max_players' in vals
+                ):
+                    new_min = vals.get('min_players', tl[0].min_players)
+                    new_max = vals.get('max_players', tl[0].max_players)
+                    if new_max > 0 and new_min > new_max:
+                        raise UserError(
+                            'Min Players (%s) cannot exceed Max Players (%s) '
+                            'for tier "%s".'
+                            % (new_min, new_max, line.tier_id.name)
+                        )
                 if line.apply_base_point:
                     if line.new_base_point < 0:
                         raise UserError(

@@ -3386,10 +3386,16 @@ class AuctionTournament(models.Model):
                 label = '%s TIER' % label
             base = line.base_point if line.base_point and line.base_point > 0 else global_base
             cap = line.max_call or 0
+            min_p = int(line.min_players or 0)
+            max_p = int(line.max_players or 0)
             tiers.append({
                 'name': label,
                 'color': color,
-                'max_players': self._rules_poster_num(line.max_players or 0),
+                'min_players': self._rules_poster_num(min_p) if min_p > 0 else '—',
+                'max_players': (
+                    '∞' if max_p <= 0 else self._rules_poster_num(max_p)
+                ),
+                'range': self.env['auction.auction']._format_tier_range_label(min_p, max_p),
                 'base': self.format_points(base) if base else '—',
                 'max_call': self.format_points(cap) if cap > 0 else '—',
             })

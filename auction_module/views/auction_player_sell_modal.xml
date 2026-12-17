@@ -1464,7 +1464,7 @@
       btn.textContent = team.team_name;
       btn.dataset.teamId = team.team_id;
       if (!team.tier_slots_ok) {
-        btn.title = 'Tier slot full for this team';
+        btn.title = 'Tier min/max blocks this team';
         btn.disabled = true;
       } else if (!team.budget_ok) {
         btn.title = 'Insufficient budget \u2014 cannot meet this tier\u2019s minimum bid';

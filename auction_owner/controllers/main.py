@@ -217,16 +217,14 @@ class AuctionOwnerController(http.Controller):
             can_bid = False
             can_bid_reason = 'Time up — only the last bid stays open'
 
-        if can_bid and player and player.tier_id and auc.tier_limit_ids:
-            tl = auc.tier_limit_ids.filtered(lambda l: l.tier_id.id == player.tier_id.id)
-            if tl:
-                already_sold = request.env['auction.auction.player'].sudo().search_count([
-                    ('auction_id', '=', auc.id),
-                    ('player_id.tier_id', '=', player.tier_id.id),
-                ])
-                if already_sold >= tl[0].max_players:
-                    can_bid = False
-                    can_bid_reason = 'Tier slot full'
+        if can_bid and player and player.tier_id:
+            block = auc.tier_add_block_reason(
+                player.tier_id.id,
+                exclude_player_ids=[player.id],
+            )
+            if block:
+                can_bid = False
+                can_bid_reason = block
 
         payload = {
             'id': team.id,
@@ -793,18 +791,13 @@ class AuctionOwnerController(http.Controller):
                 ),
             }
 
-        if player.tier_id and auction.tier_limit_ids:
-            tl = auction.tier_limit_ids.filtered(lambda l: l.tier_id.id == player.tier_id.id)
-            if tl:
-                already_sold = env['auction.auction.player'].sudo().search_count([
-                    ('auction_id', '=', auction.id),
-                    ('player_id.tier_id', '=', player.tier_id.id),
-                ])
-                if already_sold >= tl[0].max_players:
-                    return {
-                        'success': False,
-                        'error': 'Your team has reached the max players for the "%s" tier.' % player.tier_id.name,
-                    }
+        if player.tier_id:
+            block = auction.tier_add_block_reason(player.tier_id.id)
+            if block:
+                return {
+                    'success': False,
+                    'error': 'Cannot bid on "%s": %s' % (player.tier_id.name, block),
+                }
 
         player.sudo().write({
             'current_bid': bid_amount,

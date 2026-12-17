@@ -101,6 +101,7 @@ class StartAuction(models.TransientModel):
             res['tier_limit_ids'] = [
                 (0, 0, {
                     'tier_id': tier.id,
+                    'min_players': 0,
                     'max_players': max_players if single and max_players else 1,
                     'base_point': base_point if single and base_point else 0,
                     'max_call': 0,
@@ -162,7 +163,9 @@ class StartAuction(models.TransientModel):
         tier_bases = []
         for line in self.tier_limit_ids:
             bid = line.base_point if line.base_point and line.base_point > 0 else global_base
-            avail = max(line.max_players or 0, 0)
+            max_p = int(line.max_players or 0)
+            # 0 = unlimited tier capacity for reserve math
+            avail = max_p if max_p > 0 else slots
             if avail:
                 tier_bases.append((bid, avail))
         reserve = 0
@@ -278,7 +281,24 @@ class StartAuction(models.TransientModel):
         tournament_id = self.tournament_id or team_tournaments[:1] or self.env['auction.tournament'].search([('active', '=', True)], limit=1)
         bid_slab_data = [(0, 0, {'from_amount': line.from_amount, 'to_amount': line.to_amount,'increment': line.increment}) for line in self.auction_bid_slab_ids]
         if self.tier_limit_ids:
-            tier_limit_data = [(0, 0, {'tier_id': line.tier_id.id, 'max_players': line.max_players, 'base_point': line.base_point, 'max_call': line.max_call}) for line in self.tier_limit_ids]
+            for line in self.tier_limit_ids:
+                if line.min_players < 0 or line.max_players < 0:
+                    raise ValidationError(_("Min / team and Max / team cannot be negative."))
+                if line.max_players > 0 and line.min_players > line.max_players:
+                    raise ValidationError(_(
+                        'Min / team (%(min)s) cannot exceed Max / team (%(max)s) for tier "%(tier)s".'
+                    ) % {
+                        'min': line.min_players,
+                        'max': line.max_players,
+                        'tier': line.tier_id.name or '',
+                    })
+            tier_limit_data = [(0, 0, {
+                'tier_id': line.tier_id.id,
+                'min_players': line.min_players,
+                'max_players': line.max_players,
+                'base_point': line.base_point,
+                'max_call': line.max_call,
+            }) for line in self.tier_limit_ids]
         else:
             # The dialog can open with an empty table when tier rows are
             # hidden by the navbar tournament. Still write one limit per
@@ -287,6 +307,7 @@ class StartAuction(models.TransientModel):
             single = len(source) == 1
             tier_limit_data = [(0, 0, {
                 'tier_id': tier.id,
+                'min_players': 0,
                 'max_players': self.max_players if single and self.max_players else 1,
                 'base_point': self.base_point if single and self.base_point else 0,
                 'max_call': 0,
@@ -345,7 +366,18 @@ class AuctionStartAuctionTierLimit(models.TransientModel):
 
     wizard_id = fields.Many2one('auction.start.auction', ondelete='cascade')
     tier_id = fields.Many2one('auction.player.tier', string='Tier', required=True)
-    max_players = fields.Integer(string='Max Players per Team', required=True, default=1)
+    min_players = fields.Integer(
+        string='Min Players per Team',
+        required=True,
+        default=0,
+        help='Minimum players of this tier each team must recruit. 0 = no minimum.',
+    )
+    max_players = fields.Integer(
+        string='Max Players per Team',
+        required=True,
+        default=1,
+        help='Maximum players of this tier each team may recruit. 0 = unlimited.',
+    )
     base_point = fields.Integer(string='Base Point', default=0,
         help="Minimum bid for this tier. 0 = use Global base point from this wizard.")
     max_call = fields.Integer(string='Max Call for a Player', default=0,

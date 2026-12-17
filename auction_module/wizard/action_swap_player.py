@@ -469,21 +469,8 @@ class AuctionSwapPlayer(models.TransientModel):
     # ── Validation & confirm ────────────────────────────────────────────────
 
     def _assert_tier_capacity(self, auction, players):
-        """Raise if post-swap roster would break per-tier max_players."""
-        for tl in auction.tier_limit_ids:
-            if not tl.max_players:
-                continue
-            count = len(players.filtered(lambda p: p.tier_id.id == tl.tier_id.id))
-            if count > tl.max_players:
-                raise UserError(_(
-                    '"%(team)s" would have %(count)s players in tier "%(tier)s" '
-                    '(limit %(max)s). Adjust the swap or tier limits first.'
-                ) % {
-                    'team': auction.team_id.name,
-                    'count': count,
-                    'tier': tl.tier_id.name,
-                    'max': tl.max_players,
-                })
+        """Raise if post-swap roster would break per-tier min/max rules."""
+        auction._assert_roster_tier_limits(players)
 
     def action_confirm_swap(self):
         self.ensure_one()

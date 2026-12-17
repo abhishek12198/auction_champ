@@ -455,13 +455,14 @@ class AuctionAuctioneerController(http.Controller):
                 can_bid = False
                 can_bid_reason = 'Max call: %d pts' % live_max_call
 
-            if can_bid and player and player.tier_id and auc.tier_limit_ids:
-                tl = auc.tier_limit_ids.filtered(lambda l: l.tier_id.id == player.tier_id.id)
-                if tl:
-                    already_sold = tier_sold_by_auction.get(auc.id, 0)
-                    if already_sold >= tl[0].max_players:
-                        can_bid = False
-                        can_bid_reason = 'Tier slot full'
+            if can_bid and player and player.tier_id:
+                block = auc.tier_add_block_reason(
+                    player.tier_id.id,
+                    exclude_player_ids=[player.id],
+                )
+                if block:
+                    can_bid = False
+                    can_bid_reason = block
 
             result['teams'].append({
                 'id': team.id,
@@ -774,21 +775,18 @@ class AuctionAuctioneerController(http.Controller):
                 'error': 'Bid of %d exceeds max call of %d for this team' % (bid_amount, effective_max_call),
             }
 
-        if player.tier_id and auction.tier_limit_ids:
-            tl = auction.tier_limit_ids.filtered(lambda l: l.tier_id.id == player.tier_id.id)
-            if tl:
-                already_sold = env['auction.auction.player'].sudo().search_count([
-                    ('auction_id', '=', auction.id),
-                    ('player_id.tier_id', '=', player.tier_id.id),
-                    ('player_id', '!=', player.id),
-                ])
-                if already_sold >= tl[0].max_players:
-                    return {
-                        'success': False,
-                        'error': '%s has reached the maximum of %d player(s) from the "%s" tier' % (
-                            auction.team_id.name, tl[0].max_players, player.tier_id.name
-                        ),
-                    }
+        if player.tier_id:
+            block = auction.tier_add_block_reason(
+                player.tier_id.id,
+                exclude_player_ids=[player.id],
+            )
+            if block:
+                return {
+                    'success': False,
+                    'error': '%s cannot bid on "%s": %s' % (
+                        auction.team_id.name, player.tier_id.name, block
+                    ),
+                }
 
         player.sudo().write({
             'current_bid': bid_amount,
