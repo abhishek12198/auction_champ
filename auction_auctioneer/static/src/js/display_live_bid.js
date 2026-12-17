@@ -777,14 +777,14 @@
             .then(function () { zoneRecovering = false; });
     }
 
-    function goCallPlayers(url) {
-        if (!url || window.__acLbRedirectingCallPlayers) return;
-        window.__acLbRedirectingCallPlayers = true;
+    function goQueueEmpty(url) {
+        if (!url || window.__acLbRedirectingQueueEmpty) return;
+        window.__acLbRedirectingQueueEmpty = true;
         clearInterval(pollTimer);
         pollTimer = null;
         clearTimeout(pollSoonTimer);
         pollSoonTimer = null;
-        toast('No team can bid under tier min/max — opening Call Players…', true);
+        toast('No team can bid under tier min/max — opening Auction Queue Empty…', true);
         setTimeout(function () { window.location.replace(url); }, 400);
     }
 
@@ -801,8 +801,9 @@
                 if (window.AuctionConnectivity) window.AuctionConnectivity.noteFailure();
                 return;
             }
-            if (data.force_call_players && data.call_players_url) {
-                goCallPlayers(data.call_players_url);
+            var emptyUrl = data.queue_empty_url || data.call_players_url;
+            if ((data.force_queue_empty || data.force_call_players) && emptyUrl) {
+                goQueueEmpty(emptyUrl);
                 return;
             }
             var recovered = window.AuctionConnectivity ? window.AuctionConnectivity.noteSuccess() : false;

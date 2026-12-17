@@ -469,19 +469,22 @@
         var parser = new DOMParser();
         var newDoc = parser.parseFromString(html, 'text/html');
         if (!newDoc.body || !newDoc.body.getAttribute('data-player-id')) {
-          if (newDoc.body &amp;&amp; newDoc.body.getAttribute('data-force-call-players') === '1') {
-            var callUrl = newDoc.body.getAttribute('data-call-players-url') || '';
-            if (!callUrl) {
+          if (newDoc.body &amp;&amp; (
+                newDoc.body.getAttribute('data-force-queue-empty') === '1'
+                || newDoc.body.getAttribute('data-force-call-players') === '1')) {
+            var emptyUrl = newDoc.body.getAttribute('data-queue-empty-url')
+              || newDoc.body.getAttribute('data-call-players-url') || '';
+            if (!emptyUrl) {
               var parts = (window.location.pathname || '').split('/').filter(Boolean);
               if (parts.length &gt;= 2 &amp;&amp; parts[1] === 'auction') {
-                callUrl = parts[3]
-                  ? '/' + parts[0] + '/auction/player_selector/' + parts[3] + '/'
-                  : '/' + parts[0] + '/auction/player_selector/';
+                emptyUrl = parts[3]
+                  ? '/' + parts[0] + '/auction/display_auction/' + parts[3] + '/'
+                  : '/' + parts[0] + '/auction/display_auction/';
               } else {
-                callUrl = '/auction/player_selector';
+                emptyUrl = window.location.href.split('?')[0];
               }
             }
-            window.location.replace(callUrl);
+            window.location.replace(emptyUrl);
             return;
           }
           window.location.replace(window.location.href);

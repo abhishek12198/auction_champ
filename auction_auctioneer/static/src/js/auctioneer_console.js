@@ -118,12 +118,12 @@
     }
 
     /* ── Polling ────────────────────────────────────────────────────────── */
-    function goCallPlayers(url) {
+    function goQueueEmpty(url) {
         if (!url) return;
-        if (state.redirectingCallPlayers) return;
-        state.redirectingCallPlayers = true;
+        if (state.redirectingQueueEmpty) return;
+        state.redirectingQueueEmpty = true;
         clearTimeout(state.pollTimer);
-        showToast('No team can bid under tier min/max — opening Call Players…', 'error');
+        showToast('No team can bid under tier min/max — opening Auction Queue Empty…', 'error');
         setTimeout(function () { window.location.replace(url); }, 400);
     }
 
@@ -136,8 +136,9 @@
                 try {
                     var data = JSON.parse(xhr.responseText);
                     setStatus(true);
-                    if (data && data.force_call_players && data.call_players_url) {
-                        goCallPlayers(data.call_players_url);
+                    var emptyUrl = data && (data.queue_empty_url || data.call_players_url);
+                    if (data && (data.force_queue_empty || data.force_call_players) && emptyUrl) {
+                        goQueueEmpty(emptyUrl);
                         return;
                     }
                     render(data);
@@ -549,8 +550,9 @@
                 showToast('Network error calling player', 'error');
                 return;
             }
-            if (result.force_call_players && result.call_players_url) {
-                goCallPlayers(result.call_players_url);
+            var callEmptyUrl = result.queue_empty_url || result.call_players_url;
+            if ((result.force_queue_empty || result.force_call_players) && callEmptyUrl) {
+                goQueueEmpty(callEmptyUrl);
                 return;
             }
             if (!result.success) {
@@ -583,8 +585,9 @@
                 showToast('Network error loading next player', 'error');
                 return;
             }
-            if (result.force_call_players && result.call_players_url) {
-                goCallPlayers(result.call_players_url);
+            var nextEmptyUrl = result.queue_empty_url || result.call_players_url;
+            if ((result.force_queue_empty || result.force_call_players) && nextEmptyUrl) {
+                goQueueEmpty(nextEmptyUrl);
                 return;
             }
             if (!result.success) {

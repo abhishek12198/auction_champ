@@ -100,6 +100,28 @@ class AuctionAuctioneerController(http.Controller):
         return '/auction/public/image/%s/%d/%s' % (model, record_id, field)
 
     @staticmethod
+    def _queue_empty_url(tournament):
+        db = request.env.cr.dbname
+        slug = tournament.slug if tournament else ''
+        if slug:
+            return '/%s/auction/display_auction/%s/' % (db, slug)
+        return '/%s/auction/display_auction/' % db
+
+    @staticmethod
+    def _any_buyable_remaining(tournament):
+        """True if at least one In-Auction player can still be bought."""
+        if not tournament:
+            return False
+        Player = request.env['auction.team.player'].sudo()
+        players = Player.search(
+            [
+                ('tournament_id', '=', tournament.id),
+                ('state', '=', 'auction'),
+            ] + Player._auction_candidate_domain()
+        )
+        return any(p.any_team_can_take() for p in players)
+
+    @staticmethod
     def _get_effective_base(auction, player):
         """Return tier-specific base_point if configured, else global base_point."""
         if player and player.tier_id and auction.tier_limit_ids:
@@ -494,17 +516,24 @@ class AuctionAuctioneerController(http.Controller):
         result['teams'].sort(key=lambda t: ((t.get('name') or '').lower(), t.get('id') or 0))
 
         # Stuck console: every active team fails tier min/max for this player.
+        # Only leave for Auction Queue Empty when nobody left is buyable.
         if player and player.exists() and player.all_active_teams_tier_blocked():
             player.clear_on_stage()
             result['current_player'] = None
-            db = request.env.cr.dbname
-            slug = tournament.slug if tournament else ''
-            result['force_call_players'] = True
-            result['call_players_url'] = (
-                '/%s/auction/player_selector/%s/' % (db, slug) if slug
-                else '/%s/auction/player_selector/' % db
-            )
+            if not self._any_buyable_remaining(tournament):
+                empty_url = self._queue_empty_url(tournament)
+                result['force_queue_empty'] = True
+                result['queue_empty_url'] = empty_url
+                result['force_call_players'] = True  # alias
+                result['call_players_url'] = empty_url
+            else:
+                result['force_queue_empty'] = False
+                result['queue_empty_url'] = ''
+                result['force_call_players'] = False
+                result['call_players_url'] = ''
         else:
+            result['force_queue_empty'] = False
+            result['queue_empty_url'] = ''
             result['force_call_players'] = False
             result['call_players_url'] = ''
 
@@ -656,17 +685,24 @@ class AuctionAuctioneerController(http.Controller):
 
         if player.all_active_teams_tier_blocked():
             player.clear_on_stage()
-            db = request.env.cr.dbname
+            if not self._any_buyable_remaining(tournament):
+                empty_url = self._queue_empty_url(tournament)
+                return {
+                    'success': False,
+                    'error': (
+                        'No team can bid on this player under current tier min/max rules. '
+                        'Opening Auction Queue Empty…'
+                    ),
+                    'force_queue_empty': True,
+                    'queue_empty_url': empty_url,
+                    'force_call_players': True,
+                    'call_players_url': empty_url,
+                }
             return {
                 'success': False,
                 'error': (
                     'No team can bid on this player under current tier min/max rules. '
-                    'Pick another player from Call Players.'
-                ),
-                'force_call_players': True,
-                'call_players_url': (
-                    '/%s/auction/player_selector/%s/' % (db, tournament.slug)
-                    if tournament.slug else '/%s/auction/player_selector/' % db
+                    'Pick another player.'
                 ),
             }
 
@@ -719,17 +755,17 @@ class AuctionAuctioneerController(http.Controller):
                 ('state', '=', 'auction'),
             ] + Player._auction_candidate_domain())
             if remaining:
+                empty_url = self._queue_empty_url(tournament)
                 return {
                     'success': False,
                     'error': (
                         'No remaining players can be bought under current tier min/max rules. '
-                        'Open Call Players to pick manually.'
+                        'Opening Auction Queue Empty…'
                     ),
+                    'force_queue_empty': True,
+                    'queue_empty_url': empty_url,
                     'force_call_players': True,
-                    'call_players_url': (
-                        '/%s/auction/player_selector/%s/' % (db, tournament.slug)
-                        if tournament.slug else '/%s/auction/player_selector/' % db
-                    ),
+                    'call_players_url': empty_url,
                 }
             return {'success': False, 'error': 'No players left in the auction pool'}
 

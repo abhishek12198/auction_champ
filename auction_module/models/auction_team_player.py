@@ -914,7 +914,7 @@ class AuctionTeamPlayer(models.Model):
         all_tier_blocked = bool(
             player.tier_id and teams and all(not t.get('tier_slots_ok') for t in teams)
         )
-        call_players_url = ''
+        queue_empty_url = ''
         if all_tier_blocked and tournament:
             try:
                 from odoo.http import request as http_request
@@ -922,9 +922,9 @@ class AuctionTeamPlayer(models.Model):
             except Exception:
                 db = self.env.cr.dbname
             slug = tournament.slug or ''
-            call_players_url = (
-                '/%s/auction/player_selector/%s/' % (db, slug) if slug
-                else '/%s/auction/player_selector/' % db
+            queue_empty_url = (
+                '/%s/auction/display_auction/%s/' % (db, slug) if slug
+                else '/%s/auction/display_auction/' % db
             )
             if player.is_on_stage:
                 player.clear_on_stage()
@@ -932,8 +932,10 @@ class AuctionTeamPlayer(models.Model):
             'teams': teams,
             'any_eligible': any_eligible,
             'all_tier_blocked': all_tier_blocked,
-            'force_call_players': all_tier_blocked,
-            'call_players_url': call_players_url,
+            'force_queue_empty': all_tier_blocked,
+            'queue_empty_url': queue_empty_url,
+            'force_call_players': all_tier_blocked,  # alias
+            'call_players_url': queue_empty_url,  # alias → Queue Empty
             'current_bid': int(player.current_bid or 0),
             'current_bid_team_id': (
                 player.current_bid_team_id.id if player.current_bid_team_id else False

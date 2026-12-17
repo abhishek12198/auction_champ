@@ -1372,19 +1372,26 @@
     } catch (e) { /* ignore */ }
   }
 
-  function smGoEmptyQueueScreen(forceCallPlayersUrl) {
+  function smGoEmptyQueueScreen(forcedUrl) {
     smHideSoldUi();
-    if (forceCallPlayersUrl) {
-      smGoCallPlayers(forceCallPlayersUrl);
+    if (forcedUrl) {
+      smGoQueueEmpty(forcedUrl);
       return;
     }
     window.location.replace(window.location.href.split('?')[0]);
   }
 
-  function smForceCallPlayersUrlFromDoc(doc) {
+  function smForceQueueEmptyUrlFromDoc(doc) {
     if (!doc || !doc.body) return '';
-    if (doc.body.getAttribute('data-force-call-players') !== '1') return '';
-    return doc.body.getAttribute('data-call-players-url') || '';
+    if (doc.body.getAttribute('data-force-queue-empty') === '1') {
+      return doc.body.getAttribute('data-queue-empty-url') || '';
+    }
+    // Legacy preview marker from earlier builds
+    if (doc.body.getAttribute('data-force-call-players') === '1') {
+      return doc.body.getAttribute('data-call-players-url')
+        || doc.body.getAttribute('data-queue-empty-url') || '';
+    }
+    return '';
   }
 
   window.smSkipToNext = function() {
@@ -1426,20 +1433,20 @@
         teams: result,
         current_bid: 0,
         current_bid_team_id: false,
-        force_call_players: false,
-        call_players_url: '',
+        force_queue_empty: false,
+        queue_empty_url: '',
       };
     }
     return {
       teams: (result && result.teams) || [],
       current_bid: (result && result.current_bid) || 0,
       current_bid_team_id: (result && result.current_bid_team_id) || false,
-      force_call_players: !!(result && result.force_call_players),
-      call_players_url: (result && result.call_players_url) || '',
+      force_queue_empty: !!(result && (result.force_queue_empty || result.force_call_players)),
+      queue_empty_url: (result && (result.queue_empty_url || result.call_players_url)) || '',
     };
   }
 
-  function smGoCallPlayers(url) {
+  function smGoQueueEmpty(url) {
     var go = url;
     if (!go) {
       var parts = (window.location.pathname || '').split('/').filter(Boolean);
@@ -1447,10 +1454,10 @@
         var db = parts[0];
         var slug = parts[3] || '';
         go = slug
-          ? '/' + db + '/auction/player_selector/' + slug + '/'
-          : '/' + db + '/auction/player_selector/';
+          ? '/' + db + '/auction/display_auction/' + slug + '/'
+          : '/' + db + '/auction/display_auction/';
       } else {
-        go = '/auction/player_selector';
+        go = window.location.href.split('?')[0];
       }
     }
     window.location.replace(go);
@@ -1476,9 +1483,9 @@
     .then(function(data) {
       if (data.error) { smShowError('Failed to load teams. Please try again.'); return; }
       var payload = smParseTeamsPayload(data.result);
-      if (payload.force_call_players) {
-        smShowError('No team can bid under current tier min/max rules. Opening Call Players…');
-        setTimeout(function() { smGoCallPlayers(payload.call_players_url); }, 600);
+      if (payload.force_queue_empty) {
+        smShowError('No team can bid under current tier min/max rules. Opening Auction Queue Empty…');
+        setTimeout(function() { smGoQueueEmpty(payload.queue_empty_url); }, 600);
         return;
       }
       smTeamsData = payload.teams;
@@ -1812,8 +1819,8 @@
     var _preFetchedHtml = null;
     var _preFetchDone   = false;
     var _queueEmpty     = parseInt(result.queue_remaining, 10) === 0;
-    var _forceCallPlayers = false;
-    var _forceCallUrl   = '';
+    var _forceQueueEmpty = false;
+    var _forceQueueUrl  = '';
     var _preFetchId     = document.body.getAttribute('data-player-id');
     if (!isMystery && _preFetchId && !_queueEmpty) {
       var _prefetchUrl = window.location.href.split('?')[0] + '?exclude=' + _preFetchId + '&preview=1';
@@ -1825,10 +1832,12 @@
           if (html) {
             try {
               var preDoc = new DOMParser().parseFromString(html, 'text/html');
-              _forceCallUrl = smForceCallPlayersUrlFromDoc(preDoc);
-              _forceCallPlayers = !!(preDoc.body
-                &amp;&amp; preDoc.body.getAttribute('data-force-call-players') === '1');
-              if (_forceCallPlayers || smQueueIsEmptyDoc(preDoc)) {
+              _forceQueueUrl = smForceQueueEmptyUrlFromDoc(preDoc);
+              _forceQueueEmpty = !!(preDoc.body &amp;&amp; (
+                preDoc.body.getAttribute('data-force-queue-empty') === '1'
+                || preDoc.body.getAttribute('data-force-call-players') === '1'
+              ));
+              if (_forceQueueEmpty || smQueueIsEmptyDoc(preDoc)) {
                 _queueEmpty = true;
               } else {
                 smPreloadStagePhotoFromHtml(html);
@@ -1860,8 +1869,8 @@
         return;
       }
       if (_queueEmpty) {
-        if (_forceCallPlayers) {
-          smGoCallPlayers(_forceCallUrl);
+        if (_forceQueueEmpty) {
+          smGoQueueEmpty(_forceQueueUrl);
         } else {
           smGoEmptyQueueScreen();
         }
@@ -1871,8 +1880,11 @@
         var parser     = new DOMParser();
         var newDoc     = parser.parseFromString(_preFetchedHtml, 'text/html');
         if (smQueueIsEmptyDoc(newDoc)) {
-          if (newDoc.body &amp;&amp; newDoc.body.getAttribute('data-force-call-players') === '1') {
-            smGoCallPlayers(smForceCallPlayersUrlFromDoc(newDoc));
+          var forcedUrl = smForceQueueEmptyUrlFromDoc(newDoc);
+          if (forcedUrl || (newDoc.body &amp;&amp; (
+                newDoc.body.getAttribute('data-force-queue-empty') === '1'
+                || newDoc.body.getAttribute('data-force-call-players') === '1'))) {
+            smGoQueueEmpty(forcedUrl);
             return;
           }
           smGoEmptyQueueScreen();
