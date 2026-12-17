@@ -448,10 +448,10 @@ body.ac-actions-locked .hud-btn-sell,
 body.ac-actions-locked .hud-btn-unsold,
 .hud-btn-sell[data-ac-action-locked="1"],
 .hud-btn-unsold[data-ac-action-locked="1"] {
+    /* Visual only — never use pointer-events:none (it freezes the button). */
     opacity: .42;
-    pointer-events: none;
     filter: grayscale(.35);
-    cursor: default;
+    cursor: not-allowed;
 }
 .hud-next-btn.is-waiting-next {
     border-color: var(--gold, #f5c842);

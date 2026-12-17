@@ -19,18 +19,23 @@
     inherit_id="auction_module.player_sell_modal"
     name="Sell Modal – Auto-fill Locked Bid">
 
-    <xpath expr="//script[contains(., 'window.openSellModal')]" position="after">
+    <xpath expr="//script[contains(., 'window.openSellModal = function')]" position="after">
         <script>//<![CDATA[
 (function () {
     'use strict';
 
-    var _origOpen = window.openSellModal;
-
-    window.openSellModal = function () {
-        /* Team list + locked bid now arrive in one console_call. Extra
-           /auction/auctioneer/locked-bid round-trip is no longer needed. */
-        _origOpen();
-    };
+    function wrapOpenSellModal() {
+        var _origOpen = window.openSellModal;
+        if (typeof _origOpen !== 'function' || _origOpen._acBidExtWrapped) return;
+        var wrapped = function () {
+            /* Team list + locked bid now arrive in one console_call. */
+            return _origOpen.apply(this, arguments);
+        };
+        wrapped._acBidExtWrapped = true;
+        window.openSellModal = wrapped;
+    }
+    wrapOpenSellModal();
+    setTimeout(wrapOpenSellModal, 0);
 })();
         //]]></script>
     </xpath>

@@ -124,8 +124,12 @@
         for (var i = 0; i < btns.length; i++) {
             btns[i].classList.toggle('is-waiting-next', !!on);
         }
-        if (on && typeof w.acLockAuctionActions === 'function') {
-            w.acLockAuctionActions();
+        if (on) {
+            if (typeof w.acLockAuctionActions === 'function') {
+                w.acLockAuctionActions();
+            }
+        } else if (typeof w.acUnlockAuctionActions === 'function') {
+            w.acUnlockAuctionActions();
         }
     }
 

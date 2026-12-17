@@ -1006,6 +1006,12 @@
 
 <script>//<![CDATA[
 (function() {
+  /* Define immediately so inline/legacy onclick never hits ReferenceError
+     while the rest of this script initialises. */
+  window.openSellModal = function() {
+    console.warn('[Sell] Sell modal is still initialising…');
+  };
+
   var smTeamsData     = [];
   var smSelectedTeam  = null;
   var smPlayerId      = null;
@@ -1161,7 +1167,10 @@
   ].join(',');
 
   function acApplyActionLock(on) {
-    if (document.body) document.body.classList.toggle('ac-actions-locked', !!on);
+    if (document.body) {
+      document.body.classList.toggle('ac-actions-locked', !!on);
+      if (!on) document.body.classList.remove('is-waiting-next');
+    }
     document.querySelectorAll(AC_ACTION_BTN_SEL).forEach(function(btn) {
       var label = (btn.textContent || '').toLowerCase();
       if (label.indexOf('next player') !== -1) return;
@@ -1169,10 +1178,13 @@
         btn.disabled = true;
         btn.setAttribute('data-ac-action-locked', '1');
         btn.classList.add('is-action-locked');
-      } else if (btn.getAttribute('data-ac-action-locked') === '1') {
+      } else {
+        // Always force-enable on unlock (do not require the data attribute).
         btn.disabled = false;
+        btn.removeAttribute('disabled');
         btn.removeAttribute('data-ac-action-locked');
         btn.classList.remove('is-action-locked');
+        btn.style.pointerEvents = '';
       }
     });
     var modal = document.getElementById('acLiveBidModal');
@@ -1192,9 +1204,30 @@
     acApplyActionLock(false);
   };
 
-  // Capture-phase guard so onclick handlers cannot fire while locked
+  function smSoldCelebrationVisible() {
+    var soldScreen = document.getElementById('smSoldScreen');
+    return !!(soldScreen && soldScreen.classList.contains('visible'));
+  }
+
+  function smForceUnlockSellControls() {
+    window._acAuctionActionsLocked = false;
+    if (document.body) {
+      document.body.classList.remove('ac-actions-locked');
+      // Waiting-next without a sold overlay is a stale freeze — clear it.
+      if (!smSoldCelebrationVisible()) {
+        document.body.classList.remove('is-waiting-next');
+      }
+    }
+    acApplyActionLock(false);
+  }
+
+  // Capture-phase: only block Sell/Unsold while the sold celebration overlay is up.
   document.addEventListener('click', function(ev) {
     if (!window._acAuctionActionsLocked) return;
+    if (!smSoldCelebrationVisible()) {
+      smForceUnlockSellControls();
+      return;
+    }
     var t = ev.target && ev.target.closest ? ev.target.closest(AC_ACTION_BTN_SEL) : null;
     if (!t) return;
     var label = (t.textContent || '').toLowerCase();
@@ -1202,6 +1235,11 @@
     ev.preventDefault();
     ev.stopPropagation();
   }, true);
+
+  // Page load: never leave Sell frozen from a previous celebration.
+  smForceUnlockSellControls();
+  setTimeout(smForceUnlockSellControls, 0);
+  setTimeout(smForceUnlockSellControls, 300);
 
   // Themes define setPlayerUnsold in an earlier script — wrap after load
   if (typeof window.setPlayerUnsold === 'function' && !window.setPlayerUnsold._acWrapped) {
@@ -1263,66 +1301,115 @@
   }
 
   window.openSellModal = function() {
-    if (window._acAuctionActionsLocked) return;
-    smPlayerId     = parseInt(document.body.getAttribute('data-player-id'));
-    smSelectedTeam = null;
-    smTeamsData    = [];
-    if (smCountdownTimer) { clearInterval(smCountdownTimer); smCountdownTimer = null; }
-    smBreakPaused = false;
-    smAdvanceFn = null;
-    var soldScreen = document.getElementById('smSoldScreen');
-    if (soldScreen) soldScreen.classList.remove('sm-break-on');
-    smSyncPauseUi();
-
-    var isMysteryHidden = ((document.body.getAttribute('data-is-mystery') === '1') || !!window.AUCTION_IS_MYSTERY)
-      && !window.AUCTION_MYSTERY_REVEALED;
-
-    // Sync player photo + info to whoever is currently on screen
-    var smAvatar = document.getElementById('smPlayerAvatar');
-    if (smAvatar) {
-      if (isMysteryHidden) {
-        smAvatar.removeAttribute('src');
-        smAvatar.alt = 'Mystery Player';
-        smAvatar.style.visibility = 'hidden';
-      } else {
-        smAvatar.style.visibility = '';
-        var livePhoto = document.getElementById('loadImage');
-        var liveSrc = livePhoto && (livePhoto.currentSrc || livePhoto.src);
-        smAvatar.src = liveSrc || ('/web/image/auction.team.player/' + smPlayerId + '/photo');
+    try {
+      // Never keep Sell frozen unless the sold celebration overlay is showing.
+      if (!smSoldCelebrationVisible()) {
+        smForceUnlockSellControls();
       }
-    }
-    var zone = document.querySelector('[data-player-zone]');
-    var modalName = document.getElementById('smPlayerName');
-    var modalRole = document.getElementById('smPlayerRole');
-    if (isMysteryHidden) {
-      if (modalName) modalName.textContent = 'Mystery Player';
-      if (modalRole) modalRole.textContent = '?';
-    } else if (zone) {
-      var nameEl  = zone.querySelector('[data-sm-name]');
-      var roleEl  = zone.querySelector('[data-sm-role]');
-      if (nameEl  && modalName) modalName.textContent = nameEl.textContent.trim();
-      if (roleEl  && modalRole) modalRole.textContent = roleEl.textContent.trim();
-    }
+      if (window._acAuctionActionsLocked && smSoldCelebrationVisible()) return;
 
-    // Show form, hide sold screen
-    document.getElementById('smFormPanel').style.display = 'flex';
-    document.getElementById('smSoldScreen').classList.remove('visible');
+      smPlayerId = parseInt(document.body.getAttribute('data-player-id'), 10);
+      if (!smPlayerId) {
+        console.error('[Sell] No player on stage');
+        return;
+      }
+      smSelectedTeam = null;
+      smTeamsData    = [];
+      if (smCountdownTimer) { clearInterval(smCountdownTimer); smCountdownTimer = null; }
+      smBreakPaused = false;
+      smAdvanceFn = null;
+      var soldScreen = document.getElementById('smSoldScreen');
+      if (soldScreen) soldScreen.classList.remove('sm-break-on');
+      smSyncPauseUi();
 
-    // Reset form
-    document.getElementById('smTeamBadges').innerHTML = '<span class="sm-no-teams">Loading teams\u2026</span>';
-    document.getElementById('smTeamPlaceholder').style.display = 'flex';
-    document.getElementById('smTeamLogo').style.display = 'none';
-    document.getElementById('smTeamNameLabel').style.display = 'none';
-    document.getElementById('teamDetailsStrip').style.display = 'none';
-    document.getElementById('sellSuggestion').style.display = 'none';
-    document.getElementById('sellError').style.display = 'none';
-    document.getElementById('smBtnSell').disabled = true;
-    document.getElementById('smBtnSell').textContent = 'Sell Player';
-    document.getElementById('sellPoints').value = 0;
-    smSetPointsLock(true);
-    smSetSellModalOpen(true);
-    smLoadTeams(smPlayerId);
+      var isMysteryHidden = ((document.body.getAttribute('data-is-mystery') === '1') || !!window.AUCTION_IS_MYSTERY)
+        && !window.AUCTION_MYSTERY_REVEALED;
+
+      var smAvatar = document.getElementById('smPlayerAvatar');
+      if (smAvatar) {
+        if (isMysteryHidden) {
+          smAvatar.removeAttribute('src');
+          smAvatar.alt = 'Mystery Player';
+          smAvatar.style.visibility = 'hidden';
+        } else {
+          smAvatar.style.visibility = '';
+          var livePhoto = document.getElementById('loadImage');
+          var liveSrc = livePhoto && (livePhoto.currentSrc || livePhoto.src);
+          smAvatar.src = liveSrc || ('/web/image/auction.team.player/' + smPlayerId + '/photo');
+        }
+      }
+      var zone = document.querySelector('[data-player-zone]');
+      var modalName = document.getElementById('smPlayerName');
+      var modalRole = document.getElementById('smPlayerRole');
+      if (isMysteryHidden) {
+        if (modalName) modalName.textContent = 'Mystery Player';
+        if (modalRole) modalRole.textContent = '?';
+      } else if (zone) {
+        var nameEl  = zone.querySelector('[data-sm-name]');
+        var roleEl  = zone.querySelector('[data-sm-role]');
+        if (nameEl  && modalName) modalName.textContent = nameEl.textContent.trim();
+        if (roleEl  && modalRole) modalRole.textContent = roleEl.textContent.trim();
+      }
+
+      var formPanel = document.getElementById('smFormPanel');
+      if (formPanel) formPanel.style.display = 'flex';
+      if (soldScreen) soldScreen.classList.remove('visible');
+
+      var badges = document.getElementById('smTeamBadges');
+      if (badges) badges.innerHTML = '<span class="sm-no-teams">Loading teams\u2026</span>';
+      var ph = document.getElementById('smTeamPlaceholder');
+      if (ph) ph.style.display = 'flex';
+      var logo = document.getElementById('smTeamLogo');
+      if (logo) logo.style.display = 'none';
+      var nameLbl = document.getElementById('smTeamNameLabel');
+      if (nameLbl) nameLbl.style.display = 'none';
+      var strip = document.getElementById('teamDetailsStrip');
+      if (strip) strip.style.display = 'none';
+      var sug = document.getElementById('sellSuggestion');
+      if (sug) sug.style.display = 'none';
+      var err = document.getElementById('sellError');
+      if (err) err.style.display = 'none';
+      var sellBtn = document.getElementById('smBtnSell');
+      if (sellBtn) {
+        sellBtn.disabled = true;
+        sellBtn.textContent = 'Sell Player';
+      }
+      var pts = document.getElementById('sellPoints');
+      if (pts) pts.value = 0;
+      smSetPointsLock(true);
+      smSetSellModalOpen(true);
+      smLoadTeams(smPlayerId);
+    } catch (e) {
+      console.error('[Sell] openSellModal failed', e);
+    }
   };
+
+  /* Keep Sell clickable after mobile bar moves / stale locks. */
+  function smBindSellButtons() {
+    smForceUnlockSellControls();
+    var nodes = document.querySelectorAll(
+      'button.hud-btn-sell, button.sell, button.lm-btn-sell, button.sw-btn-sell, button.pt-btn-sell, button.cr-btn-sell, #hudBtnSell'
+    );
+    for (var i = 0; i < nodes.length; i++) {
+      var btn = nodes[i];
+      btn.disabled = false;
+      btn.removeAttribute('disabled');
+      btn.style.pointerEvents = 'auto';
+      if (!btn.getAttribute('onclick')) {
+        btn.setAttribute('onclick', 'openSellModal()');
+      }
+      if (btn.getAttribute('data-sm-sell-bound') === '1') continue;
+      btn.setAttribute('data-sm-sell-bound', '1');
+      btn.addEventListener('click', function() {
+        if (!smSoldCelebrationVisible()) smForceUnlockSellControls();
+      }, true);
+    }
+  }
+  smBindSellButtons();
+  setTimeout(smBindSellButtons, 0);
+  setTimeout(smBindSellButtons, 300);
+  setTimeout(smBindSellButtons, 1000);
+  document.addEventListener('DOMContentLoaded', smBindSellButtons);
 
   window.closeSellModal = function() {
     if (smCountdownTimer) { clearInterval(smCountdownTimer); smCountdownTimer = null; }
@@ -1820,7 +1907,7 @@
             try {
               var preDoc = new DOMParser().parseFromString(html, 'text/html');
               _forceQueueUrl = smForceQueueEmptyUrlFromDoc(preDoc);
-              _forceQueueEmpty = !!(preDoc.body &amp;&amp; (
+              _forceQueueEmpty = !!(preDoc.body && (
                 preDoc.body.getAttribute('data-force-queue-empty') === '1'
                 || preDoc.body.getAttribute('data-force-call-players') === '1'
               ));
@@ -1868,7 +1955,7 @@
         var newDoc     = parser.parseFromString(_preFetchedHtml, 'text/html');
         if (smQueueIsEmptyDoc(newDoc)) {
           var forcedUrl = smForceQueueEmptyUrlFromDoc(newDoc);
-          if (forcedUrl || (newDoc.body &amp;&amp; (
+          if (forcedUrl || (newDoc.body && (
                 newDoc.body.getAttribute('data-force-queue-empty') === '1'
                 || newDoc.body.getAttribute('data-force-call-players') === '1'))) {
             smGoQueueEmpty(forcedUrl);
@@ -1984,9 +2071,14 @@
   function smHideError()    { document.getElementById('sellError').style.display = 'none'; }
 
   // Close on overlay click (only on form panel, not during sold screen)
-  document.getElementById('sellModal').addEventListener('click', function(e) {
-    if (e.target === this && document.getElementById('smFormPanel').style.display !== 'none') closeSellModal();
-  });
+  var _sellModalEl = document.getElementById('sellModal');
+  if (_sellModalEl) {
+    _sellModalEl.addEventListener('click', function(e) {
+      var formPanel = document.getElementById('smFormPanel');
+      if (e.target === this && formPanel && formPanel.style.display !== 'none') closeSellModal();
+    });
+  }
+  smBindSellButtons();
 
   // ── Auto-advance when auctioneer console finalises a sale ─────────────
   // The auctioneer console sets 'auction:player_sold' in localStorage after

@@ -534,8 +534,10 @@
   };
 
   function acFindActionBtns() {
-    var unsold = document.querySelector('button[onclick="setPlayerUnsold()"]');
-    var sell = document.querySelector('button[onclick="openSellModal()"]');
+    var unsold = document.querySelector('button[onclick="setPlayerUnsold()"]')
+      || document.querySelector('button.hud-btn-unsold');
+    var sell = document.querySelector('#hudBtnSell, button.hud-btn-sell, button[data-action="sell"]')
+      || document.querySelector('button[onclick="openSellModal()"]');
     var next = document.querySelector(
       'button.next-player-btn, button.hud-next-btn, button.pt-next-btn, button.bb-next-btn, ' +
       'button.sw-btn-next, button.lm-btn-next, button.cr-btn-next'
