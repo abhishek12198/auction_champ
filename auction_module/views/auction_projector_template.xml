@@ -16,15 +16,32 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="1"/>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&amp;family=Barlow+Semi+Condensed:wght@500;600;700&amp;family=Bebas+Neue&amp;family=Exo+2:wght@500;600;700;800;900&amp;family=Oswald:wght@500;600;700&amp;family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
-  <!-- Stamp sits in display:none until a sale, so the browser would otherwise
-       fetch the PNG only after .show. Start it with the page. -->
+  <!-- Stamp + active theme/sport backgrounds: warm before first sold/waiting paint. -->
   <link rel="preload" as="image" href="/auction_module/static/img/sold_overlay_gray.png?v=stamp2"/>
   <script>
     (function () {
-      var stamp = new Image();
-      stamp.decoding = 'async';
-      stamp.src = '/auction_module/static/img/sold_overlay_gray.png?v=stamp2';
-      if (stamp.decode) stamp.decode().catch(function () {});
+      function warm(src) {
+        if (!src) return;
+        var link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = src;
+        document.head.appendChild(link);
+        var img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+        if (img.decode) img.decode().catch(function () {});
+      }
+      warm('/auction_module/static/img/sold_overlay_gray.png?v=stamp2');
+      var theme = document.documentElement.getAttribute('data-theme') || 'vanilla';
+      var sport = document.documentElement.getAttribute('data-sport') || 'cricket';
+      var mode = document.documentElement.getAttribute('data-mode') || 'dark';
+      var safeTheme = /^[a-z0-9_]+$/i.test(theme) ? theme : 'vanilla';
+      var safeSport = /^[a-z0-9_]+$/i.test(sport) ? sport : 'cricket';
+      warm('/auction_module/static/src/img/pj_aside/aside_' + safeTheme + '.jpg');
+      warm('/auction_module/static/src/img/pj_break/break_' + safeTheme + '.jpg');
+      warm('/auction_module/static/src/img/hud_sport/' + safeSport
+        + (mode === 'light' ? '_light' : '') + '.jpg');
     })();
   </script>
   <style>
@@ -3254,6 +3271,15 @@ html[data-theme="strawberry"] .pj-info-side{
     }
   }
 
+  var _pjWarmedUrls = Object.create(null);
+  function pjWarmUrl(src) {
+    if (!src || _pjWarmedUrls[src]) return;
+    _pjWarmedUrls[src] = 1;
+    var im = new Image();
+    im.decoding = 'async';
+    im.src = src;
+  }
+
   function updateTeamsStrip(teams) {
     var strip = document.getElementById('pjTeamsStrip');
     if (!strip) return;
@@ -3266,6 +3292,8 @@ html[data-theme="strawberry"] .pj-info-side{
       var t = teams[i] || {};
       var cls = 'pj-team-chip' + (t.leading ? ' leading' : '');
       var src = t.logo_url || '/auction_module/static/img/default_icon.png';
+      /* Warm every team logo so Sold seal logos paint from cache. */
+      if (t.logo_url) pjWarmUrl(t.logo_url);
       html += '<div class="' + cls + '" title="' + esc(t.name || '') + '"><img src="' + esc(src) + '" alt=""/></div>';
     }
     // Poll runs every ~0.5s: only touch the DOM when something changed,
@@ -4191,6 +4219,13 @@ html[data-theme="strawberry"] .pj-info-side{
     opts = opts || {};
     document.getElementById('pj-waiting').classList.add('hidden');
     var card = document.getElementById('pj-card');
+    /* Same player Sold/Unsold: paint the seal immediately — no exit flash. */
+    if (opts.instant && card.classList.contains('visible')) {
+      card.classList.remove('pj-exit');
+      try { renderPlayer(p, opts); } catch (e) { console.error('[Projector] renderPlayer error:', e); }
+      card.classList.add('visible');
+      return;
+    }
     var fromWaiting = !card.classList.contains('visible');
     card.classList.add('pj-exit');
     card.classList.remove('visible');
@@ -4283,8 +4318,8 @@ html[data-theme="strawberry"] .pj-info-side{
   }
 
   var _pjPollInFlight = false;
-  var _pjPollIdle = 400;
-  var _pjPollBurst = 400;
+  var _pjPollIdle = 250;
+  var _pjPollBurst = 120;
   var _pjBurstUntil = 0;
   var _pjLastFp = '';
   var _pjPollAllowed = true;
@@ -4399,20 +4434,30 @@ html[data-theme="strawberry"] .pj-info-side{
       var clubNow = ((p.tournament_type === 'kabaddi') || (window.PJ_SPORT === 'kabaddi'))
         ? (p.previous_club || p.current_team || '')
         : '';
+      var prevState = _currentState;
+      var samePlayer = !!(p.id && p.id === _currentId);
+      var becameResult = samePlayer
+        && prevState === 'auction'
+        && (p.state === 'sold' || p.state === 'unsold')
+        && !revealOnly;
       if (p.id !== _currentId || p.state !== _currentState || (p.sold_points || 0) !== _currentPts
           || !!p.mystery_revealed !== !!_currentMysteryRevealed
           || clubNow !== _currentClub) {
-        var prevId = _currentId;
-        var prevState = _currentState;
         var playStatusSound = !revealOnly
           && p.state === 'unsold'
           && prevState !== p.state;
+        if (p.team_logo_url) pjWarmUrl(p.team_logo_url);
         _currentId = p.id; _currentState = p.state; _currentPts = p.sold_points || 0;
         _currentMysteryRevealed = !!p.mystery_revealed;
         _currentClub = clubNow;
-        showCard(p, revealOnly
-          ? {skipStatusStamp: true, mysteryRevealIntro: true}
-          : {playStatusSound: playStatusSound});
+        if (revealOnly) {
+          showCard(p, {skipStatusStamp: true, mysteryRevealIntro: true});
+        } else if (becameResult) {
+          /* Realtime seal: keep the card up, skip the 160ms exit animation. */
+          showCard(p, {instant: true, playStatusSound: playStatusSound});
+        } else {
+          showCard(p, {playStatusSound: playStatusSound});
+        }
       } else {
         updateStatusRibbon(p);
       }

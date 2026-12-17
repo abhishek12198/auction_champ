@@ -122,6 +122,47 @@ class AuctionAuctioneerController(http.Controller):
         return any(p.any_team_can_take() for p in players)
 
     @staticmethod
+    def _has_callable_pool(tournament):
+        """True when Draft or Unsold players remain to call onto the stage."""
+        if not tournament:
+            return False
+        Player = request.env['auction.team.player'].sudo().with_context(active_test=False)
+        t_domain = [('tournament_id', '=', tournament.id)]
+        return bool(
+            Player.search_count(t_domain + [('state', '=', 'draft')])
+            or Player.search_count(t_domain + [('state', '=', 'unsold')])
+        )
+
+    @staticmethod
+    def _all_squads_full(tournament):
+        if not tournament:
+            return False
+        auctions = request.env['auction.auction'].sudo().search([
+            ('tournament_id', '=', tournament.id),
+        ])
+        if not auctions:
+            return False
+        return all((auc.remaining_players_count or 0) <= 0 for auc in auctions)
+
+    def _tier_lock_resume_flags(self, tournament):
+        """Flags + URL when the In-Auction pool is stuck on tier min/max.
+
+        Prefer Call Players when Draft/Unsold remain and squads still have room.
+        """
+        resume_url = self._queue_empty_url(tournament)
+        call_players = (
+            not self._all_squads_full(tournament)
+            and self._has_callable_pool(tournament)
+        )
+        return {
+            'force_queue_empty': not call_players,
+            'force_call_players': call_players,
+            'queue_empty_url': resume_url,
+            'call_players_url': resume_url,
+            'call_players': call_players,
+        }
+
+    @staticmethod
     def _get_effective_base(auction, player):
         """Return tier-specific base_point if configured, else global base_point."""
         if player and player.tier_id and auction.tier_limit_ids:
@@ -516,16 +557,16 @@ class AuctionAuctioneerController(http.Controller):
         result['teams'].sort(key=lambda t: ((t.get('name') or '').lower(), t.get('id') or 0))
 
         # Stuck console: every active team fails tier min/max for this player.
-        # Only leave for Auction Queue Empty when nobody left is buyable.
+        # Leave for Call Players when Draft/Unsold remain; else Queue Empty.
         if player and player.exists() and player.all_active_teams_tier_blocked():
             player.clear_on_stage()
             result['current_player'] = None
             if not self._any_buyable_remaining(tournament):
-                empty_url = self._queue_empty_url(tournament)
-                result['force_queue_empty'] = True
-                result['queue_empty_url'] = empty_url
-                result['force_call_players'] = True  # alias
-                result['call_players_url'] = empty_url
+                flags = self._tier_lock_resume_flags(tournament)
+                result['force_queue_empty'] = flags['force_queue_empty']
+                result['queue_empty_url'] = flags['queue_empty_url']
+                result['force_call_players'] = flags['force_call_players']
+                result['call_players_url'] = flags['call_players_url']
             else:
                 result['force_queue_empty'] = False
                 result['queue_empty_url'] = ''
@@ -686,17 +727,21 @@ class AuctionAuctioneerController(http.Controller):
         if player.all_active_teams_tier_blocked():
             player.clear_on_stage()
             if not self._any_buyable_remaining(tournament):
-                empty_url = self._queue_empty_url(tournament)
+                flags = self._tier_lock_resume_flags(tournament)
                 return {
                     'success': False,
                     'error': (
                         'No team can bid on this player under current tier min/max rules. '
-                        'Opening Auction Queue Empty…'
+                        + (
+                            'Opening Call Players so you can load the next tier…'
+                            if flags['call_players'] else
+                            'Opening Auction Queue Empty…'
+                        )
                     ),
-                    'force_queue_empty': True,
-                    'queue_empty_url': empty_url,
-                    'force_call_players': True,
-                    'call_players_url': empty_url,
+                    'force_queue_empty': flags['force_queue_empty'],
+                    'queue_empty_url': flags['queue_empty_url'],
+                    'force_call_players': flags['force_call_players'],
+                    'call_players_url': flags['call_players_url'],
                 }
             return {
                 'success': False,
@@ -749,23 +794,28 @@ class AuctionAuctioneerController(http.Controller):
             commit_stage=True,
         )
         if not nxt:
-            db = request.env.cr.dbname
             remaining = Player.search_count([
                 ('tournament_id', '=', tournament.id),
                 ('state', '=', 'auction'),
             ] + Player._auction_candidate_domain())
-            if remaining:
-                empty_url = self._queue_empty_url(tournament)
+            flags = self._tier_lock_resume_flags(tournament)
+            # Stuck In-Auction players, or Draft/Unsold still available to call.
+            if remaining or flags['call_players']:
                 return {
                     'success': False,
                     'error': (
-                        'No remaining players can be bought under current tier min/max rules. '
-                        'Opening Auction Queue Empty…'
+                        'No remaining In-Auction players can be bought under current '
+                        'tier min/max rules. '
+                        + (
+                            'Opening Call Players so you can load the next tier…'
+                            if flags['call_players'] else
+                            'Opening Auction Queue Empty…'
+                        )
                     ),
-                    'force_queue_empty': True,
-                    'queue_empty_url': empty_url,
-                    'force_call_players': True,
-                    'call_players_url': empty_url,
+                    'force_queue_empty': flags['force_queue_empty'],
+                    'queue_empty_url': flags['queue_empty_url'],
+                    'force_call_players': flags['force_call_players'],
+                    'call_players_url': flags['call_players_url'],
                 }
             return {'success': False, 'error': 'No players left in the auction pool'}
 

@@ -1479,17 +1479,22 @@ class Auction(http.Controller):
             player.clear_on_stage()
             tournament = player.tournament_id
             db = getattr(request, 'db', None) or getattr(request.session, 'db', None) or request.env.cr.dbname
-            empty_url = self._display_auction_url(db, tournament)
+            resume_url = self._display_auction_url(db, tournament)
+            call_players = self._tier_lock_should_call_players(tournament)
             return {
                 'error': 'tier_locked',
-                'force_queue_empty': True,
-                'force_call_players': True,  # backward-compatible alias
+                'force_queue_empty': not call_players,
+                'force_call_players': call_players,
                 'message': (
                     'No team can bid on this player under current tier min/max rules. '
-                    'Opening Auction Queue Empty…'
+                    + (
+                        'Opening Call Players so you can load the next tier…'
+                        if call_players else
+                        'Opening Auction Queue Empty…'
+                    )
                 ),
-                'queue_empty_url': empty_url,
-                'call_players_url': empty_url,  # backward-compatible alias
+                'queue_empty_url': resume_url,
+                'call_players_url': resume_url,
             }
 
         # Set on stage in the same DB transaction — projector sees the update immediately
@@ -2131,19 +2136,48 @@ class Auction(http.Controller):
             return False
         return all((auc.remaining_players_count or 0) <= 0 for auc in auctions)
 
-    def _display_auction_queue_empty_preview(self, force_queue_empty=False, queue_empty_url=''):
+    def _tournament_has_callable_pool(self, tournament):
+        """True when Draft or Unsold players remain to call onto the stage."""
+        if not tournament:
+            return False
+        Player = request.env['auction.team.player'].sudo().with_context(active_test=False)
+        t_domain = [('tournament_id', '=', tournament.id)]
+        return bool(
+            Player.search_count(t_domain + [('state', '=', 'draft')])
+            or Player.search_count(t_domain + [('state', '=', 'unsold')])
+        )
+
+    def _tier_lock_should_call_players(self, tournament):
+        """Tier-blocked In-Auction pool → Call Players when more tiers can still be loaded.
+
+        Example: Allrounder min filled so more allrounders are unbuyable, but Batter
+        draft players remain and squads still have slots — open Call Players, not
+        Mark as Unsold. When squads are full or nothing is left to call, use Queue Empty.
+        """
+        if not tournament:
+            return False
+        if self._tournament_all_squads_full(tournament):
+            return False
+        return self._tournament_has_callable_pool(tournament)
+
+    def _display_auction_queue_empty_preview(
+            self, force_queue_empty=False, queue_empty_url='',
+            force_call_players=False):
         """Tiny HTML for preview=1 when nobody is left In Auction.
 
         Prefetch during the sold countdown must not render the full Resume /
         Thank You page — that work belongs on the real navigation after the
         overlay duration.
 
-        When ``force_queue_empty`` is set (all teams tier-blocked / unbuyable),
-        the operator UI must open the Auction Queue Empty (resume) screen.
+        ``force_queue_empty`` / ``force_call_players`` tell the operator UI to
+        leave the stuck card for the resume screen (Call Players or Mark Unsold).
         """
         attrs = ['data-auction-queue="empty"']
-        if force_queue_empty:
-            attrs.append('data-force-queue-empty="1"')
+        if force_queue_empty or force_call_players:
+            if force_call_players:
+                attrs.append('data-force-call-players="1"')
+            if force_queue_empty:
+                attrs.append('data-force-queue-empty="1"')
             if queue_empty_url:
                 safe = (
                     queue_empty_url
@@ -2153,6 +2187,8 @@ class Auction(http.Controller):
                     .replace('>', '')
                 )
                 attrs.append('data-queue-empty-url="%s"' % safe)
+                if force_call_players:
+                    attrs.append('data-call-players-url="%s"' % safe)
         return (
             '<!DOCTYPE html><html><body %s></body></html>' % ' '.join(attrs)
         )
@@ -2165,14 +2201,20 @@ class Auction(http.Controller):
         return '/%s/auction/display_auction/' % db
 
     def _stuck_auction_queue_response(self, tournament, db_name, auction_ids=None, preview=False):
-        """Auction Queue Empty / resume when remaining In-Auction players are unbuyable."""
+        """Resume when remaining In-Auction players are unbuyable under tier rules.
+
+        - Squads still have room + Draft/Unsold left → Call Players (pick next tier).
+        - Squads full, or nothing left to call → Auction Queue Empty / Mark as Unsold.
+        """
         if not tournament:
             return None
         empty_url = self._display_auction_url(db_name, tournament)
+        call_players = self._tier_lock_should_call_players(tournament)
         if preview:
             return request.make_response(
                 self._display_auction_queue_empty_preview(
-                    force_queue_empty=True,
+                    force_queue_empty=not call_players,
+                    force_call_players=call_players,
                     queue_empty_url=empty_url,
                 ),
                 [('Content-Type', 'text/html; charset=utf-8')],
@@ -2199,8 +2241,12 @@ class Auction(http.Controller):
             order='sl_no asc, name asc',
         )
         # No In-Auction left → normal empty-queue resume / thank-you path via redirect.
-        if not auction_players:
+        if not auction_players and not call_players:
             return werkzeug.utils.redirect(empty_url, 302)
+        # Call Players: still open resume even if the In-Auction pool is empty
+        # (all blocked players were cleared) but Draft/Unsold remain.
+        if not auction_players and call_players:
+            auction_players = PlayerActive.browse()
         tiers = self._resume_tiers(
             tournament,
             draft_players | unsold_players | auction_players,
@@ -2209,7 +2255,9 @@ class Auction(http.Controller):
             tournament, db_name, theme, auction_ids,
             draft_players, unsold_players, auction_players,
             draft_count, unsold_count, sold_count, len(auction_players),
-            tiers, squads_full=True,
+            # Call Players chooser when more tiers can still be loaded;
+            # Mark as Unsold only when squads are full / nothing left to call.
+            tiers, squads_full=not call_players,
         )
         return request.make_response(
             html, [('Content-Type', 'text/html; charset=utf-8')]
@@ -2389,7 +2437,7 @@ class Auction(http.Controller):
                 }, lazy=False)
             else:
                 # Pool still has In-Auction players, but none are buyable under
-                # current tier min/max — Auction Queue Empty (resume) screen.
+                # current tier min/max — Call Players (next tier) or Queue Empty.
                 if tournament_id and auction_queue_count > 0:
                     stuck = self._stuck_auction_queue_response(
                         tournament_id, db_name, auction_ids=auction_ids, preview=preview,
@@ -4312,7 +4360,7 @@ class Auction(http.Controller):
         return '/auction/display_auction'
 
     def _redirect_queue_empty_if_tier_locked(self, player, db_name, tournament, preview=False):
-        """If no team can take ``player`` due to tier min/max, open Auction Queue Empty."""
+        """If no team can take ``player`` due to tier min/max, open Call Players or Queue Empty."""
         if not player or not player.exists():
             return None
         if not player.all_active_teams_tier_blocked():
