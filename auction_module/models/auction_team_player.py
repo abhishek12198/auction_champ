@@ -747,6 +747,71 @@ class AuctionTeamPlayer(models.Model):
 
             player.effective_base_price = base
 
+    def _auction_can_take_player(self, auction):
+        """Whether ``auction``'s team can bid on this player (purse + tier min/max)."""
+        self.ensure_one()
+        if not auction or (auction.remaining_players_count or 0) <= 0:
+            return False
+        if (auction.remaining_points or 0) <= 0:
+            return False
+        effective_base = auction.base_point or 0
+        if self.tier_id and auction.tier_limit_ids:
+            tl = auction.tier_limit_ids.filtered(
+                lambda l: l.tier_id.id == self.tier_id.id
+            )[:1]
+            if tl and tl.base_point > 0:
+                effective_base = tl.base_point
+            block = auction.tier_add_block_reason(
+                self.tier_id.id,
+                exclude_player_ids=[self.id],
+            )
+            if block:
+                return False
+        max_call = auction.get_max_bid_for_team(auction, self)
+        return effective_base <= max_call
+
+    def any_team_can_take(self):
+        """True if at least one team can buy this player under purse + tier rules."""
+        self.ensure_one()
+        tournament = self.tournament_id
+        domain = [('tournament_id', '=', tournament.id)] if tournament else []
+        auctions = self.env['auction.auction'].search(domain)
+        return any(self._auction_can_take_player(auc) for auc in auctions)
+
+    def all_active_teams_tier_blocked(self):
+        """Teams still have squad/purse room, but every one fails tier min/max.
+
+        This is the stuck console case: player stays on stage, nobody can bid.
+        """
+        self.ensure_one()
+        tournament = self.tournament_id
+        domain = [('tournament_id', '=', tournament.id)] if tournament else []
+        auctions = self.env['auction.auction'].search(domain)
+        active = auctions.filtered(
+            lambda a: (a.remaining_players_count or 0) > 0 and (a.remaining_points or 0) > 0
+        )
+        if not active or not self.tier_id:
+            return False
+        for auction in active:
+            block = auction.tier_add_block_reason(
+                self.tier_id.id,
+                exclude_player_ids=[self.id],
+            )
+            if not block:
+                return False
+        return True
+
+    def clear_on_stage(self):
+        """Take these players off stage without changing auction state."""
+        staged = self.filtered('is_on_stage')
+        if staged:
+            staged.sudo().write({
+                'is_on_stage': False,
+                'current_bid': 0,
+                'current_bid_team_id': False,
+            })
+        return True
+
     @api.model
     def get_sell_teams_data(self, player_id):
         """Return available teams + auction data for the web sell modal."""
@@ -806,12 +871,13 @@ class AuctionTeamPlayer(models.Model):
             # Exclude the current player from the count to avoid stale-record false positives
             # (e.g. if a player was previously sold to this team without proper record cleanup).
             tier_slots_ok = True
+            tier_block_reason = ''
             if player.tier_id:
-                block = auction.tier_add_block_reason(
+                tier_block_reason = auction.tier_add_block_reason(
                     player.tier_id.id,
                     exclude_player_ids=[player.id],
-                )
-                if block:
+                ) or ''
+                if tier_block_reason:
                     tier_slots_ok = False
 
             # Check the team can actually afford the tier's minimum bid.
@@ -836,13 +902,38 @@ class AuctionTeamPlayer(models.Model):
                 'effective_base_point': effective_base,
                 'max_call': tier_aware_max_call,
                 'tier_slots_ok': tier_slots_ok,
+                'tier_block_reason': tier_block_reason,
                 'budget_ok': budget_ok,
                 'preset_points': tournament_preset_points,
                 'slabs': effective_slabs,
             })
         teams.sort(key=lambda t: ((t.get('team_name') or '').lower(), t.get('team_id') or 0))
+        any_eligible = any(
+            t.get('tier_slots_ok') and t.get('budget_ok') for t in teams
+        )
+        all_tier_blocked = bool(
+            player.tier_id and teams and all(not t.get('tier_slots_ok') for t in teams)
+        )
+        call_players_url = ''
+        if all_tier_blocked and tournament:
+            try:
+                from odoo.http import request as http_request
+                db = http_request.env.cr.dbname
+            except Exception:
+                db = self.env.cr.dbname
+            slug = tournament.slug or ''
+            call_players_url = (
+                '/%s/auction/player_selector/%s/' % (db, slug) if slug
+                else '/%s/auction/player_selector/' % db
+            )
+            if player.is_on_stage:
+                player.clear_on_stage()
         return {
             'teams': teams,
+            'any_eligible': any_eligible,
+            'all_tier_blocked': all_tier_blocked,
+            'force_call_players': all_tier_blocked,
+            'call_players_url': call_players_url,
             'current_bid': int(player.current_bid or 0),
             'current_bid_team_id': (
                 player.current_bid_team_id.id if player.current_bid_team_id else False
@@ -3015,13 +3106,31 @@ class AuctionTeamPlayer(models.Model):
             candidates = (
                 [pid for pid in player_ids if pid != current_id]
                 if current_id and len(player_ids) > 1
-                else player_ids
+                else list(player_ids)
             )
 
+            # Skip players no team can buy (tier min/max / purse) so the console
+            # does not stall on an unbidable card. Prefer buyable candidates.
+            buyable = [
+                pid for pid in candidates
+                if self.browse(pid).any_team_can_take()
+            ]
+            pool = buyable or []
+            if not pool:
+                # Nobody left that any team can take — clear stage and stop.
+                if commit_stage:
+                    on_stage_domain = [('is_on_stage', '=', True)]
+                    if tournament:
+                        on_stage_domain.append(('tournament_id', '=', tournament.id))
+                    on_stage = self.search(on_stage_domain)
+                    if on_stage:
+                        on_stage.clear_on_stage()
+                return False
+
             if tournament and tournament.player_appearance_algorithm == 'random':
-                random_player = self.browse(random.choice(candidates))
+                random_player = self.browse(random.choice(pool))
             else:
-                random_player = self.browse(candidates[0])
+                random_player = self.browse(pool[0])
 
         if not commit_stage:
             return random_player

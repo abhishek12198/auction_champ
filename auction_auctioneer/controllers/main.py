@@ -493,6 +493,21 @@ class AuctionAuctioneerController(http.Controller):
 
         result['teams'].sort(key=lambda t: ((t.get('name') or '').lower(), t.get('id') or 0))
 
+        # Stuck console: every active team fails tier min/max for this player.
+        if player and player.exists() and player.all_active_teams_tier_blocked():
+            player.clear_on_stage()
+            result['current_player'] = None
+            db = request.env.cr.dbname
+            slug = tournament.slug if tournament else ''
+            result['force_call_players'] = True
+            result['call_players_url'] = (
+                '/%s/auction/player_selector/%s/' % (db, slug) if slug
+                else '/%s/auction/player_selector/' % db
+            )
+        else:
+            result['force_call_players'] = False
+            result['call_players_url'] = ''
+
         # ── Showcase pool (manual number pad / random remaining count) ─────
         pool = []
         if tournament:
@@ -639,6 +654,22 @@ class AuctionAuctioneerController(http.Controller):
                 'is_on_stage': False,
             })
 
+        if player.all_active_teams_tier_blocked():
+            player.clear_on_stage()
+            db = request.env.cr.dbname
+            return {
+                'success': False,
+                'error': (
+                    'No team can bid on this player under current tier min/max rules. '
+                    'Pick another player from Call Players.'
+                ),
+                'force_call_players': True,
+                'call_players_url': (
+                    '/%s/auction/player_selector/%s/' % (db, tournament.slug)
+                    if tournament.slug else '/%s/auction/player_selector/' % db
+                ),
+            }
+
         player.action_set_on_stage()
         # Hide dice overlay on projector once a player is called
         tournament.sudo().set_dice_state('idle', 0)
@@ -682,6 +713,24 @@ class AuctionAuctioneerController(http.Controller):
             commit_stage=True,
         )
         if not nxt:
+            db = request.env.cr.dbname
+            remaining = Player.search_count([
+                ('tournament_id', '=', tournament.id),
+                ('state', '=', 'auction'),
+            ] + Player._auction_candidate_domain())
+            if remaining:
+                return {
+                    'success': False,
+                    'error': (
+                        'No remaining players can be bought under current tier min/max rules. '
+                        'Open Call Players to pick manually.'
+                    ),
+                    'force_call_players': True,
+                    'call_players_url': (
+                        '/%s/auction/player_selector/%s/' % (db, tournament.slug)
+                        if tournament.slug else '/%s/auction/player_selector/' % db
+                    ),
+                }
             return {'success': False, 'error': 'No players left in the auction pool'}
 
         tournament.sudo().set_dice_state('idle', 0)

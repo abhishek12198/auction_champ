@@ -118,6 +118,15 @@
     }
 
     /* ── Polling ────────────────────────────────────────────────────────── */
+    function goCallPlayers(url) {
+        if (!url) return;
+        if (state.redirectingCallPlayers) return;
+        state.redirectingCallPlayers = true;
+        clearTimeout(state.pollTimer);
+        showToast('No team can bid under tier min/max — opening Call Players…', 'error');
+        setTimeout(function () { window.location.replace(url); }, 400);
+    }
+
     function poll() {
         var xhr = new XMLHttpRequest();
         xhr.open('GET', DATA_URL + '?_t=' + Date.now(), true);
@@ -127,6 +136,10 @@
                 try {
                     var data = JSON.parse(xhr.responseText);
                     setStatus(true);
+                    if (data && data.force_call_players && data.call_players_url) {
+                        goCallPlayers(data.call_players_url);
+                        return;
+                    }
                     render(data);
                 } catch (e) {
                     setStatus(false);
@@ -536,6 +549,10 @@
                 showToast('Network error calling player', 'error');
                 return;
             }
+            if (result.force_call_players && result.call_players_url) {
+                goCallPlayers(result.call_players_url);
+                return;
+            }
             if (!result.success) {
                 showToast(result.error || 'Could not call player', 'error');
                 return;
@@ -564,6 +581,10 @@
             if (btn) btn.disabled = isAwaitingReveal();
             if (err || !result) {
                 showToast('Network error loading next player', 'error');
+                return;
+            }
+            if (result.force_call_players && result.call_players_url) {
+                goCallPlayers(result.call_players_url);
                 return;
             }
             if (!result.success) {

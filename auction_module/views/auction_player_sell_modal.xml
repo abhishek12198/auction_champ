@@ -1372,9 +1372,19 @@
     } catch (e) { /* ignore */ }
   }
 
-  function smGoEmptyQueueScreen() {
+  function smGoEmptyQueueScreen(forceCallPlayersUrl) {
     smHideSoldUi();
+    if (forceCallPlayersUrl) {
+      smGoCallPlayers(forceCallPlayersUrl);
+      return;
+    }
     window.location.replace(window.location.href.split('?')[0]);
+  }
+
+  function smForceCallPlayersUrlFromDoc(doc) {
+    if (!doc || !doc.body) return '';
+    if (doc.body.getAttribute('data-force-call-players') !== '1') return '';
+    return doc.body.getAttribute('data-call-players-url') || '';
   }
 
   window.smSkipToNext = function() {
@@ -1412,13 +1422,38 @@
   /* ── Load teams ─────────────────────────────────────────────── */
   function smParseTeamsPayload(result) {
     if (Array.isArray(result)) {
-      return { teams: result, current_bid: 0, current_bid_team_id: false };
+      return {
+        teams: result,
+        current_bid: 0,
+        current_bid_team_id: false,
+        force_call_players: false,
+        call_players_url: '',
+      };
     }
     return {
       teams: (result && result.teams) || [],
       current_bid: (result && result.current_bid) || 0,
       current_bid_team_id: (result && result.current_bid_team_id) || false,
+      force_call_players: !!(result && result.force_call_players),
+      call_players_url: (result && result.call_players_url) || '',
     };
+  }
+
+  function smGoCallPlayers(url) {
+    var go = url;
+    if (!go) {
+      var parts = (window.location.pathname || '').split('/').filter(Boolean);
+      if (parts.length >= 2 && parts[1] === 'auction') {
+        var db = parts[0];
+        var slug = parts[3] || '';
+        go = slug
+          ? '/' + db + '/auction/player_selector/' + slug + '/'
+          : '/' + db + '/auction/player_selector/';
+      } else {
+        go = '/auction/player_selector';
+      }
+    }
+    window.location.replace(go);
   }
 
   function smSelectTeamById(teamId, points) {
@@ -1441,6 +1476,11 @@
     .then(function(data) {
       if (data.error) { smShowError('Failed to load teams. Please try again.'); return; }
       var payload = smParseTeamsPayload(data.result);
+      if (payload.force_call_players) {
+        smShowError('No team can bid under current tier min/max rules. Opening Call Players…');
+        setTimeout(function() { smGoCallPlayers(payload.call_players_url); }, 600);
+        return;
+      }
       smTeamsData = payload.teams;
       smRenderBadges(smTeamsData);
       if (payload.current_bid && payload.current_bid_team_id) {
@@ -1772,6 +1812,8 @@
     var _preFetchedHtml = null;
     var _preFetchDone   = false;
     var _queueEmpty     = parseInt(result.queue_remaining, 10) === 0;
+    var _forceCallPlayers = false;
+    var _forceCallUrl   = '';
     var _preFetchId     = document.body.getAttribute('data-player-id');
     if (!isMystery && _preFetchId && !_queueEmpty) {
       var _prefetchUrl = window.location.href.split('?')[0] + '?exclude=' + _preFetchId + '&preview=1';
@@ -1783,7 +1825,10 @@
           if (html) {
             try {
               var preDoc = new DOMParser().parseFromString(html, 'text/html');
-              if (smQueueIsEmptyDoc(preDoc)) {
+              _forceCallUrl = smForceCallPlayersUrlFromDoc(preDoc);
+              _forceCallPlayers = !!(preDoc.body
+                &amp;&amp; preDoc.body.getAttribute('data-force-call-players') === '1');
+              if (_forceCallPlayers || smQueueIsEmptyDoc(preDoc)) {
                 _queueEmpty = true;
               } else {
                 smPreloadStagePhotoFromHtml(html);
@@ -1815,13 +1860,21 @@
         return;
       }
       if (_queueEmpty) {
-        smGoEmptyQueueScreen();
+        if (_forceCallPlayers) {
+          smGoCallPlayers(_forceCallUrl);
+        } else {
+          smGoEmptyQueueScreen();
+        }
         return;
       }
       if (_preFetchedHtml) {
         var parser     = new DOMParser();
         var newDoc     = parser.parseFromString(_preFetchedHtml, 'text/html');
         if (smQueueIsEmptyDoc(newDoc)) {
+          if (newDoc.body &amp;&amp; newDoc.body.getAttribute('data-force-call-players') === '1') {
+            smGoCallPlayers(smForceCallPlayersUrlFromDoc(newDoc));
+            return;
+          }
           smGoEmptyQueueScreen();
           return;
         }

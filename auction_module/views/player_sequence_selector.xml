@@ -2524,6 +2524,16 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
     rpc(_qdUrl, {}).then(function(res) {
       var p = res.result;
       if (!p || p.error) {
+        if (p && (p.force_call_players || p.error === 'tier_locked')) {
+          var goUrl = p.call_players_url || window.location.href;
+          if (body) {
+            body.innerHTML = '<div class="pc-loading">' +
+              (p.message || 'No team can bid on this player under tier min/max rules.') +
+              '</div>';
+          }
+          setTimeout(function() { window.location.replace(goUrl); }, 700);
+          return;
+        }
         var msg = (p && (p.message || p.error)) || 'Player not found.';
         if (body) body.innerHTML = '<div class="pc-loading">' + msg + '</div>';
         return;
