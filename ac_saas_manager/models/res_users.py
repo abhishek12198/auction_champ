@@ -38,10 +38,17 @@ class ResUsers(models.Model):
         return [('id', 'in', accounts.mapped('user_id').ids)]
 
     def _saas_assert_login_allowed(self):
-        """Block authentication when the linked SaaS account is not active."""
-        self.ensure_one()
+        """Block authentication when the linked SaaS account is not active.
+
+        ``change_password`` calls ``_check_credentials`` on an empty
+        ``res.users()`` model (``@api.model``); fall back to ``env.user``.
+        """
+        user = self if len(self) == 1 else self.env.user
+        if not user:
+            return
+        user.ensure_one()
         Account = self.env['ac.saas.account'].sudo().with_context(active_test=False)
-        acc = Account.search([('user_id', '=', self.id)], limit=1)
+        acc = Account.search([('user_id', '=', user.id)], limit=1)
         if not acc:
             return
         if acc.state in ('active', 'expired') and acc.active:
@@ -53,8 +60,12 @@ class ResUsers(models.Model):
         ) % {'name': acc.name, 'state': state_label})
 
     def _check_credentials(self, password, env):
-        # Runs on login (and password checks). Refuse suspended / inactive accounts.
-        self._saas_assert_login_allowed()
+        # Runs on login and Preferences password change. Refuse suspended /
+        # inactive accounts. Prefer the recordset when present (login); else
+        # env.user (model-level change_password).
+        user = self[:1] if self else self.env.user
+        if user:
+            user._saas_assert_login_allowed()
         return super()._check_credentials(password, env)
 
     @classmethod
