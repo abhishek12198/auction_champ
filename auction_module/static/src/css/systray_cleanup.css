@@ -16,7 +16,7 @@
         flex-wrap: nowrap;
         min-width: 0;
         max-width: 100%;
-        overflow: hidden;
+        overflow: visible;
         gap: 2px;
         margin-left: auto;
         justify-self: stretch;
@@ -26,7 +26,7 @@
     }
 
     .o_main_navbar .o_menu_systray > * {
-        flex: 0 1 auto;
+        flex: 0 0 auto;
         min-width: 0;
     }
 

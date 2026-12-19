@@ -156,4 +156,17 @@
 
     </t>
 
+    <!-- Inner app menus: bars reads as "open menu", unlike Odoo's plus. -->
+    <t t-name="auction_backend_theme.SectionsMoreDropdown"
+       t-inherit="web.NavBar.SectionsMenu.MoreDropdown"
+       t-inherit-mode="extension"
+       owl="1">
+        <xpath expr="//Dropdown" position="attributes">
+            <attribute name="title">'Menus'</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set-slot='toggler']/i" position="replace">
+            <i class="fa fa-bars" aria-hidden="true"/>
+        </xpath>
+    </t>
+
 </templates>

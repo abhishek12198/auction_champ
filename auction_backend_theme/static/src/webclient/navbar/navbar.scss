@@ -146,17 +146,19 @@
     }
 }
 
-// Mobile (sm and below): collapse menus
-@include media-breakpoint-down(sm) {
+// Mobile: match Odoo isSmall (max 767px). Section labels collapse into +.
+@media (max-width: 767.98px) {
     .o_main_navbar {
-        // Systray last so tournament switcher + user menu sit on the right edge.
-        // Sections used to trail systray and keep a reserved min width, which
-        // left an empty navy gap on the right.
+        // apps | logo | + menus | systray. Systray keeps the leftover width so
+        // tournament + user stay on the right edge.
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
         grid-template-areas: "apps logo sections systray";
         grid-template-columns:
             minmax($o-navbar-height, max-content)
             max-content
-            auto
+            max-content
             minmax(0, 1fr);
 
         .o_menu_brand  { display: none; }
@@ -183,13 +185,21 @@
         .o_menu_sections {
             width: auto;
             min-width: 0;
-            justify-self: end;
+            justify-self: start;
+            align-items: center;
+
+            // Inline section labels overflow the phone navbar. Keep only the menus icon.
+            > *:not(.o_menu_sections_more) {
+                display: none !important;
+            }
         }
         .o_menu_sections:empty {
             display: none;
         }
         .o_menu_sections_more .dropdown-toggle {
             font-size: 1.2rem;
+            min-width: 36px;
+            padding: 0 8px;
         }
         .o_menu_systray {
             margin-left: auto;
@@ -202,10 +212,10 @@
             width: 100%;
             gap: 6px;
             padding-right: 6px;
-            overflow: hidden;
+            overflow: visible;
 
             > * {
-                flex: 0 1 auto;
+                flex: 0 0 auto;
                 min-width: 0;
             }
 

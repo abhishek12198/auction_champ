@@ -26,6 +26,9 @@ patch(NavBar.prototype, "auction_backend_theme.NavBar.saasExpiry", {
         if (this.saasAccountFrozen) {
             document.body.classList.add("o_saas_account_frozen");
         }
+        // First mobile paint should already include the menus icon, not a row of
+        // overflowing section labels.
+        this._acSyncMobileSections();
     },
     /**
      * Leave the backend SPA and open the public website root.
@@ -33,5 +36,38 @@ patch(NavBar.prototype, "auction_backend_theme.NavBar.saasExpiry", {
      */
     onWebsiteHomeClick() {
         window.location.assign("/");
+    },
+    _acSameSections(left, right) {
+        return left.length === right.length &&
+            left.every((section, index) => right[index] && right[index].id === section.id);
+    },
+    _acSyncMobileSections() {
+        if (this.env.isSmall && this.currentAppSections.length) {
+            this.currentAppSectionsExtra = this.currentAppSections.slice();
+        }
+    },
+    /**
+     * On mobile, every app section lives in the menus dropdown beside the logo.
+     * Desktop keeps Odoo's width-based overflow behaviour.
+     */
+    async adapt() {
+        if (!this.env.isSmall) {
+            return this._super(...arguments);
+        }
+        if (!this.el) {
+            return;
+        }
+        const extras = this.currentAppSections.slice();
+        const sectionsMenu = this.appSubMenus.el;
+        if (sectionsMenu) {
+            for (const section of sectionsMenu.querySelectorAll(":scope > *:not(.o_menu_sections_more)")) {
+                section.classList.add("d-none");
+            }
+        }
+        if (this._acSameSections(this.currentAppSectionsExtra, extras)) {
+            return;
+        }
+        this.currentAppSectionsExtra = extras;
+        return this.render();
     },
 });

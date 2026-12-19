@@ -629,13 +629,16 @@ body.ac-sidebar-folded {
     }
 }
 
-@include media-breakpoint-down(sm) {
+@media (max-width: 767.98px) {
     .o_main_navbar {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
         grid-template-areas: "apps logo sections systray" !important;
         grid-template-columns:
             minmax(#{$o-navbar-height}, max-content)
             max-content
-            auto
+            max-content
             minmax(0, 1fr) !important;
 
         .ac-navbar-logo {
@@ -661,6 +664,7 @@ body.ac-sidebar-folded {
             justify-self: stretch !important;
             width: 100%;
             padding-right: 6px !important;
+            overflow: visible !important;
 
             .o_saas_tournament_systray,
             .o_auction_tournament_systray {
@@ -673,6 +677,17 @@ body.ac-sidebar-folded {
         .o_menu_sections {
             width: auto !important;
             min-width: 0 !important;
+            justify-self: start !important;
+
+            > *:not(.o_menu_sections_more) {
+                display: none !important;
+            }
+        }
+
+        .o_menu_sections_more .dropdown-toggle {
+            min-width: 36px;
+            padding: 0 8px !important;
+            font-size: 1.2rem !important;
         }
     }
 }
@@ -686,9 +701,9 @@ body.ac-sidebar-folded {
                 letter-spacing: 0.04em !important;
                 text-transform: uppercase !important;
                 max-width: none;
-                overflow: visible;
-                text-overflow: clip;
-                white-space: normal;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
             }
         }
 
