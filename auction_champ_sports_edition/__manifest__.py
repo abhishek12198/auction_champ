@@ -10,7 +10,7 @@
 
 {
     'name': 'AuctionChamp Sports Edition',
-    'version': '15.0.1.0.27',
+    'version': '15.0.1.0.29',
     'summary': 'Premium sports-themed backend chrome and Tournament Command Center',
     'icon': '/auction_champ_sports_edition/static/description/icon.png',
     'description': """

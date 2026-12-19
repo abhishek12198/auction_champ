@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<template id="security_scan" name="Scan QR to Login">
+  <t t-call="web.layout">
+    <t t-set="head">
+      <meta name="viewport" content="width=device-width, initial-scale=1"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <t t-call="auction_module.page_head_favicon"/>
+      <title>Scan QR to Login — AuctionChamp</title>
+    </t>
+    <div class="ac-sec-page">
+      <div class="ac-sec-card ac-sec-card-wide">
+        <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>
+        <h1>Scan QR to Login</h1>
+        <p class="ac-sec-lead">
+          Point your camera at the QR code shown on the other device’s login screen.
+        </p>
+        <div id="acQrScanner" class="ac-qr-scanner"></div>
+        <p class="ac-sec-msg" id="acQrScannerMsg">Starting camera…</p>
+        <button type="button" class="ac-login-submit" id="acQrStartCamera">Start camera</button>
+        <label class="ac-qr-file-label" for="acQrFile">Or choose a QR photo</label>
+        <input type="file" id="acQrFile" accept="image/*" capture="environment" class="ac-qr-file"/>
+        <p class="ac-sec-lead ac-qr-hint">
+          If the camera stays black, use the phone’s Camera app to scan the same QR code and open the Auction Champ link.
+        </p>
+        <div class="ac-sec-nav">
+          <a href="/auction/security/devices">Active Devices</a>
+          <a href="/web">Back to workspace</a>
+        </div>
+      </div>
+    </div>
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/lib/html5-qrcode.min.js?v=2"/>
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/js/qr_scanner.js?v=2"/>
+  </t>
+</template>
+
+<template id="security_devices" name="Active Devices">
+  <t t-call="web.layout">
+    <t t-set="head">
+      <meta name="viewport" content="width=device-width, initial-scale=1"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <t t-call="auction_module.page_head_favicon"/>
+      <title>Active Devices — AuctionChamp</title>
+    </t>
+    <div class="ac-sec-page">
+      <div class="ac-sec-card ac-sec-card-wide">
+        <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>
+        <h1>Active Devices</h1>
+        <p class="ac-sec-lead">Devices authorized to access your Auction Champ account.</p>
+
+        <div class="ac-device-toolbar">
+          <button type="button" class="ac-sec-secondary" id="acLogoutOthers">Logout Other Devices</button>
+          <button type="button" class="ac-sec-reject" id="acLogoutAll">Logout All Devices</button>
+        </div>
+
+        <ul class="ac-device-list" id="acDeviceList">
+          <t t-foreach="devices" t-as="device">
+            <li class="ac-device-item" t-att-data-device-id="device['id']">
+              <div class="ac-device-main">
+                <strong t-esc="device['device_name']"/>
+                <t t-if="device.get('is_current')">
+                  <span class="ac-device-badge">This device</span>
+                </t>
+                <div class="ac-device-sub">
+                  <span t-esc="device['browser'] or '—'"/>
+                  ·
+                  <span t-esc="device['operating_system'] or '—'"/>
+                  ·
+                  <span t-esc="device['ip_address'] or '—'"/>
+                </div>
+                <div class="ac-device-sub">
+                  First: <t t-esc="device['first_login']"/>
+                  · Last: <t t-esc="device['last_login']"/>
+                  · ID: <t t-esc="device['session_identifier']"/>
+                </div>
+              </div>
+              <t t-if="not device.get('is_current')">
+                <button type="button" class="ac-sec-reject ac-device-revoke" t-att-data-device-id="device['id']">
+                  Revoke
+                </button>
+              </t>
+            </li>
+          </t>
+          <t t-if="not devices">
+            <li class="ac-device-empty">No active devices recorded yet.</li>
+          </t>
+        </ul>
+
+        <div class="ac-sec-nav">
+          <a href="/auction/security/scan">Scan QR to Login</a>
+          <a href="/web">Back to workspace</a>
+        </div>
+      </div>
+    </div>
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/js/qr_devices.js"/>
+  </t>
+</template>
+</odoo>

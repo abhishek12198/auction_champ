@@ -66,25 +66,104 @@
     flex-shrink: 0;
 }
 
-.o_atp_form .atp-photo .player_photo_large.oe_avatar,
-.o_atp_form .player_photo_large.oe_avatar {
-    width: 168px !important;
-    height: 168px !important;
-    border-radius: 18px !important;
-    overflow: hidden;
-    box-shadow: 0 10px 24px rgba(18, 32, 64, 0.16);
-    border: 3px solid #fff;
+/* Shared cropper image field: Edit/Delete icons under the image (not hover overlay). */
+.o_form_view .ac_img_crop.oe_avatar,
+.o_form_view .o_field_image.ac_img_crop {
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    background: transparent !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    position: relative;
+}
+
+.o_form_view .ac_img_crop.oe_avatar > img,
+.o_form_view .o_field_image.ac_img_crop > img {
+    object-fit: cover;
+    object-position: center top;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(18, 32, 64, 0.14);
+    border: 2px solid #fff;
     background: #1a2744;
 }
 
-.o_atp_form .player_photo_large.oe_avatar img {
+.o_form_view .ac_img_crop .o_form_image_controls {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    left: auto !important;
+    opacity: 1 !important;
+    display: flex !important;
+    flex-direction: row;
+    width: 100% !important;
+    max-width: 168px;
+    min-height: 36px;
+    margin-top: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: transparent !important;
+    z-index: 2;
+}
+
+.o_form_view .ac_img_crop .o_form_image_controls > .fa {
+    float: none !important;
+    flex: 1 1 50%;
+    width: 50% !important;
+    margin: 0 !important;
+    padding: 10px 4px !important;
+    text-align: center;
+    color: #fff !important;
+    cursor: pointer;
+    font-size: 14px !important;
+    line-height: 1.2;
+}
+
+.o_form_view .ac_img_crop .o_select_file_button {
+    background: #1a2744 !important;
+}
+
+.o_form_view .ac_img_crop .o_clear_file_button {
+    background: #c0392b !important;
+}
+
+.o_form_view .ac_img_crop .o_hidden_input_file,
+.o_form_view .ac_img_crop .o_form_binary_form {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 50% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    overflow: hidden !important;
+    z-index: 3;
+}
+.o_form_view .ac_img_crop .o_input_file {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0 !important;
+    cursor: pointer;
+}
+.o_form_view .ac_img_crop .o_form_binary_progress {
+    display: none !important;
+}
+
+/* Player form photo size */
+.o_atp_form .atp-photo .player_photo_large.ac_img_crop,
+.o_atp_form .player_photo_large.ac_img_crop {
+    width: 168px !important;
+}
+.o_atp_form .player_photo_large.ac_img_crop > img {
     width: 168px !important;
     height: 168px !important;
     max-width: 168px !important;
     max-height: 168px !important;
-    object-fit: cover;
-    object-position: top center;
-    border-radius: 15px !important;
+    border-radius: 18px !important;
+    border: 3px solid #fff;
 }
 
 .o_atp_form .atp-hero-main {
@@ -304,70 +383,6 @@
         margin-left: auto;
         margin-right: auto;
     }
-    /* The image widget hides Edit/Clear until hover, and a fixed-height
-       avatar clips them once they drop into normal flow. Keep both buttons
-       under the photo so a tap can add or replace it. */
-    .o_atp_form .atp-photo .player_photo_large.oe_avatar,
-    .o_atp_form .player_photo_large.oe_avatar {
-        height: auto !important;
-        overflow: visible !important;
-        display: flex !important;
-        flex-direction: column;
-        align-items: stretch;
-    }
-    .o_atp_form .player_photo_large .o_form_image_controls {
-        position: relative !important;
-        opacity: 1 !important;
-        display: flex !important;
-        flex-direction: row;
-        width: 168px !important;
-        min-height: 44px;
-        margin-top: 8px;
-        border-radius: 10px;
-        overflow: hidden;
-        background: transparent !important;
-        z-index: 2;
-    }
-    .o_atp_form .player_photo_large .o_form_image_controls > .fa {
-        float: none !important;
-        flex: 1 1 50%;
-        width: 50% !important;
-        margin: 0 !important;
-        padding: 12px 0 !important;
-        text-align: center;
-        color: #fff !important;
-        cursor: pointer;
-    }
-    .o_atp_form .player_photo_large .o_select_file_button {
-        background: #1a2744 !important;
-    }
-    .o_atp_form .player_photo_large .o_clear_file_button {
-        background: #c0392b !important;
-    }
-    /* Cover the Edit half with a real file input. A display:none input
-       does not open the camera roll on a phone. */
-    .o_atp_form .player_photo_large .o_hidden_input_file,
-    .o_atp_form .player_photo_large .o_form_binary_form {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 50% !important;
-        height: 100% !important;
-        margin: 0 !important;
-        opacity: 0 !important;
-        overflow: hidden !important;
-        z-index: 3;
-    }
-    .o_atp_form .player_photo_large .o_input_file {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-        opacity: 0 !important;
-        cursor: pointer;
-    }
-    .o_atp_form .player_photo_large .o_form_binary_progress {
-        display: none !important;
-    }
 }
 
 /* Register Player wizard dialog */
@@ -421,4 +436,115 @@
     border-radius: 10px;
     font-weight: 600;
     padding: 7px 16px;
+}
+
+/* ── Backend player photo cropper (matches registration 4:5 flow) ── */
+.ac-photo-crop-overlay {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 11000;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(6, 10, 20, 0.78);
+    backdrop-filter: blur(6px);
+}
+.ac-photo-crop-dialog {
+    width: 100%;
+    max-width: 460px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    border: 1px solid #dbe3f0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.ac-photo-crop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: #1a2744;
+    color: #fff;
+}
+.ac-photo-crop-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.ac-photo-crop-x {
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.ac-photo-crop-x:hover {
+    background: rgba(255, 255, 255, 0.22);
+}
+.ac-photo-crop-hint {
+    margin: 0;
+    padding: 11px 18px 0;
+    font-size: 0.78rem;
+    color: #64748b;
+    line-height: 1.5;
+}
+.ac-photo-crop-stage {
+    margin: 12px 18px;
+    background: #0d1420;
+    border-radius: 14px;
+    overflow: hidden;
+    max-height: 52vh;
+}
+.ac-photo-crop-stage img {
+    display: block;
+    max-width: 100%;
+}
+.ac-photo-crop-tools {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 18px 4px;
+}
+.ac-photo-crop-tool {
+    width: 44px;
+    height: 40px;
+    border-radius: 11px;
+    border: 1.5px solid #dbe3f0;
+    background: #f7f8fb;
+    color: #1a2744;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.ac-photo-crop-tool:hover {
+    border-color: #94a3b8;
+    background: #eef2f8;
+}
+.ac-photo-crop-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    padding: 12px 18px 18px;
+}
+.ac-photo-crop-actions .ac-photo-crop-btn {
+    min-width: 110px;
+    font-weight: 700;
+    border-radius: 10px;
+}
+@media (max-width: 480px) {
+    .ac-photo-crop-dialog { max-width: 100%; }
+    .ac-photo-crop-stage { max-height: 44vh; }
+    .ac-photo-crop-actions {
+        flex-direction: column-reverse;
+    }
+    .ac-photo-crop-actions .ac-photo-crop-btn {
+        width: 100%;
+    }
 }

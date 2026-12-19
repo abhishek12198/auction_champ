@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<!--
+  Extend AuctionChamp login with Password / QR tabs.
+  Assets for qr_login.js/css are declared in the module manifest (frontend).
+-->
+<template id="login_qr_mode" inherit_id="auction_champ_website.login_modern" name="AuctionChamp QR Login">
+  <xpath expr="//div[@class='ac-login-card-head']" position="after">
+    <div class="ac-qr-mode-tabs" role="tablist" aria-label="Sign-in method">
+      <button type="button" class="ac-qr-mode-tab is-active" data-ac-login-mode="password" role="tab" aria-selected="true">
+        Login with Password
+      </button>
+      <button type="button" class="ac-qr-mode-tab" data-ac-login-mode="qr" role="tab" aria-selected="false">
+        Login with QR Code
+      </button>
+    </div>
+  </xpath>
+
+  <xpath expr="//form[@id='acLoginForm']" position="attributes">
+    <attribute name="data-ac-password-panel">1</attribute>
+  </xpath>
+
+  <xpath expr="//form[@id='acLoginForm']" position="after">
+    <div class="ac-qr-panel" id="acQrPanel" hidden="hidden" aria-live="polite">
+      <input type="hidden" id="acQrCsrf" t-att-value="request.csrf_token()"/>
+      <t t-if="redirect">
+        <input type="hidden" id="acQrRedirect" t-att-value="redirect"/>
+      </t>
+
+      <div class="ac-qr-frame" id="acQrFrame">
+        <div class="ac-qr-canvas-wrap">
+          <canvas id="acQrCanvas" width="220" height="220" aria-label="Login QR code"/>
+          <div class="ac-qr-loading" id="acQrLoading">
+            <div class="ac-login-spinner"/>
+            <span>Generating secure code…</span>
+          </div>
+        </div>
+        <div class="ac-qr-timer" id="acQrTimer" aria-hidden="true">
+          <svg class="ac-qr-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <path class="ac-qr-ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+            <path class="ac-qr-ring-fg" id="acQrRing" stroke-dasharray="100, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+          </svg>
+          <span class="ac-qr-timer-num" id="acQrSeconds">90</span>
+        </div>
+      </div>
+
+      <p class="ac-qr-status" id="acQrStatus">
+        Open Auction Champ on your mobile and scan this QR code.
+      </p>
+      <p class="ac-qr-expiry" id="acQrExpiry"></p>
+
+      <div class="ac-qr-actions">
+        <button type="button" class="ac-login-submit ac-qr-refresh" id="acQrRefresh">Refresh QR</button>
+      </div>
+
+      <ol class="ac-qr-steps">
+        <li>Open Auction Champ on your phone (already signed in)</li>
+        <li>Go to Preferences → Security → Scan QR to Login</li>
+        <li>Scan this code and approve the login</li>
+      </ol>
+    </div>
+  </xpath>
+
+  <xpath expr="//link[contains(@href,'auction_login.css')]" position="after">
+    <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+  </xpath>
+
+  <xpath expr="//div[@id='acLogoutOverlay']" position="after">
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/lib/qrcode.min.js?v=2"/>
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/js/qr_login.js?v=2"/>
+  </xpath>
+</template>
+
+<!-- Mobile confirmation after scan -->
+<template id="qr_confirm" name="QR Login Confirm">
+  <t t-call="web.layout">
+    <t t-set="head">
+      <meta name="viewport" content="width=device-width, initial-scale=1"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <t t-call="auction_module.page_head_favicon"/>
+      <title>New Login Request — AuctionChamp</title>
+    </t>
+    <div class="ac-sec-page">
+      <div class="ac-sec-card">
+        <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>
+        <t t-if="error">
+          <h1>Unable to continue</h1>
+          <p class="ac-sec-msg ac-sec-error" t-esc="error"/>
+          <a class="ac-login-submit" href="/auction/security/scan">Scan again</a>
+        </t>
+        <t t-else="">
+          <h1>New Login Request</h1>
+          <p class="ac-sec-lead">A device is asking to sign in to your Auction Champ account.</p>
+          <dl class="ac-sec-meta">
+            <div>
+              <dt>Device</dt>
+              <dd t-esc="record.device_name or 'Unknown'"/>
+            </div>
+            <div>
+              <dt>Browser</dt>
+              <dd t-esc="record.browser_name or 'Unknown'"/>
+            </div>
+            <div>
+              <dt>Operating System</dt>
+              <dd t-esc="record.operating_system or 'Unknown'"/>
+            </div>
+            <div>
+              <dt>IP Address</dt>
+              <dd t-esc="record.ip_address or '—'"/>
+            </div>
+            <div>
+              <dt>Request Time</dt>
+              <dd t-esc="record.create_date"/>
+            </div>
+          </dl>
+          <form method="post" action="/auction/qr/approve" class="ac-sec-form">
+            <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+            <input type="hidden" name="public_id" t-att-value="public_id"/>
+            <input type="hidden" name="token" t-att-value="token"/>
+            <button type="submit" class="ac-login-submit">Approve Login</button>
+          </form>
+          <form method="post" action="/auction/qr/reject" class="ac-sec-form">
+            <input type="hidden" name="csrf_token" t-att-value="csrf_token"/>
+            <input type="hidden" name="public_id" t-att-value="public_id"/>
+            <input type="hidden" name="token" t-att-value="token"/>
+            <button type="submit" class="ac-sec-reject">Reject Login</button>
+          </form>
+        </t>
+      </div>
+    </div>
+  </t>
+</template>
+
+<template id="qr_confirm_result" name="QR Login Result">
+  <t t-call="web.layout">
+    <t t-set="head">
+      <meta name="viewport" content="width=device-width, initial-scale=1"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <t t-call="auction_module.page_head_favicon"/>
+      <title>Login Request — AuctionChamp</title>
+    </t>
+    <div class="ac-sec-page">
+      <div class="ac-sec-card">
+        <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>
+        <h1 t-if="approved">Login approved</h1>
+        <h1 t-elif="rejected">Login rejected</h1>
+        <h1 t-else="">Request update</h1>
+        <p t-att-class="'ac-sec-msg' + (' ac-sec-error' if not success else '')" t-esc="message"/>
+        <a class="ac-login-submit" href="/web">Back to Auction Champ</a>
+      </div>
+    </div>
+  </t>
+</template>
+</odoo>

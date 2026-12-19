@@ -191,8 +191,8 @@
 
                         <!-- ── Header: Logo + Title ── -->
                         <div class="d-flex align-items-start mb-3">
-                            <field name="logo" widget="image" class="oe_avatar mr-3"
-                                   options="{'preview_image': 'logo', 'size': [128, 128]}"/>
+                            <field name="logo" widget="player_photo_crop" class="oe_avatar mr-3 ac_img_crop"
+                                   options="{'preview_image': 'logo', 'size': [128, 128], 'aspect_ratio': 1, 'crop_width': 800, 'crop_height': 800}"/>
                             <div class="flex-grow-1">
                                 <field name="player_display_template" invisible="1"/>
                                 <div class="o_at_tournament_title_row d-flex align-items-center justify-content-between flex-wrap">
@@ -1396,7 +1396,7 @@
         <record id="action_auction_tournament" model="ir.actions.act_window">
             <field name="name">Tournament</field>
             <field name="res_model">auction.tournament</field>
-            <field name="view_mode">calendar,kanban,tree,form</field>
+            <field name="view_mode">kanban,tree,calendar,form</field>
             <field name="search_view_id" ref="view_auction_tournament_search"/>
             <field name="help" type="html">
               <p class="o_view_nocontent_smiling_face">

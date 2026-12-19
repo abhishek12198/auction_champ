@@ -516,8 +516,8 @@
 
                         <div class="atp-hero">
                             <div class="atp-photo">
-                                <field name="photo" widget="image" class="oe_avatar player_photo_large"
-                                       options="{'zoom': true, 'preview_image': 'photo'}"/>
+                                <field name="photo" widget="player_photo_crop" class="oe_avatar player_photo_large ac_img_crop"
+                                       options="{'preview_image': 'photo'}"/>
                             </div>
                             <div class="atp-hero-main">
                                 <div class="atp-kicker">Player profile</div>

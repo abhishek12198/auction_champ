@@ -118,7 +118,8 @@
                         <field name="active" invisible="1"/>
                         <widget name="web_ribbon" title="Archived" bg_color="bg-danger"
                                 attrs="{'invisible': [('active', '=', True)]}"/>
-                        <field name="logo" widget="image" class="oe_avatar"/>
+                        <field name="logo" widget="player_photo_crop" class="oe_avatar ac_img_crop"
+                               options="{'aspect_ratio': 1, 'crop_width': 800, 'crop_height': 800, 'size': [128, 128]}"/>
                         <div class="oe_title">
                             <label class="o_form_label" for="name"/>
                             <h1><field name="name" placeholder="Team Name…"/></h1>
@@ -181,7 +182,8 @@
                     <sheet>
                         <field name="active" invisible="1"/>
                         <field name="tournament_id" invisible="1"/>
-                        <field name="logo" widget="image" class="oe_avatar"/>
+                        <field name="logo" widget="player_photo_crop" class="oe_avatar ac_img_crop"
+                               options="{'aspect_ratio': 1, 'crop_width': 800, 'crop_height': 800, 'size': [128, 128]}"/>
                         <div class="oe_title">
                             <label class="o_form_label" for="name"/>
                             <h1><field name="name" placeholder="Team Name…"/></h1>

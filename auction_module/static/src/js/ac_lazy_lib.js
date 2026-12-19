@@ -34,6 +34,21 @@
         return pending[src];
     }
 
+    function loadCss(href) {
+        if (document.querySelector('link[data-ac-lazy="' + href + '"]')) {
+            return Promise.resolve();
+        }
+        return new Promise(function (resolve) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = href;
+            link.setAttribute('data-ac-lazy', href);
+            link.onload = function () { resolve(); };
+            link.onerror = function () { resolve(); };
+            document.head.appendChild(link);
+        });
+    }
+
     root.AcLazyLib = {
         chart: function () {
             if (root.Chart) {
@@ -49,6 +64,18 @@
             }
             return loadScript('/auction_module/static/src/lib/html2canvas.min.js').then(function () {
                 return root.html2canvas;
+            });
+        },
+        cropper: function () {
+            if (root.Cropper) {
+                return Promise.resolve(root.Cropper);
+            }
+            var css = '/auction_module/static/src/lib/cropper.min.css';
+            var js = '/auction_module/static/src/lib/cropper.min.js';
+            return loadCss(css).then(function () {
+                return loadScript(js);
+            }).then(function () {
+                return root.Cropper;
             });
         },
     };

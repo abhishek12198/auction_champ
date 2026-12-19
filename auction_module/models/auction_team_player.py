@@ -117,9 +117,11 @@ class AuctionTeamPlayer(models.Model):
         'auction.live.snapshot.mixin',
     ]
 
-    # photo: keep near–Stories resolution for sharp Instagram cards.
+    # Match projector hero (sz=hero = 1200×1650). Former 1600×2200 @ q98 made
+    # every backend create/write decode+re-encode a multi‑MB phone photo and
+    # still got downscaled again on first projector paint.
     _compressible_image_fields = {
-        'photo':         (1600, 2200, 98, 'JPEG'),
+        'photo':         (1200, 1650, 85, 'JPEG'),
         'payment_proof': (1200, 1600, 82, 'JPEG'),
     }
 

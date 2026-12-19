@@ -547,15 +547,17 @@ body.o_web_client .o_control_panel,
         }
     }
 
-    // Filters / Group By / Favorites use Bootstrap btn-light (white face).
-    // Forcing light text alone made labels invisible until hover → gold.
-    .o_dropdown_toggler_btn,
-    .o_search_options .dropdown-toggle,
-    .o_search_options .btn-light,
-    .o_search_options .btn-secondary,
-    .o_cp_action_menus .dropdown-toggle,
-    .o_cp_action_menus .btn-light,
-    .o_cp_action_menus .btn-secondary {
+    // Top-level Filters / Group By / Favorites / Action toggles only.
+    // Do NOT target .dropdown-toggle inside open menus — those are nested
+    // submenu rows (Date → Month, etc.) and must stay dark on the white menu.
+    .o_filter_menu > .dropdown-toggle,
+    .o_group_by_menu > .dropdown-toggle,
+    .o_favorite_menu > .dropdown-toggle,
+    .o_search_options > .o-dropdown > .dropdown-toggle.btn,
+    .o_search_options > .btn-group > .dropdown-toggle.btn,
+    .o_cp_action_menus > .o-dropdown > .dropdown-toggle,
+    .o_cp_action_menus > .btn-group > .dropdown-toggle,
+    .o_cp_action_menus .o_dropdown_toggler_btn {
         background: rgba(255, 255, 255, 0.1) !important;
         border: 1px solid rgba(255, 255, 255, 0.28) !important;
         color: #ffffff !important;
@@ -578,6 +580,135 @@ body.o_web_client .o_control_panel,
             background: rgba($ac-blue, 0.55) !important;
             border-color: $ac-gold !important;
             color: $ac-gold !important;
+        }
+    }
+
+    // Opened Filters / Group By / Favorites menus: readable dark text, natural case
+    .o_search_options .o-dropdown--menu,
+    .o_search_options .dropdown-menu,
+    .o_cp_action_menus .o-dropdown--menu,
+    .o_cp_action_menus .dropdown-menu {
+        background: #ffffff !important;
+        border: 1px solid rgba(13, 27, 62, 0.12) !important;
+        box-shadow: 0 10px 28px rgba(13, 27, 62, 0.18) !important;
+        color: #1f2a3d !important;
+
+        .dropdown-item,
+        a.dropdown-item,
+        button.dropdown-item,
+        span.dropdown-item,
+        .dropdown-toggle.dropdown-item,
+        .o_menu_item,
+        .o_item_option,
+        .dropdown-item-text {
+            color: #1f2a3d !important;
+            background: transparent !important;
+            font-family: $ac-font-ui !important;
+            font-weight: 500 !important;
+            font-size: 0.875rem !important;
+            letter-spacing: 0.01em !important;
+            text-transform: none !important;
+
+            &:hover,
+            &:focus,
+            &.focus {
+                background: rgba(21, 101, 192, 0.1) !important;
+                color: $ac-navy !important;
+                text-transform: none !important;
+            }
+
+            &.selected,
+            &.active,
+            &:active {
+                background: rgba(21, 101, 192, 0.16) !important;
+                color: $ac-navy !important;
+                box-shadow: inset 3px 0 0 $ac-gold;
+                text-transform: none !important;
+            }
+        }
+
+        .dropdown-divider {
+            border-color: rgba(13, 27, 62, 0.1) !important;
+        }
+
+        .dropdown-header {
+            color: $ac-navy !important;
+            font-family: $ac-font-display !important;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        // Custom filter / group-by inputs stay readable
+        .o_input,
+        select.o_input,
+        input.o_input,
+        .o_generator_menu_field,
+        .o_generator_menu_operator,
+        .o_generator_menu_value input,
+        .o_favorite_menu input {
+            color: #1f2a3d !important;
+            background: #ffffff !important;
+            text-transform: none !important;
+        }
+
+        // Nested action rows: "Add Custom Filter", "Save current search",
+        // "Add Custom Group" — these are <button class="dropdown-toggle"> and
+        // must never inherit the dark-CP white/uppercase toggle styles.
+        .o_add_custom_filter_menu > .dropdown-toggle,
+        .o_add_favorite > .dropdown-toggle,
+        .o_add_custom_group_menu > .dropdown-toggle,
+        > .o-dropdown > .dropdown-toggle,
+        .o-dropdown > .dropdown-toggle {
+            color: #1f2a3d !important;
+            background: transparent !important;
+            background-color: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            font-family: $ac-font-ui !important;
+            font-weight: 500 !important;
+            font-size: 0.875rem !important;
+            letter-spacing: 0.01em !important;
+            text-transform: none !important;
+            text-align: left !important;
+            width: 100%;
+
+            &:hover,
+            &:focus,
+            &.focus,
+            &:active,
+            &.show {
+                color: $ac-navy !important;
+                background: rgba(21, 101, 192, 0.1) !important;
+                text-transform: none !important;
+            }
+        }
+    }
+}
+
+// Absolute fallback — wins even if another CP rule targets .dropdown-toggle
+body.o_web_client .o_control_panel .o_search_options {
+    .o_add_custom_filter_menu > .dropdown-toggle,
+    .o_add_favorite > .dropdown-toggle,
+    .o_add_custom_group_menu > .dropdown-toggle {
+        color: #1f2a3d !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        font-family: $ac-font-ui !important;
+        font-weight: 500 !important;
+        letter-spacing: 0.01em !important;
+        text-transform: none !important;
+        text-align: left !important;
+
+        &:hover,
+        &:focus,
+        &.focus,
+        &:active,
+        &.show {
+            color: $ac-navy !important;
+            background: rgba(21, 101, 192, 0.1) !important;
+            text-transform: none !important;
         }
     }
 }

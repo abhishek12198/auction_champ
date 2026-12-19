@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record id="rule_qr_login_admin" model="ir.rule">
+            <field name="name">QR Login: system sees all</field>
+            <field name="model_id" ref="model_auctionchamp_qr_login"/>
+            <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+
+        <record id="rule_qr_login_user_own" model="ir.rule">
+            <field name="name">QR Login: user sees own approvals</field>
+            <field name="model_id" ref="model_auctionchamp_qr_login"/>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <record id="rule_user_device_own" model="ir.rule">
+            <field name="name">User Device: own devices only</field>
+            <field name="model_id" ref="model_auctionchamp_user_device"/>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+        </record>
+
+        <record id="rule_user_device_admin" model="ir.rule">
+            <field name="name">User Device: system sees all</field>
+            <field name="model_id" ref="model_auctionchamp_user_device"/>
+            <field name="groups" eval="[(4, ref('base.group_system'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+    </data>
+</odoo>

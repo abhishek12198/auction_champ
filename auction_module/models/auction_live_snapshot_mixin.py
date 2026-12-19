@@ -202,8 +202,12 @@ def _postcommit_rebuild(dbname, dirty, seqs):
     Never reuse request.env / the request cursor here: that cursor is
     closed or still the pre-commit snapshot. Redis is updated only after
     the mutation is durable in PostgreSQL.
+
+    Rebuild runs in a daemon thread so backend create/write RPCs (player
+    photo/attributes) return as soon as PostgreSQL commits, instead of
+    waiting on full live-board / register roster snapshot rebuilds.
     """
-    def _callback():
+    def _run():
         try:
             import odoo
             from odoo import api, SUPERUSER_ID
@@ -235,6 +239,17 @@ def _postcommit_rebuild(dbname, dirty, seqs):
                 'auction live snapshot postcommit setup failed db=%s',
                 dbname, exc_info=True,
             )
+
+    def _callback():
+        try:
+            import threading
+            threading.Thread(
+                target=_run,
+                name='auction-live-snap-rebuild',
+                daemon=True,
+            ).start()
+        except Exception:
+            _run()
     return _callback
 
 

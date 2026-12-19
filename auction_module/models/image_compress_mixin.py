@@ -36,7 +36,9 @@
 #
 ##############################################################################
 
+import base64
 import logging
+from io import BytesIO
 
 from odoo import api, models
 from odoo.tools.image import image_process
@@ -45,6 +47,8 @@ _logger = logging.getLogger(__name__)
 
 _DEFAULT_QUALITY = 80
 _DEFAULT_FORMAT = 'JPEG'
+# Skip Pillow work when the upload is already within the target box and small.
+_SKIP_RECOMPRESS_MAX_BYTES = 450 * 1024
 
 
 class ImageCompressMixin(models.AbstractModel):
@@ -80,6 +84,20 @@ class ImageCompressMixin(models.AbstractModel):
     # Subclasses override this. Keys = field names, values = spec tuples.
     _compressible_image_fields = {}
 
+    @staticmethod
+    def _image_already_within_limits(raw, max_w, max_h):
+        """True when raw image fits the box and is small enough to keep as-is."""
+        try:
+            from PIL import Image
+            data = base64.b64decode(raw) if isinstance(raw, (str, bytes)) else raw
+            if not data or len(data) > _SKIP_RECOMPRESS_MAX_BYTES:
+                return False
+            with Image.open(BytesIO(data)) as im:
+                w, h = im.size
+            return w <= max_w and h <= max_h
+        except Exception:
+            return False
+
     def _compress_image_vals(self, vals):
         """Return *vals* with all declared image fields compressed in-place."""
         for field, spec in self._compressible_image_fields.items():
@@ -90,6 +108,8 @@ class ImageCompressMixin(models.AbstractModel):
             max_h = spec[1]
             quality = spec[2] if len(spec) > 2 else _DEFAULT_QUALITY
             fmt = spec[3] if len(spec) > 3 else _DEFAULT_FORMAT
+            if self._image_already_within_limits(raw, max_w, max_h):
+                continue
             try:
                 vals[field] = image_process(
                     raw,

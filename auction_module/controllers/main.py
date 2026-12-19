@@ -4792,8 +4792,8 @@ class Auction(http.Controller):
                 except Exception:
                     _logger.debug('public image sz=%s resize fallback failed', sz, exc_info=True)
         elif model == 'auction.team.player' and field == 'photo' and binary and sz in ('pj', 'bs', 'hero', 'ov'):
-            # hero: projector stage. Smaller than the stored 1600×2200 original
-            # so the first paint is not a multi-megabyte download, sharper than
+            # hero: projector stage. Matches stored photo cap (1200×1650) so
+            # first paint is not a multi-megabyte download, sharper than
             # the 264×300 print card. Cached after the first encode.
             # ov: OBS overlay photo column (~376px). Sharp enough at 2x, and
             # much faster to encode and download than the projector hero.
@@ -9654,9 +9654,9 @@ def _pj_player_photo_url(db_name, player, projector_size=False, env=None):
     the overlay threw away the photo it had already prefetched and encoded a
     new hero JPEG while the card showed the name initial.
 
-    Stage photos use ``sz=hero``: a cached JPEG capped at 1200×1650. The raw
-    1600×2200 original is what made the first projector photo slow, and
-    ``sz=pj`` is the small print card, which looks soft on a projector.
+    Stage photos use ``sz=hero``: a cached JPEG capped at 1200×1650 (same as
+    the stored player photo cap). ``sz=pj`` is the small print card, which
+    looks soft on a projector.
 
     ``projector_size=True`` is only for remaining-player thumbs (``sz=pj``).
     """

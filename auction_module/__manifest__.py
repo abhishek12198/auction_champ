@@ -38,7 +38,7 @@
 
 {
     'name' : 'Auction Champ',
-    'version' : '1.5.1130',
+    'version' : '1.5.1132',
     'summary': 'Sports Auction module',
     'sequence': 10,
     'icon': '/auction_module/static/description/icon.png',
@@ -240,6 +240,7 @@
                     '/auction_module/static/src/js/date_tags_widget.js',
                     '/auction_module/static/src/css/date_tags.css',
                     '/auction_module/static/src/js/color_picker_widget.js',
+                    '/auction_module/static/src/js/player_photo_crop_widget.js',
                     '/auction_module/static/src/js/player_kanban.js',
                     '/auction_module/static/src/js/whatsapp_share.js',
                     '/auction_module/static/src/js/tournament_calendar.js',
