@@ -220,11 +220,11 @@
       t-att-data-live-data-url="'/' + (db_name or '') + '/' + (tournament_slug or '') + '/auction/live-board/data'"
       t-att-data-sse-url="'/' + (db_name or '') + '/' + (tournament_slug or '') + '/auction/live-board/events'"
       t-att-data-sse-enabled="'1' if sse_enabled else '0'"
-      t-att-data-screen-idle="str(tournament.live_board_screen_idle_min if tournament else 1)">
+      t-att-data-screen-idle="str(tournament.live_board_screen_idle_min if tournament else 0)">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<script src="/auction_module/static/src/js/screen_idle.js?v=1"></script>
+<script src="/auction_module/static/src/js/screen_idle.js?v=4"></script>
 <t t-call="auction_module.social_preview_head">
     <t t-set="og_page_key" t-value="'live_board'"/>
     <t t-set="og_record" t-value="tournament"/>
@@ -4919,11 +4919,11 @@ html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*1
 <template id="live_board_offline_template" name="Live Board Offline">
 <t t-set="theme_val" t-value="theme or 'vanilla'"/>
 <html t-att-data-theme="theme_val"
-      t-att-data-screen-idle="str(tournament.live_board_screen_idle_min if tournament else 1)">
+      t-att-data-screen-idle="str(tournament.live_board_screen_idle_min if tournament else 0)">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <script src="/auction_module/static/src/js/screen_idle.js?v=1"></script>
+  <script src="/auction_module/static/src/js/screen_idle.js?v=4"></script>
   <t t-call="auction_module.social_preview_head">
       <t t-set="og_page_key" t-value="'live_board_offline'"/>
       <t t-set="og_record" t-value="tournament"/>

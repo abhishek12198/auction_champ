@@ -19,7 +19,7 @@
           <t t-set="og_record" t-value="tournament"/>
       </t>
       <script src="/auction_module/static/src/js/auction_sse_client.js"></script>
-      <link rel="stylesheet" href="/auction_module/static/src/css/bid_summary_tracker.css?v=1.6.7"/>
+      <link rel="stylesheet" href="/auction_module/static/src/css/bid_summary_tracker.css?v=1.7.1"/>
       <link href="/auction_module/static/src/assets/css/bootstrap.min.css" rel="stylesheet"/>
       <link rel="preconnect" href="https://fonts.googleapis.com"/>
       <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="1"/>
@@ -2540,7 +2540,7 @@
           }
         }());
       ]]></script>
-      <script src="/auction_module/static/src/js/bid_summary_tracker.js?v=1.6.6"></script>
+      <script src="/auction_module/static/src/js/bid_summary_tracker.js?v=1.7.2"></script>
       <script src="/auction_module/static/src/assets/bootstrap.bundle.min.js" defer="defer"></script>
     </body>
   </html>

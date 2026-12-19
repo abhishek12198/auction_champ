@@ -1866,29 +1866,9 @@ class AuctionTeamPlayer(models.Model):
         rest = re.sub(r'(\d)(?=(\d\d)+$)', r'\1,', rest)
         return rest + ',' + last3
 
-    @staticmethod
-    def _card_format_price(amount):
-        """Format an integer amount as Indian Rupee string.
-        ≥1 Cr  → ₹X.XX Cr
-        ≥1 Lakh → ₹X.XX Lakh
-        else   → ₹X,XX,XXX
-        """
-        try:
-            n = int(amount or 0)
-        except (TypeError, ValueError):
-            return u'\u20b9' + str(amount or '0')
-        if n == 0:
-            return u'\u20b90'
-        if n >= 10000000:
-            return u'\u20b9%.2f Cr' % (n / 10000000.0)
-        if n >= 100000:
-            return u'\u20b9%.2f Lakh' % (n / 100000.0)
-        s = str(n)
-        if len(s) <= 3:
-            return u'\u20b9' + s
-        last3, rest = s[-3:], s[:-3]
-        rest = re.sub(r'(\d)(?=(\d\d)+$)', r'\1,', rest)
-        return u'\u20b9' + rest + ',' + last3
+    def _card_format_price(self, amount, tournament=None):
+        """Format a sold / base amount with the tournament point unit."""
+        return self._card_format_points_label(tournament, amount)
 
     @staticmethod
     def _card_safe_filename(name, used):
@@ -2085,13 +2065,13 @@ class AuctionTeamPlayer(models.Model):
 
         if player.state == 'sold' and sold_points:
             price_label = 'Sold For'
-            price_display = self._card_format_price(sold_points)
+            price_display = self._card_format_price(sold_points, tournament)
         elif player.effective_base_price:
             price_label = 'Base Price'
-            price_display = self._card_format_price(player.effective_base_price)
+            price_display = self._card_format_price(player.effective_base_price, tournament)
         else:
             price_label = 'Base Price'
-            price_display = u'\u20b9—'
+            price_display = '—'
 
         _status_cfg = {
             'sold':    {'text': 'SOLD',       'color': '#FFC72C'},
@@ -2109,7 +2089,7 @@ class AuctionTeamPlayer(models.Model):
         sold_amount_display = ''
         if is_sold and sold_points:
             sold_points_label = self._card_format_points_label(tournament, sold_points)
-            sold_amount_display = self._card_format_price(sold_points)
+            sold_amount_display = self._card_format_price(sold_points, tournament)
         show_stamp = is_sold or is_unsold
         show_status = player_state in ('draft', 'auction')
 

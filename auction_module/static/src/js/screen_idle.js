@@ -38,6 +38,7 @@
   var idleMs = minutes * 60000;
   var lock = null;
   var timer = null;
+  var keepAlive = null;
   var asleep = false;
   var veil = null;
   var moveGate = false;
@@ -63,6 +64,7 @@
   function requestLock() {
     if (asleep || !navigator.wakeLock || !navigator.wakeLock.request) return;
     if (document.visibilityState && document.visibilityState !== 'visible') return;
+    if (lock) return;
     navigator.wakeLock.request('screen').then(function (sentinel) {
       if (asleep) {
         sentinel.release().catch(function () {});
@@ -86,6 +88,16 @@
     timer = null;
     if (!idleMs || asleep) return;
     timer = setTimeout(sleep, idleMs);
+  }
+
+  function startKeepAlive() {
+    if (keepAlive) return;
+    // Mobile browsers often drop a Screen Wake Lock after a while. Re-request
+    // while this page is visible so the live board stays on as long as the OS
+    // allows. This cannot override the phone lock button or battery saver.
+    keepAlive = setInterval(function () {
+      if (!asleep) requestLock();
+    }, 15000);
   }
 
   function sleep() {
@@ -124,10 +136,19 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && !asleep) requestLock();
   });
+  window.addEventListener('pageshow', function () {
+    if (!asleep) requestLock();
+  });
+  window.addEventListener('focus', function () {
+    if (!asleep) requestLock();
+  });
 
-  if (document.body) ensureVeil();
-  else document.addEventListener('DOMContentLoaded', ensureVeil);
+  if (idleMs) {
+    if (document.body) ensureVeil();
+    else document.addEventListener('DOMContentLoaded', ensureVeil);
+  }
 
   requestLock();
+  startKeepAlive();
   arm();
 })();

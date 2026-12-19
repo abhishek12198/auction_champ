@@ -115,6 +115,22 @@ def _has_glyph(fnt, ch):
         return False
 
 
+def _amount_font(text):
+    """Pick a display font that can paint every unit symbol in the amount."""
+    for fname in ('Teko-ExtraBold.ttf', 'Oswald-Bold.ttf', 'Rajdhani-Bold.ttf'):
+        fnt = font(fname, 60)
+        missing = False
+        for ch in text or '':
+            if ch.isspace() or ch.isalnum() or ch in ',.-':
+                continue
+            if not _has_glyph(fnt, ch):
+                missing = True
+                break
+        if not missing:
+            return fname
+    return 'Oswald-Bold.ttf'
+
+
 def vgrad(size, top, bottom):
     w, h = size
     col = Image.new('RGBA', (1, h))
@@ -1073,9 +1089,7 @@ def draw_sold_panels(canvas, shell, values, pal):
 
     amt = values.get('sold_amount_display') or ''
     if amt:
-        fname = 'Teko-ExtraBold.ttf'
-        if not _has_glyph(font(fname, 60), '\u20b9') and '\u20b9' in amt:
-            fname = 'Oswald-Bold.ttf'
+        fname = _amount_font(amt)
         t = gradient_text(amt, fname, 150, (255, 238, 160), (255, 184, 24),
                           spacing=3, shear=0.10, max_w=760, minimum=60)
         put(canvas, t, cx=W / 2, cy=py0 + 100, glow=(255, 170, 20), glow_r=9, glow_a=0.35)

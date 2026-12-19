@@ -934,9 +934,9 @@ class AuctionTournament(models.Model):
     )
     live_board_screen_idle_min = fields.Integer(
         string='Live board screen idle (minutes)',
-        default=1,
+        default=0,
         help='Minutes with no touch, click, or key before the live board screen '
-             'goes dark. 0 keeps the screen awake.',
+             'goes dark. 0 keeps the screen awake while the page stays open.',
     )
     bid_summary_screen_idle_min = fields.Integer(
         string='Bid summary screen idle (minutes)',

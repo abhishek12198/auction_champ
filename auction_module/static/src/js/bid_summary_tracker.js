@@ -110,7 +110,11 @@
       if (p.base_price) { pts = fmtPts(p.base_price); }
     }
     var sl = p.sl_no ? '#' + p.sl_no + ' ' : '';
-    return '<article class="bs2-pl-card' + (p.on_stage ? ' is-stage' : '') + '">' +
+    var mystery = (p.name === '???');
+    return '<article class="bs2-pl-card' + (p.on_stage ? ' is-stage' : '') + '"' +
+      ' data-player-id="' + esc(p.id || '') + '"' +
+      (mystery ? ' data-mystery="1"' : '') +
+      ' title="' + (mystery ? '' : 'Double-click or long-press to view player card') + '">' +
       '<div class="bs2-pl-card-photo">' + photo + '</div>' +
       '<div class="bs2-pl-card-body">' +
         '<div class="bs2-pl-card-name">' + sl + esc(p.name || '—') + '</div>' +
@@ -381,6 +385,186 @@
     }
   };
 
+  var cardModal = null;
+  var lastPointerType = 'mouse';
+  var pressTimer = null;
+  var pressStart = null;
+  var suppressClick = false;
+
+  function findPlayer(playerId) {
+    playerId = String(playerId || '');
+    var bags = [state.tab, 'sold', 'unsold', 'auction'];
+    var seen = {};
+    for (var i = 0; i < bags.length; i++) {
+      var bucket = bags[i];
+      if (!bucket || bucket === 'teams' || seen[bucket]) { continue; }
+      seen[bucket] = true;
+      var rows = state.snapPlayers[bucket] || [];
+      for (var j = 0; j < rows.length; j++) {
+        if (String(rows[j].id || '') === playerId) {
+          return { player: rows[j], bucket: bucket };
+        }
+      }
+    }
+    return null;
+  }
+
+  function statusTag(bucket) {
+    if (bucket === 'sold') { return { label: 'SOLD', cls: 'is-sold' }; }
+    if (bucket === 'unsold') { return { label: 'UNSOLD', cls: 'is-unsold' }; }
+    return { label: 'IN AUCTION', cls: 'is-auction' };
+  }
+
+  function ensureCardModal() {
+    if (cardModal) { return cardModal; }
+    cardModal = document.createElement('div');
+    cardModal.id = 'bs2-card-modal';
+    cardModal.className = 'bs2-card-modal';
+    cardModal.setAttribute('role', 'dialog');
+    cardModal.setAttribute('aria-modal', 'true');
+    cardModal.setAttribute('aria-hidden', 'true');
+    cardModal.innerHTML =
+      '<div class="bs2-card-modal-panel">' +
+        '<button type="button" class="bs2-card-modal-close" aria-label="Close player details">&times;</button>' +
+        '<div class="bs2-card-modal-photo" id="bs2-card-photo"></div>' +
+        '<div class="bs2-card-modal-tag" id="bs2-card-tag"></div>' +
+        '<div class="bs2-card-modal-name" id="bs2-card-name"></div>' +
+        '<div class="bs2-card-modal-role" id="bs2-card-role"></div>' +
+        '<div class="bs2-card-modal-attrs" id="bs2-card-attrs"></div>' +
+      '</div>';
+    document.body.appendChild(cardModal);
+    cardModal.addEventListener('click', function (e) {
+      if (e.target === cardModal) { closePlayerCard(); }
+    });
+    cardModal.querySelector('.bs2-card-modal-close').addEventListener('click', closePlayerCard);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && cardModal.classList.contains('is-on')) {
+        closePlayerCard();
+      }
+    });
+    return cardModal;
+  }
+
+  function closePlayerCard() {
+    if (!cardModal) { return; }
+    cardModal.classList.remove('is-on');
+    cardModal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('bs2-card-open');
+  }
+
+  function openPlayerCard(playerId) {
+    var found = findPlayer(playerId);
+    var player = found && found.player;
+    if (!player || player.name === '???') { return; }
+    ensureCardModal();
+    var photo = $('bs2-card-photo');
+    var tag = $('bs2-card-tag');
+    var name = $('bs2-card-name');
+    var role = $('bs2-card-role');
+    var attrs = $('bs2-card-attrs');
+    var status = statusTag(found.bucket);
+    if (photo) {
+      var photoUrl = player.photo_url || '';
+      if (photoUrl.indexOf('sz=bs') >= 0) {
+        photoUrl = photoUrl.replace('sz=bs', 'sz=pj');
+      }
+      photo.innerHTML = photoUrl
+        ? '<img src="' + esc(photoUrl) + '" alt="" decoding="async" onerror="this.style.display=\'none\'"/>'
+        : '<span class="bs2-sq-rph">&#128100;</span>';
+    }
+    if (tag) {
+      tag.textContent = status.label;
+      tag.className = 'bs2-card-modal-tag ' + status.cls;
+    }
+    if (name) {
+      name.textContent = (player.sl_no ? '#' + player.sl_no + ' ' : '') + (player.name || '—');
+    }
+    if (role) {
+      role.textContent = player.role || '';
+      role.hidden = !player.role;
+    }
+    if (attrs) {
+      var rows = player.attrs || [];
+      attrs.innerHTML = rows.map(function (a) {
+        if (!a || !a.v) { return ''; }
+        return '<div class="bs2-card-modal-attr">' +
+          '<span class="bs2-card-modal-attr-k">' + esc(a.k || '') + '</span>' +
+          '<span class="bs2-card-modal-attr-v">' + esc(a.v) + '</span>' +
+        '</div>';
+      }).join('');
+      attrs.hidden = !attrs.innerHTML;
+    }
+    cardModal.classList.add('is-on');
+    cardModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('bs2-card-open');
+  }
+
+  function cardFromEvent(e) {
+    var card = e.target && e.target.closest ? e.target.closest('.bs2-pl-card') : null;
+    if (!card || card.getAttribute('data-mystery') === '1') { return null; }
+    if (!card.getAttribute('data-player-id')) { return null; }
+    return card;
+  }
+
+  function clearPress() {
+    if (pressTimer) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+    pressStart = null;
+  }
+
+  function bindPlayerCardGestures(list) {
+    if (!list || list._bs2CardBound) { return; }
+    list._bs2CardBound = true;
+
+    list.addEventListener('pointerdown', function (e) {
+      lastPointerType = e.pointerType || lastPointerType;
+    }, { passive: true });
+
+    list.addEventListener('dblclick', function (e) {
+      if (lastPointerType === 'touch') { return; }
+      var card = cardFromEvent(e);
+      if (!card) { return; }
+      e.preventDefault();
+      openPlayerCard(card.getAttribute('data-player-id'));
+    });
+
+    list.addEventListener('touchstart', function (e) {
+      var card = cardFromEvent(e);
+      if (!card || !e.touches || e.touches.length !== 1) {
+        clearPress();
+        return;
+      }
+      var t = e.touches[0];
+      pressStart = { x: t.clientX, y: t.clientY, id: card.getAttribute('data-player-id') };
+      if (pressTimer) { clearTimeout(pressTimer); }
+      pressTimer = setTimeout(function () {
+        pressTimer = null;
+        if (!pressStart) { return; }
+        suppressClick = true;
+        openPlayerCard(pressStart.id);
+        pressStart = null;
+      }, 480);
+    }, { passive: true });
+
+    list.addEventListener('touchmove', function (e) {
+      if (!pressStart || !e.touches || !e.touches.length) { return; }
+      var t = e.touches[0];
+      var dx = t.clientX - pressStart.x;
+      var dy = t.clientY - pressStart.y;
+      if ((dx * dx + dy * dy) > 100) { clearPress(); }
+    }, { passive: true });
+
+    list.addEventListener('touchend', clearPress, { passive: true });
+    list.addEventListener('touchcancel', clearPress, { passive: true });
+    list.addEventListener('contextmenu', function (e) {
+      if (cardFromEvent(e) && (lastPointerType === 'touch' || suppressClick)) {
+        e.preventDefault();
+      }
+    });
+  }
+
   function boot() {
     var seal0 = $('lb-seal');
     if (seal0) { seal0.hidden = true; seal0.style.display = 'none'; }
@@ -399,6 +583,7 @@
     }
     var list = $('pl-list');
     if (list) {
+      bindPlayerCardGestures(list);
       list.addEventListener('scroll', function () {
         if (state.tab === 'teams' || state.offset >= state.total) { return; }
         if (list.scrollTop + list.clientHeight >= list.scrollHeight - 96) {
