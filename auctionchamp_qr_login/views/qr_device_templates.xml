@@ -4,10 +4,11 @@
   <t t-call="web.layout">
     <t t-set="head">
       <meta name="viewport" content="width=device-width, initial-scale=1"/>
-      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=5"/>
       <t t-call="auction_module.page_head_favicon"/>
       <title>Scan QR to Login — AuctionChamp</title>
     </t>
+    <t t-set="body_classname" t-value="'ac-sec-body'"/>
     <div class="ac-sec-page">
       <div class="ac-sec-card ac-sec-card-wide">
         <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>
@@ -38,10 +39,11 @@
   <t t-call="web.layout">
     <t t-set="head">
       <meta name="viewport" content="width=device-width, initial-scale=1"/>
-      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=5"/>
       <t t-call="auction_module.page_head_favicon"/>
       <title>Active Devices — AuctionChamp</title>
     </t>
+    <t t-set="body_classname" t-value="'ac-sec-body'"/>
     <div class="ac-sec-page">
       <div class="ac-sec-card ac-sec-card-wide">
         <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>

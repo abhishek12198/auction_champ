@@ -62,7 +62,7 @@
   </xpath>
 
   <xpath expr="//link[contains(@href,'auction_login.css')]" position="after">
-    <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+    <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=5"/>
   </xpath>
 
   <xpath expr="//div[@id='acLogoutOverlay']" position="after">
@@ -76,10 +76,11 @@
   <t t-call="web.layout">
     <t t-set="head">
       <meta name="viewport" content="width=device-width, initial-scale=1"/>
-      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=5"/>
       <t t-call="auction_module.page_head_favicon"/>
       <title>New Login Request — AuctionChamp</title>
     </t>
+    <t t-set="body_classname" t-value="'ac-sec-body'"/>
     <div class="ac-sec-page">
       <div class="ac-sec-card">
         <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>
@@ -135,12 +136,13 @@
   <t t-call="web.layout">
     <t t-set="head">
       <meta name="viewport" content="width=device-width, initial-scale=1"/>
-      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=2"/>
+      <link rel="stylesheet" type="text/css" href="/auctionchamp_qr_login/static/src/css/qr_login.css?v=5"/>
       <t t-call="auction_module.page_head_favicon"/>
       <title>Login Request — AuctionChamp</title>
     </t>
+    <t t-set="body_classname" t-value="'ac-sec-body'"/>
     <div class="ac-sec-page">
-      <div class="ac-sec-card">
+      <div class="ac-sec-card ac-sec-result">
         <img class="ac-sec-logo" src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/>
         <h1 t-if="approved">Login approved</h1>
         <h1 t-elif="rejected">Login rejected</h1>
