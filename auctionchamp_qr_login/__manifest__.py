@@ -7,7 +7,7 @@
 ##############################################################################
 {
     'name': 'AuctionChamp QR Login',
-    'version': '1.0.3',
+    'version': '1.0.4',
     'summary': 'QR code login and multi-device session management',
     'description': """
 AuctionChamp QR Code Login & Multi-Device Authentication

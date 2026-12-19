@@ -31,7 +31,7 @@
       </div>
     </div>
     <script type="text/javascript" src="/auctionchamp_qr_login/static/src/lib/html5-qrcode.min.js?v=2"/>
-    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/js/qr_scanner.js?v=2"/>
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/js/qr_scanner.js?v=3"/>
   </t>
 </template>
 

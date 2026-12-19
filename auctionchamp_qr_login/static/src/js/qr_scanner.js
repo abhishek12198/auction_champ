@@ -74,14 +74,32 @@
         return 'Could not start the camera (' + (name || 'unknown') + '). Tap Start camera, or scan with the phone camera app.';
     }
 
+    function loginConfirmUrl(decoded) {
+        var raw = (decoded || '').trim();
+        if (!raw) {
+            return '';
+        }
+        try {
+            // The laptop QR may encode www or the bare domain. Stay on the
+            // origin where this phone is already signed in so the session
+            // cookie is sent and the scan does not look like a logout.
+            var parsed = new URL(raw, window.location.origin);
+            if (parsed.pathname.indexOf('/auction/qr/auth/') !== 0) {
+                return '';
+            }
+            return window.location.origin + parsed.pathname + parsed.search;
+        } catch (e) {
+            return '';
+        }
+    }
+
     function isLoginQr(decoded) {
-        var url = (decoded || '').trim();
-        return url.indexOf('/auction/qr/auth/') !== -1;
+        return !!loginConfirmUrl(decoded);
     }
 
     function openLoginUrl(decoded) {
-        var url = (decoded || '').trim();
-        if (!isLoginQr(url)) {
+        var url = loginConfirmUrl(decoded);
+        if (!url) {
             setMsg('That QR code is not an Auction Champ login code.', true);
             return;
         }
