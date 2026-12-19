@@ -7,7 +7,7 @@
 ##############################################################################
 {
     'name': 'AuctionChamp QR Login',
-    'version': '1.0.2',
+    'version': '1.0.3',
     'summary': 'QR code login and multi-device session management',
     'description': """
 AuctionChamp QR Code Login & Multi-Device Authentication
@@ -40,6 +40,15 @@ as auth_oauth). Reuses auction_module Redis with PostgreSQL fallback.
     ],
     # Login / security pages load CSS/JS via template <link>/<script> tags
     # (login does not reliably include web.assets_frontend).
+    'assets': {
+        'web.assets_backend': [
+            '/auctionchamp_qr_login/static/src/css/qr_systray.css',
+            '/auctionchamp_qr_login/static/src/js/qr_systray.js',
+        ],
+        'web.assets_qweb': [
+            '/auctionchamp_qr_login/static/src/xml/qr_systray.xml',
+        ],
+    },
     'installable': True,
     'application': False,
     'license': 'LGPL-3',

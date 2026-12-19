@@ -10,8 +10,13 @@
                title="Back to AuctionChamp website"
                t-on-click.stop.prevent="onWebsiteHomeClick">
                 <img
-                    class="ac-sidebar-logo-icon"
+                    class="ac-sidebar-logo-icon ac-sidebar-logo-full"
                     src="/auction_backend_theme/static/img/logo.svg"
+                    alt="Auction Champ"
+                />
+                <img
+                    class="ac-sidebar-logo-icon ac-sidebar-logo-mark"
+                    src="/auction_backend_theme/static/img/logo-mark.svg"
                     alt="AC"
                 />
             </a>

@@ -36,6 +36,13 @@ body.o_web_client {
     background: linear-gradient(90deg, #123a8c 0%, #1565c0 55%, #1976d2 100%) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
     box-shadow: 0 2px 10px rgba(13, 27, 62, 0.22) !important;
+    grid-template-areas: "apps logo brand sections systray" !important;
+    grid-template-columns:
+        minmax(#{$o-navbar-height}, max-content)
+        max-content
+        max-content
+        minmax(#{$o-navbar-height}, 1fr)
+        fit-content(100%) !important;
 
     .o_menu_brand {
         color: #ffffff !important;
@@ -137,6 +144,9 @@ body.o_web_client {
 }
 
 .ac-navbar-logo {
+    grid-area: logo !important;
+    height: 100%;
+
     .ac-navbar-logo-img {
         filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25)) !important;
     }
@@ -164,9 +174,13 @@ body.o_web_client {
 
 .ac-sidebar-logo-wrap {
     border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    overflow: hidden;
+    min-width: 0;
 
     .ac-sidebar-logo-icon {
         filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.25)) !important;
+        min-width: 0;
+        max-width: 100%;
     }
 
     &:hover .ac-sidebar-logo-icon {
@@ -231,6 +245,23 @@ body.o_web_client {
 body.ac-sidebar-folded {
     .ac-apps-sidebar-panel {
         background: linear-gradient(180deg, #123a8c 0%, #1565c0 48%, #1a4fa3 100%) !important;
+    }
+
+    .ac-sidebar-logo-wrap {
+        overflow: hidden !important;
+        padding: 12px 8px !important;
+
+        .ac-sidebar-logo-full {
+            display: none !important;
+        }
+
+        .ac-sidebar-logo-mark {
+            display: block !important;
+            width: 36px !important;
+            height: 36px !important;
+            max-width: 36px !important;
+            max-height: 36px !important;
+        }
     }
 
     .ac-sidebar-link {
@@ -594,6 +625,54 @@ body.ac-sidebar-folded {
                 line-height: 1.2 !important;
                 text-transform: uppercase !important;
             }
+        }
+    }
+}
+
+@include media-breakpoint-down(sm) {
+    .o_main_navbar {
+        grid-template-areas: "apps logo sections systray" !important;
+        grid-template-columns:
+            minmax(#{$o-navbar-height}, max-content)
+            max-content
+            auto
+            minmax(0, 1fr) !important;
+
+        .ac-navbar-logo {
+            max-width: none !important;
+            padding: 0 6px !important;
+
+            .ac-navbar-logo-full {
+                display: none !important;
+            }
+
+            .ac-navbar-logo-mark {
+                display: block !important;
+                width: 28px !important;
+                height: 28px !important;
+                max-width: 28px !important;
+                max-height: 28px !important;
+            }
+        }
+
+        .o_menu_systray {
+            margin-left: auto !important;
+            justify-content: flex-end !important;
+            justify-self: stretch !important;
+            width: 100%;
+            padding-right: 6px !important;
+
+            .o_saas_tournament_systray,
+            .o_auction_tournament_systray {
+                flex: 0 0 auto !important;
+                margin-left: auto !important;
+                justify-content: flex-end !important;
+            }
+        }
+
+        .o_menu_sections {
+            width: auto !important;
+            min-width: 0 !important;
         }
     }
 }

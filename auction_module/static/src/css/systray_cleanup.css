@@ -19,7 +19,9 @@
         overflow: hidden;
         gap: 2px;
         margin-left: auto;
-        padding-right: 2px;
+        justify-self: stretch;
+        width: 100%;
+        padding-right: 6px;
         box-sizing: border-box;
     }
 
@@ -57,10 +59,12 @@
     .o_main_navbar .o_menu_systray .o_auction_tournament_systray {
         min-width: 0 !important;
         max-width: none !important;
-        flex: 1 1 0% !important;
+        flex: 0 0 auto !important;
+        margin-left: auto;
         overflow: hidden;
         display: inline-flex;
         align-items: center;
+        justify-content: flex-end;
         gap: 6px;
     }
 }

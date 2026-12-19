@@ -5,6 +5,18 @@
     border-bottom: 1px solid rgba($ac-gold, 0.2);
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 
+    // Odoo navbar is a 1-row grid: apps | brand | sections | systray.
+    // The Auction Champ logo is an extra child with no grid-area, so inside an
+    // app (brand occupied) it wrapped onto a second row and floated in the
+    // action screen. Give it its own column.
+    grid-template-areas: "apps logo brand sections systray";
+    grid-template-columns:
+        minmax($o-navbar-height, max-content)
+        max-content
+        max-content
+        minmax($o-navbar-height, 1fr)
+        fit-content(100%);
+
     // Text, icons in the navbar
     color: $ac-text-light;
 
@@ -69,11 +81,13 @@
 
 // ── Auction Champ Logo in navbar ──────────────────────────────────────────────
 .ac-navbar-logo {
+    grid-area: logo;
     display: inline-flex;
     align-items: center;
     padding: 0 12px;
     text-decoration: none;
     flex-shrink: 0;
+    height: 100%;
 
     .ac-navbar-logo-img {
         height: 28px;
@@ -81,6 +95,14 @@
         object-fit: contain;
         filter: drop-shadow(0 0 6px rgba($ac-gold, 0.35));
         transition: filter 0.25s, transform 0.25s;
+    }
+
+    .ac-navbar-logo-mark {
+        display: none;
+        width: 28px;
+        height: 28px;
+        max-width: 28px;
+        max-height: 28px;
     }
 
     &:hover .ac-navbar-logo-img {
@@ -115,29 +137,56 @@
     }
 }
 
+// Smaller screens (incl. tablet portrait): keep systray on the right edge
+@media (max-width: 767px) {
+    .o_main_navbar .o_menu_systray {
+        margin-left: auto;
+        justify-content: flex-end;
+        justify-self: stretch;
+    }
+}
+
 // Mobile (sm and below): collapse menus
 @include media-breakpoint-down(sm) {
     .o_main_navbar {
-        grid-template-areas: "apps brand systray sections";
-        grid-template-columns: minmax($o-navbar-height, max-content) max-content minmax(0, 1fr) minmax($o-navbar-height, max-content);
+        // Systray last so tournament switcher + user menu sit on the right edge.
+        // Sections used to trail systray and keep a reserved min width, which
+        // left an empty navy gap on the right.
+        grid-template-areas: "apps logo sections systray";
+        grid-template-columns:
+            minmax($o-navbar-height, max-content)
+            max-content
+            auto
+            minmax(0, 1fr);
 
         .o_menu_brand  { display: none; }
         .ac-navbar-logo {
             display: inline-flex !important;
-            grid-area: brand;
+            grid-area: logo;
             align-items: center;
-            padding: 0 4px;
-            max-width: 88px;
+            padding: 0 6px;
+            max-width: none;
 
-            .ac-navbar-logo-img {
-                height: 18px;
-                width: auto;
-                max-width: 84px;
+            .ac-navbar-logo-full {
+                display: none;
+            }
+
+            .ac-navbar-logo-mark {
+                display: block;
+                width: 28px;
+                height: 28px;
+                max-width: 28px;
+                max-height: 28px;
             }
         }
 
         .o_menu_sections {
-            width: $o-navbar-height;
+            width: auto;
+            min-width: 0;
+            justify-self: end;
+        }
+        .o_menu_sections:empty {
+            display: none;
         }
         .o_menu_sections_more .dropdown-toggle {
             font-size: 1.2rem;
@@ -147,10 +196,12 @@
             display: flex;
             align-items: center;
             justify-content: flex-end;
+            justify-self: stretch;
             flex-wrap: nowrap;
             min-width: 0;
-            gap: 8px;
-            padding-right: 4px;
+            width: 100%;
+            gap: 6px;
+            padding-right: 6px;
             overflow: hidden;
 
             > * {
@@ -167,21 +218,23 @@
                 padding: 0 4px !important;
             }
 
-            // Leftover space only — do not also subtract the avatar width
+            // Keep the tournament switcher intrinsic-width, packed against the user menu.
             .o_saas_tournament_systray,
             .o_auction_tournament_systray {
                 display: inline-flex;
                 align-items: center;
+                justify-content: flex-end;
                 gap: 6px;
                 min-width: 0;
                 max-width: none;
-                flex: 1 1 0%;
+                flex: 0 0 auto;
+                margin-left: auto;
                 overflow: hidden;
             }
 
             .o_saas_plan_switcher {
                 min-width: 0;
-                flex: 1 1 auto;
+                flex: 0 1 auto;
                 margin: 0;
                 overflow: hidden;
             }

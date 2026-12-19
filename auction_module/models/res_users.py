@@ -159,9 +159,8 @@ class ResUsers(models.Model):
         menu_id or a missing action_id (known Odoo behavior) — users stay on
         Tournament / Player Dashboard instead of opening the clicked app.
 
-        Landing is handled by root-menu order instead:
-          admin → Tournament(s) first; others → Player Dashboard first
-        (openFirstApp on login). Clear any previously forced auction home actions.
+        Landing after login is the Apps home screen (bare /web), not the first
+        root menu action. Clear any previously forced auction home actions.
         """
         try:
             admin_action = self.env.ref('auction_module.action_auction_tournament')

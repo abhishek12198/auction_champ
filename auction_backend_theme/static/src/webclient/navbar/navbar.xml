@@ -133,7 +133,12 @@
                 <img
                     src="/auction_backend_theme/static/img/logo.svg"
                     alt="Auction Champ"
-                    class="ac-navbar-logo-img"
+                    class="ac-navbar-logo-img ac-navbar-logo-full"
+                />
+                <img
+                    src="/auction_backend_theme/static/img/logo-mark.svg"
+                    alt="Auction Champ"
+                    class="ac-navbar-logo-img ac-navbar-logo-mark"
                 />
             </a>
 

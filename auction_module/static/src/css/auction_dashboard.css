@@ -834,9 +834,17 @@
         padding: 0 4px;
     }
 
-    .o_auction_projector_systray_icon {
-        /* Projector shortcut is not needed on mobile */
+    .o_auction_projector_systray_icon:not(.o_auction_console_systray_icon):not(.o_auction_squad_systray_icon) {
+        /* Projector / live-board shortcuts stay off mobile. */
         display: none !important;
+    }
+
+    .o_auction_console_systray_icon,
+    .o_auction_squad_systray_icon {
+        display: inline-flex !important;
+        min-width: 36px;
+        min-height: 40px;
+        padding: 0 4px;
     }
 
     .o_auction_tournament_badge {

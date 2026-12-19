@@ -216,6 +216,41 @@ class TournamentSystrayItem extends Component {
         ev.stopPropagation();
     }
 
+    async onSquadClick(ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const tournamentId = this.state.tournamentId;
+        if (!tournamentId) {
+            return;
+        }
+        try {
+            const action = await this.orm.call(
+                "auction.tournament",
+                "action_open_squad_view",
+                [[tournamentId]]
+            );
+            if (action && action.type === "ir.actions.client" && !action.views) {
+                action.views = [];
+            }
+            if (action) {
+                action.context = Object.assign({}, action.context || {}, {
+                    hide_settings_crumb: true,
+                });
+                action.params = Object.assign({}, action.params || {}, {
+                    hide_settings_crumb: true,
+                });
+            }
+            if (action && this.action) {
+                await this.action.doAction(action);
+            }
+        } catch (_e) {
+            this.notification.add(
+                "Could not open Squad Modification. Please try again.",
+                { type: "danger", title: "Squad Modification" }
+            );
+        }
+    }
+
     onRulesRequiredClick(ev) {
         ev.preventDefault();
         ev.stopPropagation();

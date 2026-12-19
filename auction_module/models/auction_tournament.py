@@ -2217,6 +2217,8 @@ class AuctionTournament(models.Model):
                 players.append({
                     'line_id': line.id,
                     'name': (player.name or '').upper(),
+                    'sl_no': player.sl_no or 0,
+                    'contact': player.contact or '',
                     'role': role.upper(),
                     'points_display': (line.points_display or '').upper(),
                     'photo_url': (
@@ -2259,6 +2261,8 @@ class AuctionTournament(models.Model):
             unsold_rows.append({
                 'player_id': player.id,
                 'name': (player.name or '').upper(),
+                'sl_no': player.sl_no or 0,
+                'contact': player.contact or '',
                 'role': role.upper(),
                 'photo_url': (
                     '/web/image/auction.team.player/%s/photo?unique=%s'

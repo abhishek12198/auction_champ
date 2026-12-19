@@ -20,6 +20,7 @@ odoo.define('auction_module.SquadView', function (require) {
 
         events: {
             'click .ac-sv-crumb-settings': '_onBack',
+            'input .ac-sv-search-input': '_onSearchInput',
             'click .ac-sv-act': '_onAct',
             'dragstart .ac-sv-player': '_onDragStart',
             'dragend .ac-sv-player': '_onDragEnd',
@@ -46,6 +47,8 @@ odoo.define('auction_module.SquadView', function (require) {
             this.tournamentId = ctx.tournament_id || params.tournament_id || null;
             this.fromUserSettings = !!(ctx.from_user_settings || params.from_user_settings);
             this.settingsScreen = ctx.settings_screen || params.settings_screen || 'players';
+            this.hideSettingsCrumb = !!(ctx.hide_settings_crumb || params.hide_settings_crumb);
+            this.searchQuery = '';
             this.data = null;
             this._drag = null;
             this._drop = null;
@@ -110,12 +113,14 @@ odoo.define('auction_module.SquadView', function (require) {
                     '<header class="ac-sv-head">' +
                         '<div class="ac-sv-tour-logo">' + logo + '</div>' +
                         '<div class="ac-sv-head-copy">' +
-                            '<nav class="ac-sv-crumb" aria-label="' + esc(_t('Breadcrumb')) + '">' +
-                                '<a href="#" class="ac-sv-crumb-settings">' +
-                                    esc(_t('Tournament Settings')) + '</a>' +
-                                '<span class="ac-sv-crumb-sep"> / </span>' +
-                                '<span>' + esc(_t('Squad Modification')) + '</span>' +
-                            '</nav>' +
+                            (this.hideSettingsCrumb
+                                ? '<div class="ac-sv-crumb">' + esc(_t('Squad Modification')) + '</div>'
+                                : '<nav class="ac-sv-crumb" aria-label="' + esc(_t('Breadcrumb')) + '">' +
+                                    '<a href="#" class="ac-sv-crumb-settings">' +
+                                        esc(_t('Tournament Settings')) + '</a>' +
+                                    '<span class="ac-sv-crumb-sep"> / </span>' +
+                                    '<span>' + esc(_t('Squad Modification')) + '</span>' +
+                                  '</nav>') +
                             (d.tournament_name ? '<p>' + esc(d.tournament_name) + '</p>' : '') +
                         '</div>' +
                         '<p class="ac-sv-head-meta">' +
@@ -124,11 +129,23 @@ odoo.define('auction_module.SquadView', function (require) {
                             esc(d.unsold_count || 0) + ' ' + esc(_t('Unsold')) +
                         '</p>' +
                     '</header>' +
+                    '<div class="ac-sv-search">' +
+                        '<i class="fa fa-search" aria-hidden="true"></i>' +
+                        '<input type="search" class="ac-sv-search-input" ' +
+                            'placeholder="' + esc(_t('Search name, SL no, phone…')) + '" ' +
+                            'aria-label="' + esc(_t('Search players')) + '" ' +
+                            'value="' + esc(this.searchQuery || '') + '"/>' +
+                        '<span class="ac-sv-search-count" hidden></span>' +
+                    '</div>' +
+                    '<div class="ac-sv-search-empty" hidden>' +
+                        esc(_t('No players match that search.')) +
+                    '</div>' +
                     '<div class="ac-sv-body">' + body + '</div>' +
                     this._choiceHtml() +
                     this._posterHtml() +
                 '</div>'
             );
+            this._applySearch();
         },
 
         _choiceHtml: function () {
@@ -182,11 +199,16 @@ odoo.define('auction_module.SquadView', function (require) {
                 ? '<img src="' + esc(player.photo_url) + '" alt="" draggable="false" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>' +
                   '<span class="ac-sv-ph" style="display:none">' + esc(player.initials || '') + '</span>'
                 : '<span class="ac-sv-ph">' + esc(player.initials || '') + '</span>';
-            return '<li class="ac-sv-unsold-card" data-player="' + esc(player.player_id || 0) + '">' +
+            var unsoldMeta = [
+                player.sl_no ? ('#' + player.sl_no) : '',
+                player.role || '',
+            ].filter(Boolean).join(' · ');
+            return '<li class="ac-sv-unsold-card" data-player="' + esc(player.player_id || 0) +
+                '" data-search="' + esc(this._playerSearchText(player)) + '">' +
                 '<div class="ac-sv-photo">' + photo + '</div>' +
                 '<div class="ac-sv-who">' +
                     '<p class="ac-sv-name">' + esc(player.name || '') + '</p>' +
-                    (player.role ? '<p class="ac-sv-sold">' + esc(player.role) + '</p>' : '') +
+                    (unsoldMeta ? '<p class="ac-sv-sold">' + esc(unsoldMeta) + '</p>' : '') +
                 '</div>' +
                 '<div class="ac-sv-acts">' +
                     '<button type="button" class="ac-sv-btn ac-sv-btn-recall ac-sv-unsold-recall" data-player="' +
@@ -262,13 +284,17 @@ odoo.define('auction_module.SquadView', function (require) {
                 ? '<img src="' + esc(player.photo_url) + '" alt="" draggable="false" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>' +
                   '<span class="ac-sv-ph" style="display:none">' + esc(player.initials || '') + '</span>'
                 : '<span class="ac-sv-ph">' + esc(player.initials || '') + '</span>';
-            var meta = [player.points_display ? (_t('Sold') + ' ' + player.points_display) : '', player.role]
-                .filter(Boolean).join(' · ');
+            var meta = [
+                player.sl_no ? ('#' + player.sl_no) : '',
+                player.points_display ? (_t('Sold') + ' ' + player.points_display) : '',
+                player.role,
+            ].filter(Boolean).join(' · ');
             return '<li class="ac-sv-player" draggable="true" data-line="' +
                 esc(player.line_id || 0) + '" data-team="' + esc((team && team.team_id) || 0) +
                 '" data-name="' + esc(player.name || '') +
                 '" data-photo="' + esc(player.photo_url || '') +
-                '" data-initials="' + esc(player.initials || '') + '">' +
+                '" data-initials="' + esc(player.initials || '') +
+                '" data-search="' + esc(this._playerSearchText(player, team && team.name)) + '">' +
                 '<div class="ac-sv-photo">' + photo + '</div>' +
                 '<div class="ac-sv-who">' +
                     '<p class="ac-sv-name">' + esc(player.name || '') + '</p>' +
@@ -310,6 +336,72 @@ odoo.define('auction_module.SquadView', function (require) {
                     settings_screen: this.settingsScreen || 'players',
                 },
             });
+        },
+
+        _playerSearchText: function (player, teamName) {
+            player = player || {};
+            return [
+                player.name || '',
+                player.sl_no || '',
+                player.contact || '',
+                player.role || '',
+                teamName || '',
+            ].join(' ');
+        },
+
+        _matchesSearch: function (haystack, query) {
+            var q = String(query || '').trim().toLowerCase();
+            if (!q) {
+                return true;
+            }
+            var text = String(haystack || '').toLowerCase();
+            if (text.indexOf(q) !== -1) {
+                return true;
+            }
+            var digits = q.replace(/\D/g, '');
+            if (digits.length >= 3) {
+                return text.replace(/\D/g, '').indexOf(digits) !== -1;
+            }
+            return false;
+        },
+
+        _onSearchInput: function (ev) {
+            this.searchQuery = ev.currentTarget.value || '';
+            this._applySearch();
+        },
+
+        _applySearch: function () {
+            var query = this.searchQuery || '';
+            var active = !!String(query).trim();
+            var matches = 0;
+            var self = this;
+            this.$('.ac-sv-player, .ac-sv-unsold-card').each(function () {
+                var ok = self._matchesSearch($(this).attr('data-search'), query);
+                $(this).toggleClass('is-search-hidden', !ok);
+                if (ok) {
+                    matches += 1;
+                }
+            });
+            this.$('.ac-sv-team').each(function () {
+                var $team = $(this);
+                var visible = $team.find('.ac-sv-player').not('.is-search-hidden').length;
+                $team.toggleClass('is-search-hidden', active && !visible);
+                $team.find('.ac-sv-empty-row').toggle(!active);
+            });
+            var $unsold = this.$('.ac-sv-unsold');
+            if ($unsold.length) {
+                var unsoldVisible = $unsold.find('.ac-sv-unsold-card').not('.is-search-hidden').length;
+                $unsold.toggleClass('is-search-hidden', active && !unsoldVisible);
+                $unsold.find('.ac-sv-empty-row').toggle(!active);
+            }
+            var $count = this.$('.ac-sv-search-count');
+            if (active) {
+                $count.text(matches + ' ' + _t(matches === 1 ? 'player' : 'players')).prop('hidden', false);
+            } else {
+                $count.prop('hidden', true).text('');
+            }
+            this.$('.ac-sv-search-empty').prop('hidden', !(active && matches === 0));
+            this.$('.ac-sv-body').toggleClass('is-search-empty', active && matches === 0);
         },
 
         _onAct: function (ev) {

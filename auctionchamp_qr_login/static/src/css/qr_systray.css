@@ -1,0 +1,86 @@
+/* QR scan shortcut stays off the larger navbar. */
+.o_main_navbar .o_menu_systray .o_qr_scan_systray_icon {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .o_main_navbar .o_menu_systray .o_qr_scan_systray_icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        order: 42;
+        margin-left: 0;
+        min-width: 36px;
+        min-height: 40px;
+        padding: 0 4px;
+        color: rgba(255, 255, 255, 0.92);
+        text-decoration: none;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+    }
+
+    /* Flatten the tournament cluster so Scan QR can sit after Player Showcase. */
+    .o_main_navbar .o_menu_systray:has(.o_qr_scan_systray_icon) .o_saas_tournament_systray,
+    .o_main_navbar .o_menu_systray:has(.o_qr_scan_systray_icon) .o_auction_tournament_systray {
+        display: contents !important;
+        margin-left: 0 !important;
+    }
+
+    .o_main_navbar .o_menu_systray .o_auction_squad_systray_icon,
+    .o_main_navbar .o_menu_systray .o_auction_console_systray_icon {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        min-width: 36px;
+        min-height: 40px;
+        padding: 0 4px;
+    }
+
+    .o_main_navbar .o_menu_systray .o_auction_squad_systray_icon {
+        order: 40;
+        margin-left: auto;
+    }
+
+    .o_main_navbar .o_menu_systray .o_auction_console_systray_icon {
+        order: 41;
+    }
+
+    .o_main_navbar .o_menu_systray:not(:has(.o_auction_squad_systray_icon)) .o_auction_console_systray_icon {
+        margin-left: auto;
+    }
+
+    .o_main_navbar .o_menu_systray:not(:has(.o_auction_squad_systray_icon)):not(:has(.o_auction_console_systray_icon)) .o_qr_scan_systray_icon {
+        margin-left: auto;
+    }
+
+    .o_main_navbar .o_menu_systray .o_saas_tournament_switcher,
+    .o_main_navbar .o_menu_systray .o_auction_tournament_switcher {
+        order: 43;
+        flex: 0 0 auto;
+    }
+
+    .o_main_navbar .o_menu_systray .o_saas_plan_switcher {
+        order: 44;
+    }
+
+    .o_main_navbar .o_menu_systray .o_saas_expiry_warning {
+        order: 45;
+    }
+
+    .o_main_navbar .o_menu_systray .o_qr_scan_systray_icon:hover,
+    .o_main_navbar .o_menu_systray .o_qr_scan_systray_icon:focus {
+        color: #fdce33;
+        background-color: rgba(255, 255, 255, 0.12);
+        text-decoration: none;
+    }
+
+    .o_qr_scan_systray_svg {
+        width: 20px;
+        height: 20px;
+        display: block;
+        fill: currentColor;
+    }
+}
