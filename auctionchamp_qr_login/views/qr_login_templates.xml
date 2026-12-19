@@ -66,8 +66,8 @@
   </xpath>
 
   <xpath expr="//div[@id='acLogoutOverlay']" position="after">
-    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/lib/qrcode.min.js?v=2"/>
-    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/js/qr_login.js?v=2"/>
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/lib/qrcode.min.js?v=3"/>
+    <script type="text/javascript" src="/auctionchamp_qr_login/static/src/js/qr_login.js?v=3"/>
   </xpath>
 </template>
 

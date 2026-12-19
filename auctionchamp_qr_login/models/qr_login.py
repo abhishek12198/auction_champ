@@ -181,6 +181,24 @@ class AuctionchampQrLogin(models.Model):
         return True
 
     @api.model
+    def _public_base_url(self):
+        """Build an absolute URL that keeps HTTPS behind the reverse proxy."""
+        if not request:
+            return ''
+        httprequest = request.httprequest
+        root = (httprequest.url_root or '').rstrip('/')
+        proto = (
+            httprequest.environ.get('HTTP_X_FORWARDED_PROTO')
+            or httprequest.scheme
+            or 'http'
+        ).split(',')[0].strip().lower()
+        host = (httprequest.host or '').split(':')[0].lower()
+        if root.startswith('http://') and (
+                proto == 'https' or host.endswith('auctionchamp.live')):
+            root = 'https://' + root[len('http://'):]
+        return root
+
+    @api.model
     def _client_ip(self):
         if not request:
             return ''
@@ -230,7 +248,7 @@ class AuctionchampQrLogin(models.Model):
         })
         qr_redis.set_status(self.env, public_id, STATUS_PENDING, ttl=ttl)
 
-        base = (request.httprequest.url_root if request else '').rstrip('/')
+        base = self._public_base_url()
         auth_url = '%s/auction/qr/auth/%s?t=%s' % (base, public_id, raw_token)
         return {
             'public_id': public_id,
@@ -266,9 +284,8 @@ class AuctionchampQrLogin(models.Model):
             if handoff and record.user_id:
                 result['handoff'] = handoff
                 result['login'] = record.user_id.login
-                # Clear PG cipher after first delivery to bound requestor
-                if record.handoff_cipher:
-                    record.sudo().write({'handoff_cipher': False})
+                # Keep the cipher until authenticate consumes the handoff so a
+                # missed poll/complete can retry within the approval window.
         return result
 
     # ------------------------------------------------------------------

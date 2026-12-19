@@ -25,11 +25,17 @@ _logger = logging.getLogger(__name__)
 
 
 def _json_response(data, status=200):
-    return request.make_response(
+    # Odoo 15 make_response() has no status kwarg.
+    response = request.make_response(
         json.dumps(data),
-        headers=[('Content-Type', 'application/json')],
-        status=status,
+        headers=[
+            ('Content-Type', 'application/json'),
+            ('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'),
+            ('Pragma', 'no-cache'),
+        ],
     )
+    response.status_code = status
+    return response
 
 
 def _safe_redirect(redirect):

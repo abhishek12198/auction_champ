@@ -104,8 +104,9 @@
             expiry.textContent = 'Expires at ' + new Date(state.expiresAt).toLocaleTimeString();
         }
         if (left === 0) {
-            stopTimers();
-            setStatus('This QR code has expired. Generate a new code to continue.', 'error');
+            // Keep polling: the server is the authority, and approval extends
+            // the handoff window after the original QR countdown ends.
+            setStatus('Waiting for approval… If this code expired, tap Refresh QR.');
         }
     }
 
@@ -120,9 +121,15 @@
         if (!state.publicId || state.busy) return;
         fetch('/auction/qr/status/' + encodeURIComponent(state.publicId), {
             credentials: 'same-origin',
+            cache: 'no-store',
             headers: {'Accept': 'application/json'},
         })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                if (!r.ok) {
+                    throw new Error('status_http_' + r.status);
+                }
+                return r.json();
+            })
             .then(function (data) {
                 if (!data || !data.status) return;
                 if (data.status === 'pending') {
@@ -143,12 +150,15 @@
                 } else if (data.status === 'completed') {
                     stopTimers();
                     setStatus('Authentication successful. Redirecting to Auction Champ...', 'success');
+                    window.location.href = state.redirect || '/web';
                 } else if (data.status === 'invalid') {
                     stopTimers();
                     setStatus('This QR session is no longer valid.', 'error');
                 }
             })
-            .catch(function () { /* ignore transient poll errors */ });
+            .catch(function () {
+                setStatus('Could not check login status. Retrying…');
+            });
     }
 
     function completeLogin(login, handoff) {
