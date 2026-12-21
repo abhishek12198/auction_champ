@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="display_meeting_assets">
+        <link rel="stylesheet" href="/ac_owner_connect/static/src/css/meeting.css?v=18"/>
+    </template>
+
+    <template id="display_meeting_launch">
+        <t t-if="tournament and request.env['ac.connect.session']._display_meeting_organizer(tournament)">
+            <button type="button" class="ac-meet-launch" id="acMeetLaunch" aria-expanded="false" aria-controls="acMeet">Meeting</button>
+        </t>
+    </template>
+
+    <template id="display_meeting_panel">
+        <t t-if="tournament and request.env['ac.connect.session']._display_meeting_organizer(tournament)">
+            <aside class="ac-meet ac-meet--display" id="acMeet"
+                   t-att-data-tournament-id="tournament.id"
+                   data-variant="auctioneer">
+                <div class="ac-meet-bar">
+                    <span class="ac-meet-kicker">Meeting Room Control</span>
+                    <span class="ac-meet-status" id="acMeetStatus">Audio rooms for this auction</span>
+                    <button type="button" class="ac-meet-close" id="acMeetClose" aria-label="Close meeting panel">×</button>
+                </div>
+                <div class="ac-meet-dash" id="acMeetDash"></div>
+                <div class="ac-meet-live" id="acMeetLive" hidden="hidden"></div>
+            </aside>
+            <div class="ac-meet-mini ac-meet-mini--display" id="acMeetMini" hidden="hidden"></div>
+            <script src="/ac_owner_connect/static/src/js/meeting_app.js?v=16"/>
+        </t>
+    </template>
+
+    <template id="display_auction_meeting_hud" inherit_id="auction_module.player_template_hud">
+        <xpath expr="//head" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_assets"/>
+        </xpath>
+        <xpath expr="//button[@id='fs-btn']" position="before">
+            <t t-call="ac_owner_connect.display_meeting_launch"/>
+        </xpath>
+        <xpath expr="//body" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_panel"/>
+        </xpath>
+    </template>
+
+    <template id="display_auction_meeting_manual" inherit_id="auction_module.player_sequence_selector">
+        <xpath expr="//head" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_assets"/>
+        </xpath>
+        <xpath expr="//button[@id='fsBtn']" position="before">
+            <t t-call="ac_owner_connect.display_meeting_launch"/>
+        </xpath>
+        <xpath expr="//body" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_panel"/>
+        </xpath>
+    </template>
+
+    <template id="display_auction_meeting_resume" inherit_id="auction_module.auction_resume_template">
+        <xpath expr="//head" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_assets"/>
+        </xpath>
+        <xpath expr="//header[hasclass('ar-head')]" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_launch"/>
+        </xpath>
+        <xpath expr="//body" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_panel"/>
+        </xpath>
+    </template>
+
+    <template id="display_auction_meeting_complete" inherit_id="auction_module.thank_you_template">
+        <xpath expr="//head" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_assets"/>
+        </xpath>
+        <xpath expr="//header[hasclass('ty-header')]" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_launch"/>
+        </xpath>
+        <xpath expr="//body" position="inside">
+            <t t-call="ac_owner_connect.display_meeting_panel"/>
+        </xpath>
+    </template>
+
+    <template id="auctioneer_console_floor" inherit_id="auction_auctioneer.auctioneer_console_template">
+        <xpath expr="//head" position="inside">
+            <link rel="stylesheet" href="/ac_owner_connect/static/src/css/connect_panel.css?v=6"/>
+        </xpath>
+        <xpath expr="//div[hasclass('ac-nav__right')]" position="inside">
+            <button type="button" class="ac-icon-btn ac-connect-launcher" id="acConnectLauncher">Chat</button>
+        </xpath>
+        <xpath expr="//div[@id='acLayout']" position="inside">
+            <aside class="ac-connect ac-connect--auctioneer" id="acConnect"
+                   t-att-data-tournament-id="tournament.id if tournament else 0"
+                   data-variant="dock">
+                <div class="ac-connect-bar">
+                    <span class="ac-connect-title">Floor chat</span>
+                    <span class="ac-connect-status" id="acConnectStatus">Chat for this auction</span>
+                    <button type="button" class="ac-connect-btn" id="acConnectOpen" hidden="hidden">Open chat</button>
+                    <button type="button" class="ac-connect-btn" id="acConnectEnd" hidden="hidden">Close chat</button>
+                </div>
+                <div class="ac-connect-body">
+                    <div class="ac-connect-roster" id="acConnectRoster"></div>
+                    <div class="ac-connect-log" id="acConnectLog"></div>
+                    <form class="ac-connect-form" id="acConnectForm">
+                        <textarea id="acConnectInput" maxlength="2000" placeholder="Type a message"></textarea>
+                        <button type="submit">Send</button>
+                    </form>
+                </div>
+            </aside>
+        </xpath>
+        <xpath expr="//script[contains(@src, 'auctioneer_console.js')]" position="after">
+            <script src="/ac_owner_connect/static/src/js/connect_panel.js?v=6"/>
+        </xpath>
+    </template>
+
+    <template id="owner_console_floor" inherit_id="auction_owner.owner_console_template">
+        <xpath expr="//head" position="inside">
+            <link rel="stylesheet" href="/ac_owner_connect/static/src/css/connect_panel.css?v=6"/>
+            <link rel="stylesheet" href="/ac_owner_connect/static/src/css/meeting.css?v=18"/>
+        </xpath>
+        <xpath expr="//nav[hasclass('oc-tab-bar')]" position="before">
+            <style>
+                nav.oc-tab-bar{
+                    display:grid !important;
+                    grid-template-columns:repeat(4, minmax(0, 1fr)) !important;
+                }
+                nav.oc-tab-bar .oc-tab-btn{
+                    min-width:0;
+                    padding:8px 2px 10px;
+                }
+                nav.oc-tab-bar .oc-tab-lbl{
+                    display:block;
+                    overflow:hidden;
+                    text-overflow:ellipsis;
+                    white-space:nowrap;
+                }
+            </style>
+        </xpath>
+        <xpath expr="//nav[hasclass('oc-tab-bar')]" position="inside">
+            <button type="button" class="oc-tab-btn" id="ocBtnFloor" onclick="acConnectOpenFloor(this)">
+                <span class="oc-tab-icon">&#x25CF;</span>
+                <span class="oc-tab-lbl">Meet</span>
+            </button>
+        </xpath>
+        <xpath expr="//main[hasclass('oc-main')]" position="inside">
+            <section id="ocTabFloor" class="oc-tab-pane">
+                <div class="ac-meet ac-meet--owner" id="acMeet"
+                     t-att-data-tournament-id="tournament.id if tournament else 0"
+                     data-variant="owner">
+                    <div class="ac-meet-bar">
+                        <span class="ac-meet-kicker">Auction Meeting Room</span>
+                        <span class="ac-meet-status" id="acMeetStatus">Meeting rooms for your tournament</span>
+                    </div>
+                    <div class="ac-meet-dash" id="acMeetDash"></div>
+                    <div class="ac-meet-live" id="acMeetLive" hidden="hidden"></div>
+                </div>
+                <div class="ac-connect ac-connect--owner" id="acConnect"
+                     t-att-data-tournament-id="tournament.id if tournament else 0"
+                     data-variant="tab">
+                    <div class="ac-connect-bar">
+                        <span class="ac-connect-title">Floor chat</span>
+                        <span class="ac-connect-status" id="acConnectStatus">Chat for this auction</span>
+                    </div>
+                    <div class="ac-connect-body">
+                        <div class="ac-connect-roster" id="acConnectRoster"></div>
+                        <div class="ac-connect-log" id="acConnectLog"></div>
+                        <form class="ac-connect-form" id="acConnectForm">
+                            <textarea id="acConnectInput" maxlength="2000" placeholder="Type a message"></textarea>
+                            <button type="submit">Send</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            <div class="ac-meet-mini ac-meet-mini--owner" id="acMeetMini" hidden="hidden"></div>
+        </xpath>
+        <xpath expr="//script[contains(@src, 'owner_console.js')]" position="after">
+            <script src="/ac_owner_connect/static/src/js/connect_tab.js?v=7"/>
+            <script src="/ac_owner_connect/static/src/js/connect_panel.js?v=6"/>
+            <script src="/ac_owner_connect/static/src/js/meeting_app.js?v=16"/>
+        </xpath>
+    </template>
+
+</odoo>

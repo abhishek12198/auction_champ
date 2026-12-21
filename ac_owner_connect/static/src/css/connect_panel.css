@@ -1,0 +1,284 @@
+/* Floor dock. Auctioneer column sits beside the team desk.
+   Owner call stays mounted when the Floor tab is closed. */
+
+nav.oc-tab-bar {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+nav.oc-tab-bar .oc-tab-btn {
+    min-width: 0;
+}
+
+nav.oc-tab-bar .oc-tab-lbl {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ac-connect-launcher {
+    display: none;
+}
+
+.ac-connect {
+    min-width: 0;
+    color: inherit;
+    font: inherit;
+}
+
+.ac-connect-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+}
+
+.ac-connect-title {
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+}
+
+.ac-connect-status {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.75rem;
+    opacity: 0.85;
+}
+
+.ac-connect-btn,
+.ac-connect-form button {
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-weight: 700;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.ac-connect-jitsi {
+    height: 180px;
+    background: #0e1726;
+    min-height: 0;
+}
+
+.ac-connect-stage {
+    position: relative;
+    min-height: 168px;
+    background: #0e1726;
+}
+
+.ac-connect-call {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    transform: translate(-50%, -50%);
+    min-width: 140px;
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+}
+
+.ac-connect-stage.is-live .ac-connect-call {
+    display: none;
+}
+
+.ac-connect-jitsi iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.ac-connect-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+}
+
+.ac-connect-roster {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 10px;
+    max-height: 72px;
+    overflow: auto;
+}
+
+.ac-connect-person {
+    font-size: 0.68rem;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 2px 8px;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+}
+
+.ac-connect-person.is-on {
+    border-color: #1f9d55;
+}
+
+.ac-connect-log {
+    flex: 1;
+    overflow: auto;
+    padding: 6px 10px 8px;
+    min-height: 80px;
+}
+
+.ac-connect-line {
+    margin: 0 0 8px;
+}
+
+.ac-connect-line strong {
+    display: block;
+    font-size: 0.72rem;
+}
+
+.ac-connect-line span {
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.ac-connect-form {
+    display: flex;
+    gap: 6px;
+    padding: 8px 10px 10px;
+}
+
+.ac-connect-form textarea {
+    flex: 1;
+    resize: none;
+    min-height: 44px;
+    max-height: 96px;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 16px;
+    pointer-events: auto;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+/* Auctioneer dock: third column, not over the team buttons. */
+@media (min-width: 901px) {
+    body.ac-body .ac-layout {
+        grid-template-columns: minmax(260px, 32%) minmax(0, 1fr) 300px;
+    }
+    .ac-connect--auctioneer {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+        border-left: 1px solid var(--ac-line, rgba(255, 255, 255, 0.12));
+        background: var(--ac-panel, #121a24);
+    }
+}
+
+@media (max-width: 900px) {
+    .ac-connect-launcher {
+        display: inline-flex;
+    }
+    .ac-connect--auctioneer {
+        display: none;
+        position: fixed;
+        top: 56px;
+        right: 0;
+        bottom: 32px;
+        width: min(320px, 92vw);
+        z-index: 45;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--ac-panel, #121a24);
+        border-left: 1px solid var(--ac-line, rgba(255, 255, 255, 0.12));
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.28);
+    }
+    .ac-connect--auctioneer.is-open {
+        display: flex;
+    }
+}
+
+.ac-connect--auctioneer .ac-connect-help {
+    color: inherit;
+}
+
+.ac-connect--auctioneer .ac-connect-btn,
+.ac-connect--auctioneer .ac-connect-form button {
+    background: var(--ac-gold, #e0b15a);
+    color: #1a1408;
+}
+
+.ac-connect--auctioneer .ac-connect-form textarea {
+    background: rgba(0, 0, 0, 0.25);
+    color: inherit;
+    border: 1px solid var(--ac-line, rgba(255, 255, 255, 0.16));
+}
+
+/* Floor tab covers the console so Join call and the message box are on screen. */
+nav.oc-tab-bar {
+    z-index: 60 !important;
+}
+
+#ocTabFloor:not(.oc-tab-active) {
+    display: none !important;
+}
+
+#ocTabFloor.oc-tab-active {
+    display: flex !important;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom));
+    z-index: 50;
+    margin: 0;
+    max-height: none;
+    overflow: auto;
+    background: #f4f7fb;
+    padding: 12px;
+}
+
+.ac-connect-help {
+    margin: 0 0 10px;
+    font-size: 0.84rem;
+    line-height: 1.35;
+    color: #17304f;
+}
+
+.ac-connect--owner {
+    background: #fff;
+    color: #17304f;
+    border: 1px solid #d5e0ee;
+    box-shadow: 0 8px 24px rgba(18, 36, 63, 0.12);
+    border-radius: 16px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+#ocTabFloor.oc-tab-active .ac-connect-jitsi,
+.ac-connect-jitsi {
+    height: 180px;
+}
+
+.ac-connect--owner .ac-connect-btn,
+.ac-connect--owner .ac-connect-form button {
+    background: #1565c0;
+    color: #fff;
+}
+
+.ac-connect--owner .ac-connect-form textarea {
+    border: 1px solid #d5e0ee;
+    color: #17304f;
+    background: #fff;
+}
+
+.ac-connect--owner .ac-connect-form {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+}

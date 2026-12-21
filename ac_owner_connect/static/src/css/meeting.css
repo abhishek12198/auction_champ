@@ -1,0 +1,557 @@
+/* AuctionChamp audio meeting rooms. Owner console uses the light navy theme.
+   Player Showcase uses a floating Meeting Room Control dock. */
+
+.ac-meet {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ac-meet-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.ac-meet-kicker {
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-size: 0.72rem;
+}
+
+.ac-meet-status {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.75rem;
+    opacity: 0.82;
+}
+
+.ac-meet-dash,
+.ac-meet-live {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ac-meet-dash[hidden],
+.ac-meet-live[hidden] {
+    display: none !important;
+}
+
+.ac-meet-card,
+.ac-meet-person,
+.ac-meet-form {
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.ac-meet-card h3,
+.ac-meet-live h3 {
+    margin: 0 0 4px;
+    font-size: 0.95rem;
+}
+
+.ac-meet-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 0.72rem;
+    opacity: 0.85;
+}
+
+.ac-meet-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-weight: 700;
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ac-meet-pill.is-live { background: #1e9e55; color: #fff; }
+.ac-meet-pill.is-draft { background: #e8b84a; color: #1a1408; }
+.ac-meet-pill.is-ended { background: #8a97ab; color: #fff; }
+
+.ac-meet-actions,
+.ac-meet-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.ac-meet-controls--call {
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 999px;
+}
+
+.ac-meet-icon-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12);
+}
+
+.ac-meet-icon-btn:focus-visible {
+    outline: 2px solid #8fb7ea;
+    outline-offset: 2px;
+}
+
+.ac-meet-ico {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    display: block;
+}
+
+.ac-meet-ico path {
+    fill: currentColor;
+}
+
+.ac-meet-icon-btn.is-leave {
+    background: #d32f3a;
+    color: #fff;
+}
+
+.ac-meet-icon-btn.is-muted {
+    background: #d32f3a;
+    color: #fff;
+}
+
+.ac-meet-icon-btn.is-hand {
+    background: #e8b84a;
+    color: #1a1408;
+}
+
+.ac-meet-btn {
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-weight: 700;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.ac-meet-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ac-meet-btn--danger { background: #d32f3a; color: #fff; }
+.ac-meet-btn--ok { background: #1e9e55; color: #fff; }
+
+.ac-meet-form label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin: 6px 0 3px;
+}
+
+.ac-meet-form input,
+.ac-meet-form select,
+.ac-meet-form textarea {
+    width: 100%;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font: inherit;
+    font-size: 16px;
+}
+
+.ac-meet-people {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 280px;
+    overflow: auto;
+}
+
+.ac-meet-person {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+}
+
+.ac-meet-person.is-speaking {
+    outline: 2px solid #1e9e55;
+}
+
+.ac-meet-person.is-hand {
+    outline: 2px solid #e8b84a;
+}
+
+.ac-meet-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #d5e0ee;
+}
+
+.ac-meet-person strong {
+    display: block;
+    font-size: 0.8rem;
+}
+
+.ac-meet-person span {
+    display: block;
+    font-size: 0.68rem;
+    opacity: 0.8;
+}
+
+.ac-meet-person-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.ac-meet-hero {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.ac-meet-hero img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.ac-meet-note {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.ac-meet-mini {
+    position: fixed;
+    right: 12px;
+    bottom: 18px;
+    z-index: 70;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 6px;
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.ac-meet-mini[hidden] { display: none !important; }
+
+.ac-meet--owner .ac-meet-card,
+.ac-meet--owner .ac-meet-person,
+.ac-meet--owner .ac-meet-form,
+.ac-meet-mini--owner {
+    background: #fff;
+    color: #17304f;
+    border: 1px solid #d5e0ee;
+}
+
+.ac-meet-mini--owner {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.ac-meet-mini--owner.is-dragging {
+    cursor: grabbing;
+}
+
+.ac-meet--owner .ac-meet-btn,
+.ac-meet-mini--owner .ac-meet-btn {
+    background: #1565c0;
+    color: #fff;
+}
+
+.ac-meet--owner .ac-meet-controls--call {
+    background: #eef3f9;
+}
+
+.ac-meet--owner .ac-meet-icon-btn,
+.ac-meet-mini--owner .ac-meet-icon-btn {
+    background: #fff;
+    color: #17304f;
+    border: 1px solid #d5e0ee;
+}
+
+.ac-meet--owner .ac-meet-icon-btn.is-live,
+.ac-meet-mini--owner .ac-meet-icon-btn.is-live {
+    background: #1565c0;
+    color: #fff;
+    border-color: #1565c0;
+}
+
+.ac-meet--owner .ac-meet-icon-btn.is-muted,
+.ac-meet--owner .ac-meet-icon-btn.is-leave,
+.ac-meet-mini--owner .ac-meet-icon-btn.is-muted,
+.ac-meet-mini--owner .ac-meet-icon-btn.is-leave {
+    background: #d32f3a;
+    color: #fff;
+    border-color: #d32f3a;
+}
+
+.ac-meet--owner .ac-meet-icon-btn.is-hand {
+    background: #e8b84a;
+    color: #1a1408;
+    border-color: #e8b84a;
+}
+
+.ac-meet--owner .ac-meet-form input,
+.ac-meet--owner .ac-meet-form select,
+.ac-meet--owner .ac-meet-form textarea {
+    border: 1px solid #d5e0ee;
+    background: #fff;
+    color: #17304f;
+}
+
+.ac-meet-launch {
+    position: static;
+    z-index: 22;
+    flex: 0 0 auto;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    padding: 0 12px;
+    font-weight: 800;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--hud-action, var(--gold, var(--accent, #e0b15a)));
+    color: var(--hud-action-ink, var(--ink-on-accent, var(--btn-htx, #1a1408)));
+    box-shadow: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.ac-meet-launch:hover {
+    filter: brightness(1.06);
+}
+
+.ac-meet-launch[aria-expanded="true"] {
+    box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 224, 177, 90), 0.45);
+}
+
+.ac-meet-launch-count {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.18);
+    font-size: 10px;
+    letter-spacing: 0;
+}
+
+.ac-meet-owners {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 0 10px;
+}
+
+.ac-meet-owners-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ac-meet-owners-head strong {
+    font-size: 0.82rem;
+}
+
+.ac-meet-owners-head span {
+    font-size: 0.72rem;
+    opacity: 0.8;
+}
+
+.ac-meet-owner {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.ac-meet-owner strong,
+.ac-meet-owner span {
+    display: block;
+}
+
+.ac-meet-owner strong {
+    font-size: 0.8rem;
+}
+
+.ac-meet-owner span {
+    font-size: 0.68rem;
+    opacity: 0.8;
+}
+
+.ac-meet-owner em {
+    font-style: normal;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ac-meet-owner.is-online em {
+    color: #3dcc7a;
+}
+
+.ac-meet-owner.is-offline em {
+    color: #9aa8b8;
+}
+
+.ac-meet-owner.is-online .ac-meet-avatar {
+    box-shadow: 0 0 0 2px #3dcc7a;
+}
+
+.hud-header-controls .ac-meet-launch,
+.mq-hr .ac-meet-launch,
+.ar-head .ac-meet-launch,
+.ty-header .ac-meet-launch {
+    align-self: center;
+}
+
+.hud-header-controls .ac-meet-launch {
+    height: 36px;
+    border-radius: 12px;
+    padding: 0 14px;
+    font-size: 10px;
+}
+
+.ac-meet--display {
+    display: none;
+    position: fixed;
+    top: 96px;
+    right: 16px;
+    left: auto;
+    bottom: auto;
+    z-index: 11010;
+    width: min(392px, calc(100vw - 24px));
+    max-height: min(74vh, 680px);
+    overflow: auto;
+    padding: 12px;
+    border-radius: 16px;
+    background: #121a24;
+    color: #f4efe4;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+}
+
+.ac-meet--display.is-open {
+    display: flex;
+}
+
+.ac-meet-close {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.ac-meet--display .ac-meet-card,
+.ac-meet--display .ac-meet-person,
+.ac-meet--display .ac-meet-owner,
+.ac-meet--display .ac-meet-form,
+.ac-meet-mini--display {
+    background: #1a2430;
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ac-meet--display .ac-meet-btn,
+.ac-meet-mini--display .ac-meet-btn {
+    background: #e0b15a;
+    color: #1a1408;
+}
+
+.ac-meet--display .ac-meet-controls--call {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.ac-meet--display .ac-meet-icon-btn,
+.ac-meet-mini--display .ac-meet-icon-btn {
+    background: #243140;
+    color: #f4efe4;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.ac-meet--display .ac-meet-icon-btn.is-live,
+.ac-meet-mini--display .ac-meet-icon-btn.is-live {
+    background: #e0b15a;
+    color: #1a1408;
+    border-color: #e0b15a;
+}
+
+.ac-meet--display .ac-meet-icon-btn.is-muted,
+.ac-meet--display .ac-meet-icon-btn.is-leave,
+.ac-meet-mini--display .ac-meet-icon-btn.is-muted,
+.ac-meet-mini--display .ac-meet-icon-btn.is-leave {
+    background: #d32f3a;
+    color: #fff;
+    border-color: #d32f3a;
+}
+
+.ac-meet--display .ac-meet-form input,
+.ac-meet--display .ac-meet-form select,
+.ac-meet--display .ac-meet-form textarea {
+    background: rgba(0, 0, 0, 0.25);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.ac-meet-mini--display {
+    top: 96px;
+    right: 16px;
+    left: auto;
+    bottom: auto;
+    z-index: 11020;
+}
+
+#acMeetLive audio { display: none; }
+
+@media (max-width: 900px) {
+    .ac-meet-mini--owner {
+        bottom: calc(70px + env(safe-area-inset-bottom));
+    }
+    .hud-header-controls .ac-meet-launch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        padding: 0 8px;
+        font-size: 11px;
+        line-height: 1;
+        border-radius: 10px;
+    }
+    .ac-meet-mini--display {
+        top: 132px;
+        right: 10px;
+    }
+    .ac-meet--display {
+        top: 132px;
+        right: 10px;
+    }
+}

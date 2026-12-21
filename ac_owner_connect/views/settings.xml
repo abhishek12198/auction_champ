@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_ac_owner_connect" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.ac.owner.connect</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('settings')]" position="inside">
+                <div class="app_settings_block" data-string="Owner Connect" string="Owner Connect" data-key="ac_owner_connect">
+                    <h2>Owner Connect</h2>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_connect_livekit_url"/>
+                                <div class="text-muted">
+                                    Browser URL of your LiveKit server, for example wss://livekit.example.com.
+                                    LIVEKIT_URL overrides this setting.
+                                </div>
+                                <field name="ac_connect_livekit_url" placeholder="wss://livekit.example.com"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_connect_livekit_api_url"/>
+                                <div class="text-muted">
+                                    Optional HTTP URL used by Odoo to manage rooms. Leave empty to derive it from the LiveKit URL.
+                                </div>
+                                <field name="ac_connect_livekit_api_url" placeholder="http://127.0.0.1:7880"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_connect_livekit_api_key"/>
+                                <div class="text-muted">Same value as the LiveKit API key. LIVEKIT_API_KEY overrides this setting.</div>
+                                <field name="ac_connect_livekit_api_key"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_connect_livekit_api_secret"/>
+                                <div class="text-muted">Never sent to the browser. LIVEKIT_API_SECRET overrides this setting.</div>
+                                <field name="ac_connect_livekit_api_secret" password="True"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

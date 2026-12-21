@@ -1,0 +1,34 @@
+port: 7880
+bind_addresses:
+  - "0.0.0.0"
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  use_external_ip: true
+  turn_servers:
+    - host: turn.example.com
+      port: 3478
+      protocol: udp
+      username: auctionchamp
+      credential: change-me-turn
+
+redis: {}
+
+keys:
+  APIauctionchamp: change-me-livekit-secret-change-me
+
+room:
+  auto_create: false
+  empty_timeout: 1800
+  departure_timeout: 60
+  enable_remote_unmute: false
+
+webhook:
+  api_key: APIauctionchamp
+  urls:
+    - https://auction.example.com/ac_owner_connect/livekit/webhook
+
+logging:
+  level: info

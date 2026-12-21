@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ac_connect_session_system,ac.connect.session.system,model_ac_connect_session,base.group_system,1,1,1,1
+access_ac_connect_presence_system,ac.connect.presence.system,model_ac_connect_presence,base.group_system,1,1,1,1
+access_ac_meeting_room_system,ac.meeting.room.system,model_ac_meeting_room,base.group_system,1,1,1,1
+access_ac_meeting_participant_system,ac.meeting.participant.system,model_ac_meeting_participant,base.group_system,1,1,1,1
+access_ac_meeting_activity_system,ac.meeting.activity.system,model_ac_meeting_activity,base.group_system,1,1,1,1
