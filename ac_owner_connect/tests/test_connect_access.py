@@ -238,3 +238,15 @@ class TestConnectAccess(TransactionCase):
         with patch.object(type(meeting), '_live_snapshot', return_value=(False, {})):
             fallback = self.Meeting.with_user(self.auctioneer).meeting_state(self.tournament_a)
         self.assertTrue(fallback['owners'][0]['online'])
+
+    def test_missing_livekit_room_is_detected(self):
+        client = self.env['ac.livekit.client']
+        missing = Exception('requested room does not exist')
+        missing.status = 404
+        missing.code = 'not_found'
+        self.assertTrue(client._is_missing_room(missing))
+        participant_missing = Exception('requested participant does not exist')
+        participant_missing.status = 404
+        participant_missing.code = 'not_found'
+        self.assertFalse(client._is_missing_room(participant_missing))
+        self.assertFalse(client._is_missing_room(Exception('connection refused')))

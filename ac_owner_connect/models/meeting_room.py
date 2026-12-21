@@ -247,7 +247,11 @@ class MeetingRoom(models.Model):
             return cache[self.id]
         result = (False, {})
         if self.state == 'live' and self.env['ac.livekit.client'].configured():
-            ok, rows = self.env['ac.livekit.client'].list_participants_checked(self.room_uid)
+            ok, rows = self.env['ac.livekit.client'].list_participants_checked(
+                self.room_uid,
+                recreate=True,
+                max_participants=self.maximum_participants,
+            )
             if ok:
                 mapping = {}
                 for info in rows:
@@ -529,6 +533,8 @@ class MeetingRoom(models.Model):
         LiveKit = self.env['ac.livekit.client']
         if not LiveKit.configured() or not LiveKit.sdk_available():
             return {'ok': False, 'error': 'Meeting service is unavailable.'}
+        if not LiveKit.ensure_room(meeting.room_uid, meeting.maximum_participants):
+            raise UserError(_('The meeting service is unavailable. Try again shortly.'))
         live_rows = LiveKit.list_participants(meeting.room_uid)
         identity = meeting._identity_for(self.env.user)
         already = any(row.identity == identity for row in live_rows)

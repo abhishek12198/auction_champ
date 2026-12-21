@@ -12,6 +12,10 @@ _logger = logging.getLogger(__name__)
 TOKEN_TTL = timedelta(minutes=15)
 
 
+class LiveKitRoomMissing(UserError):
+    """Raised when LiveKit has no room for a meeting that Odoo still marks live."""
+
+
 def _import_livekit():
     try:
         from livekit import api as livekit_api
@@ -131,6 +135,17 @@ class LivekitClient(models.AbstractModel):
             loop.close()
 
     @api.model
+    def _is_missing_room(self, err):
+        status = getattr(err, 'status', 0) or 0
+        code = str(getattr(err, 'code', '') or '').lower()
+        message = str(getattr(err, 'message', None) or err or '').lower()
+        if 'participant' in message:
+            return False
+        if 'room does not exist' in message or 'room not found' in message:
+            return True
+        return status == 404 and code in ('not_found', 'notfound') and 'room' in message
+
+    @api.model
     def _with_api(self, callback):
         livekit_api = _import_livekit()
         if not livekit_api:
@@ -152,7 +167,9 @@ class LivekitClient(models.AbstractModel):
             return self._run(_inner())
         except UserError:
             raise
-        except Exception:
+        except Exception as err:
+            if self._is_missing_room(err):
+                raise LiveKitRoomMissing('The meeting room is not open on the meeting service.')
             _logger.exception('LiveKit API request failed')
             raise UserError('The meeting service is unavailable. Try again shortly.')
 
@@ -168,6 +185,16 @@ class LivekitClient(models.AbstractModel):
         return self._with_api(_cb)
 
     @api.model
+    def ensure_room(self, room_uid, max_participants):
+        try:
+            return self.create_room(room_uid, max_participants)
+        except LiveKitRoomMissing:
+            raise
+        except UserError:
+            _logger.info('LiveKit room %s could not be reopened', room_uid)
+            return False
+
+    @api.model
     def delete_room(self, room_uid):
         def _cb(livekit_api, client):
             return client.room.delete_room(livekit_api.DeleteRoomRequest(room=room_uid))
@@ -178,13 +205,20 @@ class LivekitClient(models.AbstractModel):
             return False
 
     @api.model
-    def list_participants_checked(self, room_uid):
+    def list_participants_checked(self, room_uid, recreate=False, max_participants=0):
         def _cb(livekit_api, client):
             return client.room.list_participants(
                 livekit_api.ListParticipantsRequest(room=room_uid),
             )
         try:
             result = self._with_api(_cb)
+        except LiveKitRoomMissing:
+            if not recreate:
+                return True, []
+            if self.ensure_room(room_uid, max_participants):
+                _logger.info('Reopened missing LiveKit room %s', room_uid)
+                return True, []
+            return False, []
         except UserError:
             return False, []
         return True, list(getattr(result, 'participants', []) or [])
