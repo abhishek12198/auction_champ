@@ -634,7 +634,6 @@
         if (!liveEl || !state.joined || !state.meeting) return;
         dashEl.hidden = true;
         liveEl.hidden = false;
-        setDockOpen(true);
         var people = mergeParticipants();
         var html = '<div class="ac-meet-hero">';
         html += '<img class="ac-meet-avatar" src="' + escapeHtml((state.meeting && state.photo) || '') + '" alt=""/>';

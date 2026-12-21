@@ -1109,3 +1109,105 @@ html[data-theme="blackberry"] .hud-next-btn:hover {
     color: #e4d8f8;
     border: 1px solid rgba(167, 123, 255, .30);
 }
+
+/* Small screens: keep the tournament title on its own row, then line the
+   header actions up as one even strip. A long name must not squeeze into
+   a one-word column beside Pause / Dashboard / Meeting. */
+@media (max-width: 900px) {
+    html body .hud-header {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        padding: 10px 12px 12px !important;
+        height: auto !important;
+    }
+    html body .hud-powered { display: none !important; }
+    html body .hud-logo-center {
+        order: 1;
+        width: 100%;
+        flex: 0 0 auto;
+        justify-content: flex-start !important;
+        align-items: center;
+        gap: 10px;
+    }
+    html body .hud-logo-center .tourn-logo {
+        max-height: 40px;
+        max-width: 40px;
+    }
+    html body .hud-tourn-info {
+        flex: 1 1 auto;
+        min-width: 0;
+        align-items: flex-start !important;
+    }
+    html body .hud-tourn-name {
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden !important;
+        white-space: normal !important;
+        text-overflow: ellipsis !important;
+        font-size: .95rem !important;
+        line-height: 1.15 !important;
+        letter-spacing: .04em !important;
+        max-width: 100% !important;
+        text-align: left !important;
+    }
+    html body .hud-tourn-desc {
+        display: block;
+        margin-top: 2px;
+        max-width: 100% !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: left !important;
+        font-size: .68rem !important;
+        letter-spacing: .06em;
+    }
+    html body .hud-tourn-logo {
+        order: 2;
+        width: 100% !important;
+        flex: 0 0 auto;
+    }
+    html body .hud-header-controls {
+        display: flex !important;
+        width: 100%;
+        justify-content: stretch;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+    html body .hud-header-controls > .hud-hdr-drawer-btn:not(.hud-dash-btn),
+    html body:has(#acLiveBidPad) .hud-header-controls #ac-break-btn,
+    html body .hud-header-controls #ac-break-btn,
+    html body .hud-header-controls #ac-break-btn.ac-break-btn-fixed,
+    html body:has(#acLiveBidPad) .hud-header-controls a.hud-dash-btn,
+    html body .hud-header-controls a.hud-dash-btn.hud-hdr-drawer-btn,
+    html body .hud-header-controls .ac-meet-launch {
+        box-sizing: border-box !important;
+        flex: 1 1 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        max-height: 36px !important;
+        padding: 0 8px !important;
+        border-radius: 10px !important;
+        font-size: 11px !important;
+        line-height: 1 !important;
+        letter-spacing: .04em;
+        white-space: nowrap;
+        justify-content: center;
+        align-items: center;
+        align-self: stretch;
+    }
+    html body:has(#acLiveBidPad) .hud-header-controls #ac-break-btn,
+    html body .hud-header-controls #ac-break-btn,
+    html body .hud-header-controls #ac-break-btn.ac-break-btn-fixed,
+    html body:has(#acLiveBidPad) .hud-header-controls a.hud-dash-btn,
+    html body .hud-header-controls a.hud-dash-btn.hud-hdr-drawer-btn,
+    html body .hud-header-controls .ac-meet-launch {
+        display: inline-flex !important;
+    }
+}

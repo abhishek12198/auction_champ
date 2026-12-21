@@ -25,7 +25,7 @@
                 <div class="ac-meet-live" id="acMeetLive" hidden="hidden"></div>
             </aside>
             <div class="ac-meet-mini ac-meet-mini--display" id="acMeetMini" hidden="hidden"></div>
-            <script src="/ac_owner_connect/static/src/js/meeting_app.js?v=16"/>
+            <script src="/ac_owner_connect/static/src/js/meeting_app.js?v=17"/>
         </t>
     </template>
 
@@ -172,7 +172,7 @@
         <xpath expr="//script[contains(@src, 'owner_console.js')]" position="after">
             <script src="/ac_owner_connect/static/src/js/connect_tab.js?v=7"/>
             <script src="/ac_owner_connect/static/src/js/connect_panel.js?v=6"/>
-            <script src="/ac_owner_connect/static/src/js/meeting_app.js?v=16"/>
+            <script src="/ac_owner_connect/static/src/js/meeting_app.js?v=17"/>
         </xpath>
     </template>
 
