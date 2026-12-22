@@ -17,7 +17,7 @@
 ##############################################################################
 
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from ..models.auction_team_player import _get_default_player_photo
 
 
@@ -33,6 +33,9 @@ class AuctionPlayerRegisterWizard(models.TransientModel):
     )
     enable_jersey_section = fields.Boolean(
         related='tournament_id.enable_jersey_section', readonly=True,
+    )
+    enable_track_section = fields.Boolean(
+        related='tournament_id.enable_track_section', readonly=True,
     )
     sl_no = fields.Integer(string='Sl No')
     name = fields.Char(string='Name of the player', required=True)
@@ -162,8 +165,11 @@ class AuctionPlayerRegisterWizard(models.TransientModel):
                 'jersy_number': self.jersy_number or False,
                 'jersy_size': self.jersy_size or False,
                 'jersy_sleeve': self.jersy_sleeve or 'HS',
-                'track_size': self.track_size or False,
             })
+        if self.enable_track_section:
+            if not self.track_size:
+                raise UserError(_('Track size is required. Please select a track size.'))
+            vals['track_size'] = self.track_size
         if self.tournament_type == 'football':
             vals.update({
                 'dominant_position_id': self.dominant_position_id.id or False,

@@ -9252,6 +9252,7 @@ class Auction(http.Controller):
                 'rules_regulations': _str('rules_regulations'),
                 'payment_instruction': _str('payment_instruction'),
                 'enable_jersey_section': bool(post.get('enable_jersey_section')),
+                'enable_track_section': bool(post.get('enable_track_section')),
                 'player_address_required': bool(post.get('player_address_required')),
                 'player_contact_unique': bool(post.get('player_contact_unique')),
                 # Contact unmask requires privacy agreement in Tournament Master — never enable from public form.
@@ -11110,9 +11111,14 @@ def _build_player_vals_from_post(request, tournament, locked_tier=None):
             raise ValueError("Jersey size is required. Please select a jersey size.")
         sleeve = (post.get('jersy_sleeve') or 'HS').strip().upper()
         vals['jersy_sleeve'] = sleeve if sleeve in ('HS', 'FS') else 'HS'
+
+    # Track size is independent of jersey and required only when Track Included is on.
+    if tournament and tournament.enable_track_section:
         track_size = (post.get('track_size') or '').strip().upper()
         allowed_track = {'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '4XL'}
-        vals['track_size'] = track_size if track_size in allowed_track else False
+        if track_size not in allowed_track:
+            raise ValueError("Track size is required. Please select a track size.")
+        vals['track_size'] = track_size
 
     if tournament and tournament.other_attribute_label_ids:
         commands = []

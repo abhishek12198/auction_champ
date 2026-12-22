@@ -475,6 +475,11 @@ class AuctionTournament(models.Model):
         default=False,
         help="Show jersey customization fields (jersey name, number, size) in the public player registration form."
     )
+    enable_track_section = fields.Boolean(
+        "Track Included",
+        default=False,
+        help="Show Track Size as a required field on the public player registration form."
+    )
     enable_org_id_registration = fields.Boolean(
         string="Show Org ID# in Registration",
         default=False,
@@ -2022,7 +2027,7 @@ class AuctionTournament(models.Model):
                 'automatic_sold_unsold',
                 'projector_screen_idle_min', 'live_board_screen_idle_min',
                 'bid_summary_screen_idle_min',
-                'enable_jersey_section', 'point_unit_id',
+                'enable_jersey_section', 'enable_track_section', 'point_unit_id',
                 'whatsapp_group_link',
                 # dice / player-selector
                 'dice_state', 'dice_result',
@@ -4622,7 +4627,7 @@ class AuctionTournament(models.Model):
         'sold_display_seconds', 'next_player_countdown',
         'owner_bid_timer_seconds',
         'automatic_sold_unsold',
-        'enable_jersey_section', 'point_unit_id',
+        'enable_jersey_section', 'enable_track_section', 'point_unit_id',
         'whatsapp_group_link',
     }
 
@@ -4945,6 +4950,7 @@ class AuctionTournament(models.Model):
             'jersey': jersey_count,
             'team_count': team_count,
             'enable_jersey': bool(rec.enable_jersey_section),
+            'enable_track': bool(rec.enable_track_section),
             'appearance': algo,
             'sold_seconds': rec.sold_display_seconds or 0,
             'next_countdown': rec.next_player_countdown or 0,

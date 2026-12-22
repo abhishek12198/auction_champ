@@ -285,6 +285,21 @@
                     </div>
                 </div>
 
+                <!-- Track -->
+                <div class="tr-toggle-row" style="margin-bottom:10px;">
+                    <label class="tr-toggle">
+                        <input type="checkbox" name="enable_track_section" value="1" id="trackToggle"/>
+                        <span class="tr-toggle-track"/>
+                    </label>
+                    <div class="tr-toggle-text">
+                        <strong>Track Included</strong>
+                        <span>
+                            Enable if your tournament committee provides tracks to players.
+                            This adds a required Track Size field to the player registration form.
+                        </span>
+                    </div>
+                </div>
+
                 <!-- Address required -->
                 <div class="tr-toggle-row" style="margin-bottom:10px;">
                     <label class="tr-toggle">

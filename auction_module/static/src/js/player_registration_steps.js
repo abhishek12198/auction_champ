@@ -288,6 +288,7 @@
         }
         if (el.id === 'jerseySize' || el.name === 'jersy_size') return 'Jersey size';
         if (el.id === 'jerseySleeve' || el.name === 'jersy_sleeve') return 'Sleeve';
+        if (el.id === 'trackSize' || el.name === 'track_size') return 'Track size';
         if (el.name === 'role') return 'Role';
         if (el.type === 'radio' || el.type === 'checkbox') {
             var group = el.closest('.reg-extra-q');

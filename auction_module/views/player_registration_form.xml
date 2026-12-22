@@ -1452,9 +1452,22 @@
                             <option value="FS">FS — Full Sleeve</option>
                         </select>
                     </div>
+                </div>
+            </div>
+            </t>
+
+            <t t-if="tournament and tournament.enable_track_section">
+            <div class="reg-section" id="trackSection" data-reg-step="2">
+                <div class="reg-section-header">
+                    <div class="reg-section-strip"/>
+                    <h3>Track Size <span class="req">*</span></h3>
+                    <span class="reg-section-icon">👖</span>
+                    <span class="reg-section-num">05</span>
+                </div>
+                <div class="reg-grid">
                     <div>
-                        <label class="reg-label" for="trackSize">Track Size <span class="reg-opt">(optional)</span></label>
-                        <select id="trackSize" name="track_size" class="reg-select">
+                        <label class="reg-label" for="trackSize">Track Size <span class="req">*</span></label>
+                        <select id="trackSize" name="track_size" class="reg-select" required="required">
                             <option value="">— Select Size —</option>
                             <option value="S">S</option>
                             <option value="M">M</option>
@@ -2525,6 +2538,8 @@
                         labelText = 'Jersey size is required. Please select a jersey size.';
                     } else if (first.id === 'jerseySleeve' || first.name === 'jersy_sleeve') {
                         labelText = 'Sleeve is required. Please select HS or FS.';
+                    } else if (first.id === 'trackSize' || first.name === 'track_size') {
+                        labelText = 'Track size is required. Please select a track size.';
                     } else {
                     var lbl = form.querySelector('label[for="' + (first.id || '') + '"]');
                     if (lbl) {
@@ -3132,7 +3147,7 @@
 </script>
 <script src="/auction_module/static/src/js/auction_sse_client.js"></script>
 <script src="/auction_module/static/src/js/player_registration_roster.js?v=1.5.661"></script>
-<script src="/auction_module/static/src/js/player_registration_steps.js?v=1.5.989"></script>
+<script src="/auction_module/static/src/js/player_registration_steps.js?v=1.5.1144"></script>
 
 </body>
 </html>

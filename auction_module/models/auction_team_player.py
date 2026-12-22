@@ -386,6 +386,10 @@ class AuctionTeamPlayer(models.Model):
         related='tournament_id.enable_jersey_section',
         string='Jersey Included',
     )
+    enable_track_section = fields.Boolean(
+        related='tournament_id.enable_track_section',
+        string='Track Included',
+    )
     assigned_team_id = fields.Many2one('auction.team', 'Team')
     icon_player = fields.Boolean("Key Player")
     is_on_stage = fields.Boolean("Currently on Stage", default=False, index=True,
@@ -438,7 +442,7 @@ class AuctionTeamPlayer(models.Model):
             ('4XL', '4XL'),
         ],
         string='Track Size',
-        help='Optional track size collected with jersey details.',
+        help='Track size collected when Track Included is enabled on the tournament.',
     )
     blood_group = fields.Char("Blood Group")
     p_type =   fields.Char("Type")

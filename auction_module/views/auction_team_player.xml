@@ -507,6 +507,7 @@
                         <field name="tournament_id" invisible="1"/>
                         <field name="tournament_type" invisible="1"/>
                         <field name="enable_jersey_section" invisible="1"/>
+                        <field name="enable_track_section" invisible="1"/>
                         <field name="has_extra_attributes" invisible="1"/>
                         <field name="tournament_need_id_card" invisible="1"/>
                         <field name="photo_url" invisible="1"/>
@@ -671,14 +672,19 @@
                             </page>
                             <page string="Jersey Details"
                                   groups="auction_module.group_auction_jersey_view"
-                                  attrs="{'invisible': [('enable_jersey_section', '=', False)]}">
+                                  attrs="{'invisible': ['&amp;', ('enable_jersey_section', '=', False), ('enable_track_section', '=', False)]}">
                                 <group>
                                     <group string="Jersey">
-                                        <field name="jersy_name"   string="Name on Jersey"/>
-                                        <field name="jersy_number" string="Jersey Number"/>
-                                        <field name="jersy_size"   string="Jersey Size"/>
-                                        <field name="jersy_sleeve" string="Sleeve"/>
-                                        <field name="track_size"   string="Track Size"/>
+                                        <field name="jersy_name"   string="Name on Jersey"
+                                               attrs="{'invisible': [('enable_jersey_section', '=', False)]}"/>
+                                        <field name="jersy_number" string="Jersey Number"
+                                               attrs="{'invisible': [('enable_jersey_section', '=', False)]}"/>
+                                        <field name="jersy_size"   string="Jersey Size"
+                                               attrs="{'invisible': [('enable_jersey_section', '=', False)]}"/>
+                                        <field name="jersy_sleeve" string="Sleeve"
+                                               attrs="{'invisible': [('enable_jersey_section', '=', False)]}"/>
+                                        <field name="track_size"   string="Track Size"
+                                               attrs="{'invisible': [('enable_track_section', '=', False)]}"/>
                                     </group>
                                     <group string="Admin">
                                         <field name="payment_url" string="Payment Proof URL"

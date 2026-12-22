@@ -729,6 +729,9 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
             var jerseyOn = this.dirty.enable_jersey_section !== undefined
                 ? this.dirty.enable_jersey_section
                 : d.enable_jersey;
+            var trackOn = this.dirty.enable_track_section !== undefined
+                ? this.dirty.enable_track_section
+                : d.enable_track;
             var unitId = this._fieldVal('point_unit_id', d.point_unit_id);
             var unitOpts = (d.point_units || []).map(function (unit) {
                 var label = unit.name || unit.symbol || 'Unit';
@@ -751,6 +754,10 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                         {id: 1, name: 'On'},
                         {id: 0, name: 'Off'},
                     ], jerseyOn ? 1 : 0, 'Show jersey fields on registration'),
+                    this._editSelect('Track Included', 'enable_track_section', [
+                        {id: 1, name: 'On'},
+                        {id: 0, name: 'Off'},
+                    ], trackOn ? 1 : 0, 'Require Track Size on registration'),
                     this._editSelect('Point unit', 'point_unit_id', unitOpts, unitId, 'Shown with player values'),
                 '</div>',
                 this._card({locked: true, hint: 'Theme and preset bids stay locked. Ask admin to change those.'}),
@@ -1227,7 +1234,7 @@ odoo.define('auction_module.TournamentSettingsUser', function (require) {
                 }
                 this.dirty.tier_registration_limits[tierId] =
                     val === '' ? 0 : parseInt(val, 10) || 0;
-            } else if (field === 'enable_jersey_section') {
+            } else if (field === 'enable_jersey_section' || field === 'enable_track_section') {
                 this.dirty[field] = val === '1' || val === 'true';
             } else {
                 this.dirty[field] = val;

@@ -709,6 +709,7 @@
                                         </group>
                                         <group>
                                             <field name="enable_jersey_section" widget="boolean_toggle"/>
+                                            <field name="enable_track_section" widget="boolean_toggle"/>
                                             <field name="enable_org_id_registration" widget="boolean_toggle"/>
                                             <label for="expose_player_contact" string="Player Contact"/>
                                             <div>
@@ -1475,6 +1476,9 @@
                     <attribute name="readonly">1</attribute>
                 </field>
                 <field name="enable_jersey_section" position="attributes">
+                    <attribute name="readonly">1</attribute>
+                </field>
+                <field name="enable_track_section" position="attributes">
                     <attribute name="readonly">1</attribute>
                 </field>
                 <field name="enable_org_id_registration" position="attributes">
