@@ -14,6 +14,10 @@ odoo.define('auction_module.SquadView', function (require) {
             .replace(/"/g, '&quot;');
     }
 
+    function thumbImg(url) {
+        return '<img src="' + esc(url) + '" alt="" draggable="false" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>';
+    }
+
     var SquadView = AbstractAction.extend({
         hasControlPanel: false,
         className: 'o_ac_squad_view',
@@ -105,7 +109,7 @@ odoo.define('auction_module.SquadView', function (require) {
                 : '<div class="ac-sv-empty">' + esc(_t('NO TEAMS YET. SET AUCTION RULES FIRST.')) + '</div>';
             body = body + this._unsoldSectionHtml(d.unsold_players || []);
             var logo = d.logo_url
-                ? '<img src="' + esc(d.logo_url) + '" alt="" draggable="false" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>' +
+                ? thumbImg(d.logo_url) +
                   '<span class="ac-sv-ph" style="display:none">' + esc(d.initials || '') + '</span>'
                 : '<span class="ac-sv-ph">' + esc(d.initials || '') + '</span>';
             this.$el.html(
@@ -196,7 +200,7 @@ odoo.define('auction_module.SquadView', function (require) {
 
         _unsoldCardHtml: function (player) {
             var photo = player.photo_url
-                ? '<img src="' + esc(player.photo_url) + '" alt="" draggable="false" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>' +
+                ? thumbImg(player.photo_url) +
                   '<span class="ac-sv-ph" style="display:none">' + esc(player.initials || '') + '</span>'
                 : '<span class="ac-sv-ph">' + esc(player.initials || '') + '</span>';
             var unsoldMeta = [
@@ -234,7 +238,7 @@ odoo.define('auction_module.SquadView', function (require) {
                 players = '<li class="ac-sv-empty-row">' + esc(_t('NO SOLD PLAYERS')) + '</li>';
             }
             var logo = team.logo_url
-                ? '<img src="' + esc(team.logo_url) + '" alt="" draggable="false" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>' +
+                ? thumbImg(team.logo_url) +
                   '<span class="ac-sv-ph" style="display:none">' + esc(team.initials || '') + '</span>'
                 : '<span class="ac-sv-ph">' + esc(team.initials || '') + '</span>';
             return '<section class="ac-sv-team" data-team="' + esc(team.team_id || 0) +
@@ -281,7 +285,7 @@ odoo.define('auction_module.SquadView', function (require) {
 
         _playerHtml: function (player, team) {
             var photo = player.photo_url
-                ? '<img src="' + esc(player.photo_url) + '" alt="" draggable="false" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>' +
+                ? thumbImg(player.photo_url) +
                   '<span class="ac-sv-ph" style="display:none">' + esc(player.initials || '') + '</span>'
                 : '<span class="ac-sv-ph">' + esc(player.initials || '') + '</span>';
             var meta = [
@@ -794,7 +798,7 @@ odoo.define('auction_module.SquadView', function (require) {
 
         _faceHtml: function (photo, initials, name) {
             var pic = photo
-                ? '<img src="' + esc(photo) + '" alt="" draggable="false" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>' +
+                ? thumbImg(photo) +
                   '<span class="ac-sv-ph" style="display:none">' + esc(initials || '') + '</span>'
                 : '<span class="ac-sv-ph">' + esc(initials || '') + '</span>';
             return '<div class="ac-sv-choice-face">' +

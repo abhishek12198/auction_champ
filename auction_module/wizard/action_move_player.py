@@ -171,6 +171,8 @@ class AuctionMovePlayer(models.TransientModel):
         ], order='id')
         selected_team_id = target_team.id if target_team else False
         teams = []
+        auctions.mapped('team_id')
+        auctions.mapped('player_ids')
         for auc in auctions:
             team = auc.team_id
             if not team:
@@ -178,7 +180,10 @@ class AuctionMovePlayer(models.TransientModel):
             teams.append({
                 'team_id': team.id,
                 'name': team.name or '',
-                'logo_url': '/web/image/auction.team/%d/logo' % team.id if team.logo else '',
+                'logo_url': (
+                    '/web/image/auction.team/%d/logo/64x64' % team.id
+                    if team.with_context(bin_size=True).logo else ''
+                ),
                 'player_count': len(auc.player_ids),
                 'remaining_points_label': fmt(auc.remaining_points or 0),
                 'max_players': auc.max_players or 0,
@@ -229,7 +234,7 @@ class AuctionMovePlayer(models.TransientModel):
   <div class="ac-swap-source-label">Player to move</div>
   <div class="ac-swap-source-card">
     <div class="ac-swap-photo">
-      <img src="/web/image/auction.team.player/%d/photo" alt=""/>
+      <img src="/web/image/auction.team.player/%d/photo/128x128" alt="" loading="lazy" decoding="async"/>
     </div>
     <div class="ac-swap-source-body">
       <div class="ac-swap-source-top">

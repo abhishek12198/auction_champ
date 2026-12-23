@@ -90,7 +90,7 @@ odoo.define('auction_module.MovePlayerBoardWidget', function (require) {
                         ' data-team-name="' + this._escape(team.name) + '"' +
                         ' tabindex="0">' +
                         (team.logo_url
-                            ? '<img class="ac-swap-team-logo" src="' + this._escape(team.logo_url) + '" alt=""/>'
+                            ? '<img class="ac-swap-team-logo" src="' + this._escape(team.logo_url) + '" alt="" loading="lazy" decoding="async"/>'
                             : '<span class="ac-swap-team-logo ac-swap-team-logo-ph">🏅</span>') +
                         '<span class="ac-swap-team-meta">' +
                         '<span class="ac-swap-team-name">' + this._escape(team.name) + '</span>' +

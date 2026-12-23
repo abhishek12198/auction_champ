@@ -49,7 +49,10 @@ class EditPlayerPoints(models.TransientModel):
     previous_points_display = fields.Char(string='Previous (display)', readonly=True)
     points_gain_display = fields.Char(string='Difference (display)', readonly=True)
     player_id = fields.Many2one('auction.team.player', 'Player')
+    # Kept for compatibility; the form shows player_photo_html so the popup
+    # does not download the full photo binary.
     player_photo = fields.Binary(related='player_id.photo')
+    player_photo_html = fields.Html(string='Photo', sanitize=False, readonly=True)
     contact = fields.Char(related='player_id.contact')
     tournament_id = fields.Many2one('auction.tournament', string='Tournament', readonly=True)
     point_unit_label = fields.Char(string='Unit', readonly=True)
@@ -70,8 +73,16 @@ class EditPlayerPoints(models.TransientModel):
         unit_symbol = unit.symbol if unit else 'PTS'
         pts = player_line.points or 0
         fmt = tournament.format_points if tournament else (lambda n: '{:,}'.format(int(n or 0)))
+        player = player_line.player_id
+        photo_html = ''
+        if player:
+            photo_html = (
+                '<img class="ac-edit-player-photo" src="/web/image/auction.team.player/%d/photo/128x128" '
+                'alt="" loading="lazy" decoding="async"/>'
+            ) % player.id
         defaults.update({
-            'player_id': player_line.player_id.id,
+            'player_id': player.id if player else False,
+            'player_photo_html': photo_html,
             'points': pts,
             'previous_points': pts,
             'previous_points_display': fmt(pts),

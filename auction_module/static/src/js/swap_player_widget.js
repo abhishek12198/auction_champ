@@ -116,7 +116,7 @@ odoo.define('auction_module.SwapPlayerBoardWidget', function (require) {
                         ' data-team-name="' + this._escape(team.name) + '"' +
                         ' tabindex="0">' +
                         (team.logo_url
-                            ? '<img class="ac-swap-team-logo" src="' + this._escape(team.logo_url) + '" alt=""/>'
+                            ? '<img class="ac-swap-team-logo" src="' + this._escape(team.logo_url) + '" alt="" loading="lazy" decoding="async"/>'
                             : '<span class="ac-swap-team-logo ac-swap-team-logo-ph">🏅</span>') +
                         '<span class="ac-swap-team-meta">' +
                         '<span class="ac-swap-team-name">' + this._escape(team.name) + '</span>' +
@@ -157,7 +157,7 @@ odoo.define('auction_module.SwapPlayerBoardWidget', function (require) {
                             ' data-points="' + (p.points || 0) + '"' +
                             ' tabindex="0" style="--ac-swap-tier:' + this._escape(p.tier_color || '#3498db') + '">' +
                             '<div class="ac-swap-player-photo">' +
-                            '<img src="' + this._escape(p.photo_url) + '" alt=""/>' +
+                            '<img src="' + this._escape(p.photo_url) + '" alt="" loading="lazy" decoding="async"/>' +
                             (p.icon ? '<span class="ac-swap-icon-badge">★</span>' : '') +
                             '</div>' +
                             '<div class="ac-swap-player-body">' +

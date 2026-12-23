@@ -11,7 +11,7 @@
                     <!-- Player identity header -->
                     <div class="asp-header">
                         <div class="asp-photo-wrap">
-                            <field name="player_photo" widget="image" readonly="1"/>
+                            <field name="player_photo_html" nolabel="1" readonly="1"/>
                         </div>
                         <div class="asp-header-meta">
                             <div class="asp-header-label">Selling Player</div>

@@ -491,11 +491,29 @@ body.hide-main-menu .oe_main_menu_navbar {
     overflow: hidden !important;
     border: 2px solid rgba(255,255,255,0.35) !important;
 }
-.o_asp_wizard .asp-photo-wrap .o_field_image img {
+.o_asp_wizard .asp-photo-wrap .o_field_image img,
+.o_asp_wizard .asp-photo-wrap img.asp-player-photo-img {
     width: 90px !important;
     height: 90px !important;
     object-fit: cover !important;
     object-position: top center !important;
+    border-radius: 50% !important;
+    display: block !important;
+}
+.o_asp_wizard .asp-photo-wrap .o_field_html,
+.o_asp_wizard .asp-photo-wrap .o_field_widget {
+    width: 90px !important;
+    height: 90px !important;
+}
+.o_ac_edit_player_point img.ac-edit-player-photo {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 8px;
+    display: inline-block;
+    margin: 0 12px 12px 0;
+    vertical-align: top;
 }
 .o_asp_wizard .asp-header-meta { flex: 1; min-width: 0; }
 .o_asp_wizard .asp-header-label {

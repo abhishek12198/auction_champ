@@ -2195,6 +2195,22 @@ class AuctionTournament(models.Model):
             'params': {'tournament_id': self.id},
         }
 
+    def _squad_player_thumb_url(self, player, unique=None):
+        """Small backend thumbnail for Squad Modification avatars."""
+        if not player:
+            return ''
+        stamp = unique if unique is not None else (player.write_date or player.id)
+        return '/web/image/auction.team.player/%s/photo/128x128?unique=%s' % (
+            player.id, stamp,
+        )
+
+    def _squad_team_thumb_url(self, team):
+        if not team:
+            return ''
+        return '/web/image/auction.team/%s/logo/64x64?unique=%s' % (
+            team.id, team.write_date or team.id,
+        )
+
     def get_squad_view_payload(self):
         """Team cards + sold auction.auction.player rows for Squad View."""
         self.ensure_one()
@@ -2202,6 +2218,9 @@ class AuctionTournament(models.Model):
             [('tournament_id', '=', self.id)],
             order='id asc',
         )
+        auctions.mapped('team_id')
+        sale_lines = auctions.mapped('player_ids')
+        sale_lines.mapped('player_id')
         teams = []
         sold_total = 0
         for auction in auctions:
@@ -2226,9 +2245,8 @@ class AuctionTournament(models.Model):
                     'contact': player.contact or '',
                     'role': role.upper(),
                     'points_display': (line.points_display or '').upper(),
-                    'photo_url': (
-                        '/web/image/auction.team.player/%s/photo?unique=%s'
-                        % (player.id, player.write_date or line.id)
+                    'photo_url': self._squad_player_thumb_url(
+                        player, player.write_date or line.id
                     ) if player else '',
                     'initials': ''.join(
                         part[:1] for part in (player.name or '').split()[:2]
@@ -2240,10 +2258,7 @@ class AuctionTournament(models.Model):
                 'team_id': team.id if team else 0,
                 'name': name,
                 'owner': (auction.manager or '').upper(),
-                'logo_url': (
-                    '/web/image/auction.team/%s/logo?unique=%s'
-                    % (team.id, team.write_date)
-                ) if team else '',
+                'logo_url': self._squad_team_thumb_url(team),
                 'initials': ''.join(
                     part[:1] for part in name.split()[:2]
                 ) or 'TM',
@@ -2261,6 +2276,7 @@ class AuctionTournament(models.Model):
             ('tournament_id', '=', self.id),
             ('state', '=', 'unsold'),
         ] + Player._auction_candidate_domain(), order='sl_no asc, name asc')
+        unsold_players.mapped('role')
         for player in unsold_players:
             role = (player.role or '').strip()
             unsold_rows.append({
@@ -2269,10 +2285,7 @@ class AuctionTournament(models.Model):
                 'sl_no': player.sl_no or 0,
                 'contact': player.contact or '',
                 'role': role.upper(),
-                'photo_url': (
-                    '/web/image/auction.team.player/%s/photo?unique=%s'
-                    % (player.id, player.write_date or player.id)
-                ),
+                'photo_url': self._squad_player_thumb_url(player),
                 'initials': ''.join(
                     part[:1] for part in (player.name or '').split()[:2]
                 ).upper() or '?',
@@ -2280,7 +2293,10 @@ class AuctionTournament(models.Model):
         return {
             'tournament_id': self.id,
             'tournament_name': (self.name or '').upper(),
-            'logo_url': self._user_settings_img(self, 'logo'),
+            'logo_url': (
+                '/web/image/auction.tournament/%s/logo/64x64?unique=%s'
+                % (self.id, self.write_date or self.id)
+            ) if self.with_context(bin_size=True).logo else '',
             'initials': ''.join(
                 part[:1] for part in (self.name or '').split()[:2]
             ).upper() or 'AC',

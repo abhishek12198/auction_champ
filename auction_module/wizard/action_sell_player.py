@@ -58,14 +58,27 @@ class SellPlayer(models.TransientModel):
     preset_html = fields.Html(string='Quick Points', sanitize=False)
     team_auction_id = fields.Many2one('auction.auction')
     player_id = fields.Many2one('auction.team.player', 'Player')
+    # Kept for compatibility; view uses player_photo_html / team_logo_html (URLs) for speed.
     player_photo = fields.Binary(related='player_id.photo')
-    # Kept for compatibility; view uses team_logo_html (URL) for speed.
+    player_photo_html = fields.Html(string='Player Photo', sanitize=False, readonly=True)
     team_logo = fields.Binary(related='team_id.logo')
     team_logo_html = fields.Html(string='Team Logo', sanitize=False)
     tier_summary_html = fields.Html(string='Tier Slots', sanitize=False)
     suggestion = fields.Html()
     # Comma-separated team ids. Empty unless the squad screen asks for greying.
     ineligible_team_ids = fields.Char(string='Ineligible Teams')
+
+    def _player_photo_html_for(self, player):
+        if not player:
+            return ''
+        return (
+            '<img class="asp-player-photo-img" src="/web/image/auction.team.player/%d/photo/128x128" '
+            'alt="" loading="lazy" decoding="async"/>'
+        ) % player.id
+
+    @api.onchange('player_id')
+    def _onchange_player_photo_html(self):
+        self.player_photo_html = self._player_photo_html_for(self.player_id)
 
     def _get_active_player(self):
         """Player being sold — from wizard field or action context."""
@@ -333,8 +346,8 @@ class SellPlayer(models.TransientModel):
     def _build_team_logo_html(self, team):
         if not team:
             return ''
-        if team.logo:
-            src = '/web/image/auction.team/%d/logo' % team.id
+        if team.with_context(bin_size=True).logo:
+            src = '/web/image/auction.team/%d/logo/128x128' % team.id
             return (
                 '<img class="asp-team-logo-img" src="%s" alt="%s"/>'
                 % (src, html_escape(team.name or 'Team'))
@@ -490,6 +503,7 @@ class SellPlayer(models.TransientModel):
                 raise ValidationError(_('%s is reserved to a team and cannot be sold in the auction') % player.name)
 
             defaults['player_id'] = player.id
+            defaults['player_photo_html'] = self._player_photo_html_for(player)
             unit_label = self._get_point_unit_label(player)
             defaults['point_unit_label'] = unit_label
 
