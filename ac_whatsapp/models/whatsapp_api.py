@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 ##############################################################################
 #
-#  AuctionChamp WhatsApp — Meta Cloud API + Twilio WhatsApp client
+#  AuctionChamp WhatsApp — Meta Cloud API + Twilio + AiSensy client
 #
 ##############################################################################
 import base64
@@ -18,6 +18,11 @@ from odoo.exceptions import UserError
 _logger = logging.getLogger(__name__)
 
 GRAPH_VERSION = 'v21.0'
+AISENSY_CAMPAIGN_URL = 'https://backend.aisensy.com/campaign/t1/api/v2'
+# Approved template player_registration_received: three body values, then
+# the suffix of the dynamic Cancel Registration URL button.
+AISENSY_DEFAULT_REG_PARAMS = '["{{name}}","{{tournament}}","{{sl_no}}","{{cancel_key}}"]'
+_AISENSY_DEFAULT_INVITE_PARAMS = '["{{tournament}}","{{registration_url}}"]'
 
 try:
     from twilio.rest import Client as TwilioClient
@@ -27,7 +32,7 @@ except ImportError:  # pragma: no cover
 
 class AcWhatsappApi(models.AbstractModel):
     _name = 'ac.whatsapp.api'
-    _description = 'WhatsApp API Client (Twilio / Meta)'
+    _description = 'WhatsApp API Client (Twilio / Meta / AiSensy)'
 
     # ── Provider / config ─────────────────────────────────────────────────
 
@@ -41,6 +46,8 @@ class AcWhatsappApi(models.AbstractModel):
         provider = self.get_provider()
         if provider == 'twilio':
             return self._twilio_is_configured()
+        if provider == 'aisensy':
+            return self._aisensy_is_configured()
         return self._meta_is_configured()
 
     @api.model
@@ -72,31 +79,58 @@ class AcWhatsappApi(models.AbstractModel):
 
     @api.model
     def send_text(self, phone, body):
-        if self.get_provider() == 'twilio':
+        provider = self.get_provider()
+        if provider == 'twilio':
             return self._twilio_send_text(phone, body)
+        if provider == 'aisensy':
+            return self._aisensy_send_text(phone, body)
         return self._meta_send_text(phone, body)
 
     @api.model
     def send_registration_confirmation(self, phone, player, db_name=None):
         """
         Send player registration confirmation.
-        Twilio: preferred path uses Content Template (content_sid + variables).
-        Meta / Twilio fallback: free-form text body.
+        Twilio / Meta: free-form text body.
+        AiSensy: live API campaign with approved template params.
         """
-        if self.get_provider() == 'twilio':
+        provider = self.get_provider()
+        if provider == 'twilio':
             return self._twilio_send_registration(phone, player, db_name=db_name)
+        if provider == 'aisensy':
+            return self._aisensy_send_registration(phone, player, db_name=db_name)
         body = player._ac_wa_confirmation_message(db_name=db_name)
         return self._meta_send_text(phone, body)
 
     @api.model
+    def registration_includes_cancel(self):
+        """Whether the registration message gives the player a cancel option."""
+        if self.get_provider() != 'aisensy':
+            return True
+        raw = (
+            self.env['ir.config_parameter'].sudo().get_param(
+                'ac_whatsapp.aisensy_registration_params'
+            ) or AISENSY_DEFAULT_REG_PARAMS
+        )
+        return '{{cancel_key}}' in raw or '{{cancel_url}}' in raw
+
+    @api.model
     def send_image(self, phone, media_id=None, image_link=None, caption=None):
-        if self.get_provider() == 'twilio':
+        provider = self.get_provider()
+        if provider == 'twilio':
             if not image_link:
                 raise UserError(_(
                     'Twilio image messages require a public image URL '
                     '(media_id upload is Meta-only).'
                 ))
             return self._twilio_send_media(phone, image_link, body=caption)
+        if provider == 'aisensy':
+            if not image_link:
+                raise UserError(_(
+                    'AiSensy image messages require a public image URL.'
+                ))
+            return self._aisensy_send_invite_or_media(
+                phone, media_url=image_link, caption=caption,
+            )
         return self._meta_send_image(
             phone, media_id=media_id, image_link=image_link, caption=caption,
         )
@@ -106,10 +140,15 @@ class AcWhatsappApi(models.AbstractModel):
         tournament.ensure_one()
         caption = caption if caption is not None else tournament._ac_wa_invitation_caption()
         poster_url = tournament._ac_wa_poster_public_url()
-        if self.get_provider() == 'twilio':
+        provider = self.get_provider()
+        if provider == 'twilio':
             if poster_url:
                 return self._twilio_send_media(phone, poster_url, body=caption)
             return self._twilio_send_text(phone, caption)
+        if provider == 'aisensy':
+            return self._aisensy_send_invitation(
+                tournament, phone, caption=caption, poster_url=poster_url,
+            )
         if tournament.poster_image:
             media_id = self.upload_tournament_poster(tournament)
             return self._meta_send_image(phone, media_id=media_id, caption=caption)
@@ -265,7 +304,7 @@ class AcWhatsappApi(models.AbstractModel):
             raise UserError(_(
                 'Meta WhatsApp Cloud API is not configured.\n'
                 'Go to Settings → WhatsApp and set Access Token and Phone Number ID, '
-                'or switch Provider to Twilio.'
+                'or switch Provider to Twilio or AiSensy.'
             ))
         return token, phone_id
 
@@ -385,3 +424,234 @@ class AcWhatsappApi(models.AbstractModel):
         messages = data.get('messages') or []
         wa_id = messages[0].get('id') if messages else False
         return {'ok': True, 'message_id': wa_id, 'provider': 'meta', 'raw': data}
+
+    # ══════════════════════════════════════════════════════════════════════
+    # AiSensy API Campaigns
+    # ══════════════════════════════════════════════════════════════════════
+
+    @api.model
+    def _aisensy_is_configured(self):
+        ICP = self.env['ir.config_parameter'].sudo()
+        api_key = (ICP.get_param('ac_whatsapp.aisensy_api_key') or '').strip()
+        campaigns = [
+            (ICP.get_param('ac_whatsapp.aisensy_registration_campaign') or '').strip(),
+            (ICP.get_param('ac_whatsapp.aisensy_invite_campaign') or '').strip(),
+            (ICP.get_param('ac_whatsapp.aisensy_text_campaign') or '').strip(),
+        ]
+        return bool(api_key and any(campaigns))
+
+    @api.model
+    def _aisensy_api_key(self):
+        api_key = (
+            self.env['ir.config_parameter'].sudo().get_param('ac_whatsapp.aisensy_api_key')
+            or ''
+        ).strip()
+        if not api_key:
+            raise UserError(_(
+                'AiSensy is not configured.\n'
+                'Go to Settings → WhatsApp and set the AiSensy API Campaign key.'
+            ))
+        return api_key
+
+    @api.model
+    def _aisensy_destination(self, phone):
+        return '+%s' % self.normalize_phone(phone)
+
+    @api.model
+    def _aisensy_player_values(self, player, db_name=None):
+        player.ensure_one()
+        tournament = player.tournament_id
+        if tournament and tournament.tournament_type == 'football':
+            role_or_pos = (
+                player.dominant_position_id.name
+                or player.dominant_position_id.code
+                or player.role
+                or ''
+            )
+        else:
+            role_or_pos = player.role or ''
+        return {
+            'name': player.name or 'Player',
+            'tournament': tournament.name if tournament else 'Tournament',
+            'sl_no': str(player.sl_no or ''),
+            'role': role_or_pos,
+            'mobile': player.contact or '',
+            'email': (player.email or '').strip(),
+            'card_url': player._ac_wa_card_url(db_name=db_name),
+            'cancel_url': player._ac_wa_cancel_url(db_name=db_name),
+            'cancel_key': player._ac_wa_cancel_key(db_name=db_name),
+            'registration_url': (tournament.registration_url or '') if tournament else '',
+        }
+
+    @api.model
+    def _aisensy_fill_params(self, raw_patterns, values, default_json):
+        raw = (raw_patterns or '').strip() or default_json
+        try:
+            patterns = json.loads(raw)
+        except Exception as exc:
+            raise UserError(_('Invalid AiSensy template params JSON in Settings: %s') % exc) from exc
+        if not isinstance(patterns, list):
+            raise UserError(_('AiSensy template params must be a JSON list of strings.'))
+        filled = []
+        for pattern in patterns:
+            text = str(pattern)
+            for placeholder, val in values.items():
+                text = text.replace('{{%s}}' % placeholder, val or '')
+            filled.append(text if text else '-')
+        return filled
+
+    @api.model
+    def _aisensy_send_campaign(
+        self, phone, campaign_name, user_name, template_params=None, media_url=None,
+        media_filename=None,
+    ):
+        campaign_name = (campaign_name or '').strip()
+        if not campaign_name:
+            raise UserError(_(
+                'Set the AiSensy API campaign name in Settings → WhatsApp.'
+            ))
+        if '/' in campaign_name:
+            raise UserError(_(
+                'AiSensy campaign names cannot contain "/". Copy the live API campaign name from Campaigns.'
+            ))
+        payload = {
+            'apiKey': self._aisensy_api_key(),
+            'campaignName': campaign_name,
+            'destination': self._aisensy_destination(phone),
+            'userName': (user_name or 'AuctionChamp Player')[:256],
+            'source': 'AuctionChamp',
+            'templateParams': list(template_params or []),
+        }
+        if media_url:
+            payload['media'] = {
+                'url': media_url,
+                'filename': media_filename or 'tournament_poster.jpg',
+            }
+        try:
+            resp = requests.post(
+                AISENSY_CAMPAIGN_URL,
+                headers={'Content-Type': 'application/json'},
+                data=json.dumps(payload),
+                timeout=45,
+            )
+        except Exception as exc:
+            _logger.exception('AiSensy WhatsApp send failed')
+            raise UserError(_('Could not reach AiSensy API: %s') % exc) from exc
+        try:
+            data = resp.json() or {}
+        except Exception:
+            data = {}
+        if resp.status_code >= 400 or str(data.get('success', 'true')).lower() == 'false':
+            msg = (
+                data.get('errorMessage')
+                or data.get('message')
+                or resp.text
+                or 'AiSensy API request failed'
+            )
+            if 'template params does not match' in str(msg).lower():
+                msg = _(
+                    '%s. Sent %s template value(s); the approved campaign template '
+                    'needs a different count. Update Registration template params '
+                    'in Settings → WhatsApp so the JSON list length matches the template.'
+                ) % (msg, len(payload.get('templateParams') or []))
+            trace = data.get('aisTraceId')
+            if trace:
+                msg = '%s (aisTraceId: %s)' % (msg, trace)
+            _logger.error('AiSensy API error: %s | body=%s', msg, data)
+            raise UserError(_('AiSensy WhatsApp error: %s') % msg)
+        return {
+            'ok': True,
+            'message_id': data.get('submitted_message_id') or data.get('messageId'),
+            'provider': 'aisensy',
+            'raw': data,
+        }
+
+    @api.model
+    def _aisensy_send_registration(self, phone, player, db_name=None):
+        ICP = self.env['ir.config_parameter'].sudo()
+        campaign = (ICP.get_param('ac_whatsapp.aisensy_registration_campaign') or '').strip()
+        if not campaign:
+            raise UserError(_(
+                'Set the AiSensy registration campaign name in Settings → WhatsApp.'
+            ))
+        values = self._aisensy_player_values(player, db_name=db_name)
+        # WhatsApp rejects template values containing newlines, tabs or long runs of spaces.
+        values = {key: ' '.join(str(val or '').split()) for key, val in values.items()}
+        params = self._aisensy_fill_params(
+            ICP.get_param('ac_whatsapp.aisensy_registration_params'),
+            values,
+            AISENSY_DEFAULT_REG_PARAMS,
+        )
+        return self._aisensy_send_campaign(
+            phone,
+            campaign,
+            player.name or 'Player',
+            template_params=params,
+        )
+
+    @api.model
+    def _aisensy_send_invitation(self, tournament, phone, caption=None, poster_url=None):
+        ICP = self.env['ir.config_parameter'].sudo()
+        campaign = (ICP.get_param('ac_whatsapp.aisensy_invite_campaign') or '').strip()
+        if not campaign:
+            raise UserError(_(
+                'Set the AiSensy invitation campaign name in Settings → WhatsApp.'
+            ))
+        values = {
+            'tournament': tournament.name or 'Tournament',
+            'registration_url': tournament.registration_url or '',
+            'caption': caption or tournament._ac_wa_invitation_caption(),
+            'poster_url': poster_url or '',
+        }
+        params = self._aisensy_fill_params(
+            ICP.get_param('ac_whatsapp.aisensy_invite_params'),
+            values,
+            _AISENSY_DEFAULT_INVITE_PARAMS,
+        )
+        raw_attach = ICP.get_param('ac_whatsapp.aisensy_invite_attach_poster')
+        if raw_attach in (None, False, ''):
+            attach_poster = True
+        else:
+            attach_poster = str(raw_attach).strip().lower() in ('1', 'true', 'yes', 'y', 'on')
+        media_url = poster_url if (attach_poster and poster_url) else None
+        return self._aisensy_send_campaign(
+            phone,
+            campaign,
+            tournament.name or 'AuctionChamp',
+            template_params=params,
+            media_url=media_url,
+            media_filename='tournament_poster.jpg',
+        )
+
+    @api.model
+    def _aisensy_send_text(self, phone, body):
+        ICP = self.env['ir.config_parameter'].sudo()
+        campaign = (ICP.get_param('ac_whatsapp.aisensy_text_campaign') or '').strip()
+        if not campaign:
+            raise UserError(_(
+                'AiSensy can send only approved API campaign templates.\n'
+                'Set a one-variable text campaign in Settings → WhatsApp, '
+                'or use the registration / invitation campaigns.'
+            ))
+        return self._aisensy_send_campaign(
+            phone,
+            campaign,
+            'AuctionChamp',
+            template_params=[(body or '-')[:1024]],
+        )
+
+    @api.model
+    def _aisensy_send_invite_or_media(self, phone, media_url=None, caption=None):
+        ICP = self.env['ir.config_parameter'].sudo()
+        campaign = (
+            ICP.get_param('ac_whatsapp.aisensy_invite_campaign')
+            or ICP.get_param('ac_whatsapp.aisensy_text_campaign')
+            or ''
+        ).strip()
+        return self._aisensy_send_campaign(
+            phone,
+            campaign,
+            'AuctionChamp',
+            template_params=[(caption or '-')[:1024]],
+            media_url=media_url,
+        )

@@ -1,12 +1,18 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, models
 
+from .whatsapp_api import AISENSY_DEFAULT_REG_PARAMS
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 
     ac_whatsapp_provider = fields.Selection(
-        [('twilio', 'Twilio'), ('meta', 'Meta Cloud API')],
+        [
+            ('twilio', 'Twilio'),
+            ('meta', 'Meta Cloud API'),
+            ('aisensy', 'AiSensy'),
+        ],
         string='WhatsApp Provider',
         config_parameter='ac_whatsapp.provider',
         default='twilio',
@@ -67,6 +73,53 @@ class ResConfigSettings(models.TransientModel):
         help='Optional. WABA ID from Meta Business Suite.',
     )
 
+    # ── AiSensy ───────────────────────────────────────────────────────────
+    ac_whatsapp_aisensy_api_key = fields.Char(
+        string='AiSensy API Campaign Key',
+        config_parameter='ac_whatsapp.aisensy_api_key',
+        help='AiSensy → Developer → API Campaign key. Keep secret.',
+    )
+    ac_whatsapp_aisensy_registration_campaign = fields.Char(
+        string='Registration campaign name',
+        config_parameter='ac_whatsapp.aisensy_registration_campaign',
+        help='Live API campaign name used after player registration.',
+    )
+    ac_whatsapp_aisensy_registration_params = fields.Char(
+        string='Registration template params (JSON)',
+        config_parameter='ac_whatsapp.aisensy_registration_params',
+        default=AISENSY_DEFAULT_REG_PARAMS,
+        help='JSON list matching the approved template variable count exactly. '
+             'The default matches player_registration_received, where '
+             'cancel_key fills the Cancel Registration URL button. '
+             'Placeholders: name, tournament, sl_no, role, mobile, email, '
+             'card_url, cancel_url, cancel_key, registration_url.',
+    )
+    ac_whatsapp_aisensy_invite_campaign = fields.Char(
+        string='Invitation campaign name',
+        config_parameter='ac_whatsapp.aisensy_invite_campaign',
+        help='Live API campaign name used by Share on WhatsApp.',
+    )
+    ac_whatsapp_aisensy_invite_params = fields.Char(
+        string='Invitation template params (JSON)',
+        config_parameter='ac_whatsapp.aisensy_invite_params',
+        default='["{{tournament}}","{{registration_url}}"]',
+        help='JSON list matching the invitation template. '
+             'Placeholders: tournament, registration_url, caption, poster_url.',
+    )
+    ac_whatsapp_aisensy_invite_attach_poster = fields.Boolean(
+        string='Attach tournament poster on invitation',
+        config_parameter='ac_whatsapp.aisensy_invite_attach_poster',
+        default=True,
+        help='Send the public poster URL as campaign media. Turn off if the '
+             'invitation template has no media header.',
+    )
+    ac_whatsapp_aisensy_text_campaign = fields.Char(
+        string='Optional one-variable text campaign',
+        config_parameter='ac_whatsapp.aisensy_text_campaign',
+        help='Optional live campaign whose template has a single {{1}} body '
+             'variable. Used only for generic send_text calls.',
+    )
+
     ac_whatsapp_default_country_code = fields.Char(
         string='Default country code',
         config_parameter='ac_whatsapp.default_country_code',
@@ -78,5 +131,5 @@ class ResConfigSettings(models.TransientModel):
         config_parameter='ac_whatsapp.auto_send_registration',
         default=True,
         help='After a successful /player/register, send a WhatsApp confirmation '
-             'to the player mobile (Twilio Content Template when SID is set).',
+             'to the player mobile.',
     )

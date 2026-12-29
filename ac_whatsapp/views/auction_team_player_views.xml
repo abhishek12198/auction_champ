@@ -8,6 +8,7 @@
             <xpath expr="//field[@name='address']" position="before">
                 <field name="email" placeholder="player@email.com"/>
                 <field name="card_access_token" groups="base.group_no_one"/>
+                <field name="cancel_access_token" groups="base.group_no_one"/>
                 <field name="registration_confirm_sent" groups="base.group_no_one"/>
                 <field name="registration_whatsapp_sent" groups="base.group_no_one"/>
             </xpath>
@@ -21,7 +22,7 @@
                         string="Send WhatsApp confirm"
                         class="btn-secondary"
                         attrs="{'invisible': [('contact', '=', False)]}"
-                        help="Send registration confirmation WhatsApp with player-card download link"/>
+                        help="Send the Registration Received WhatsApp message with the cancel link"/>
             </xpath>
         </field>
     </record>

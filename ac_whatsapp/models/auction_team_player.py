@@ -6,12 +6,23 @@
 ##############################################################################
 import base64
 import logging
+import re
 import secrets
+from html import escape
 from urllib.parse import quote
 
 from odoo import api, fields, models, _
 
 _logger = logging.getLogger(__name__)
+
+_CANCEL_TOKEN_RE = re.compile(r'^[0-9a-f]{32}$')
+CANCEL_KEY_RE = re.compile(
+    r'^(?P<db_name>[A-Za-z0-9_.\-]+)-(?P<token>[A-Za-z0-9_\-]{32})$'
+)
+
+
+def _new_cancel_token():
+    return secrets.token_hex(16)
 
 
 class AuctionTeamPlayer(models.Model):
@@ -27,6 +38,13 @@ class AuctionTeamPlayer(models.Model):
         index=True,
         default=lambda self: secrets.token_urlsafe(24),
         help='Secret token required to download the player card via public link.',
+    )
+    cancel_access_token = fields.Char(
+        string='Cancel Access Token',
+        copy=False,
+        index=True,
+        # No default: Odoo would reuse one default value for every existing row.
+        help='Secret token required to cancel this registration via the public link.',
     )
     registration_confirm_sent = fields.Boolean(
         string='Registration Confirm Sent',
@@ -46,7 +64,34 @@ class AuctionTeamPlayer(models.Model):
         for vals in vals_list:
             if not vals.get('card_access_token'):
                 vals['card_access_token'] = secrets.token_urlsafe(24)
+            if not vals.get('cancel_access_token'):
+                vals['cancel_access_token'] = _new_cancel_token()
         return super().create(vals_list)
+
+    def init(self):
+        super().init()
+        # Replace cancel tokens that were shared by earlier installs.
+        cr = self.env.cr
+        cr.execute("""
+            SELECT id FROM auction_team_player
+             WHERE cancel_access_token IN (
+                SELECT cancel_access_token FROM auction_team_player
+                 WHERE cancel_access_token IS NOT NULL
+                 GROUP BY cancel_access_token
+                HAVING count(*) > 1
+             )
+        """)
+        ids = [row[0] for row in cr.fetchall()]
+        for start in range(0, len(ids), 1000):
+            chunk = ids[start:start + 1000]
+            cr.execute("""
+                UPDATE auction_team_player p
+                   SET cancel_access_token = v.token
+                  FROM unnest(%s::int[], %s::varchar[]) AS v(id, token)
+                 WHERE p.id = v.id
+            """, (chunk, [_new_cancel_token() for _id in chunk]))
+        if ids:
+            self.invalidate_cache(['cancel_access_token'])
 
     def _ac_wa_normalize_phone(self):
         """Return digits-only mobile suitable for wa.me (best-effort)."""
@@ -64,28 +109,109 @@ class AuctionTeamPlayer(models.Model):
             base, db_name, self.id, self.card_access_token,
         )
 
+    def _ac_wa_cancel_key(self, db_name=None):
+        """Suffix for the short /r/cancel/<key> link: '<db>-<token>'."""
+        self.ensure_one()
+        return '{}-{}'.format(
+            db_name or self.env.cr.dbname, self._ac_wa_ensure_cancel_token(),
+        )
+
+    def _ac_wa_ensure_cancel_token(self):
+        """Return a unique alphanumeric cancel token, creating one if needed."""
+        self.ensure_one()
+        Player = self.env['auction.team.player'].sudo().with_context(active_test=False)
+        token = self.cancel_access_token or ''
+        shared = token and Player.search_count([
+            ('cancel_access_token', '=', token),
+            ('id', '!=', self.id),
+        ])
+        if shared or not _CANCEL_TOKEN_RE.match(token):
+            token = _new_cancel_token()
+            self.sudo().write({'cancel_access_token': token})
+        return token
+
+    def _ac_wa_cancel_url(self, db_name=None):
+        """Absolute public URL that lets this player cancel while still draft."""
+        self.ensure_one()
+        base = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
+        return '{}/r/cancel/{}'.format(base, self._ac_wa_cancel_key(db_name=db_name))
+
+    def _ac_wa_cancel_token_matches(self, token):
+        """Constant-time compare of the public cancel token."""
+        self.ensure_one()
+        expected = (self.cancel_access_token or '').strip()
+        given = (token or '').strip()
+        if not expected or not given or len(expected) != len(given):
+            return False
+        return secrets.compare_digest(expected, given)
+
+    def _ac_wa_cancel_needs_refund_note(self):
+        """True when a paid tournament fee may need an organiser refund."""
+        self.ensure_one()
+        tournament = self.tournament_id
+        fee = 0
+        if tournament and 'registration_fee' in tournament._fields:
+            fee = tournament.registration_fee or 0
+        return bool(self.amount_paid and fee)
+
+    def action_ac_wa_cancel_registration(self, token):
+        """Cancel a draft registration by moving the player to the recycle bin.
+
+        Returns a dict with ``ok`` and either player details or a ``reason``.
+        """
+        self.ensure_one()
+        if not self._ac_wa_cancel_token_matches(token):
+            return {'ok': False, 'reason': 'invalid_token'}
+        if self.state != 'draft':
+            return {'ok': False, 'reason': 'not_draft'}
+        info = {
+            'ok': True,
+            'name': self.name or 'Player',
+            'tournament': self.tournament_id.name if self.tournament_id else 'the tournament',
+            'sl_no': self.sl_no or '',
+            'amount_paid': self._ac_wa_cancel_needs_refund_note(),
+        }
+        self.sudo().unlink()
+        return info
+
     def _ac_wa_confirmation_message(self, db_name=None):
-        """Plain-text registration confirmation (no buttons / templates)."""
+        """Plain-text registration confirmation.
+
+        Mirrors the AiSensy template; the Cancel Registration button is
+        replaced by its link because plain text cannot carry buttons.
+        """
         self.ensure_one()
         tournament_name = (
             self.tournament_id.name if self.tournament_id else 'the tournament'
         )
         serial_number = self.sl_no or '—'
+        cancel_url = self._ac_wa_cancel_url(db_name=db_name)
         return (
-            '🎉 Registration Successful\n'
+            'Registration Received\n'
             '\n'
-            'Thank you for registering for {tournament_name}.\n'
+            'Hi {player_name},\n'
             '\n'
-            'Your registration has been confirmed successfully.\n'
+            'Thank you for registering. We have received your player '
+            'registration for {tournament_name}.\n'
             '\n'
-            'Registration Serial Number: {serial_number}\n'
+            'Player Registration No: {serial_number}\n'
             '\n'
-            'Kindly retain this serial number for verification and future communication.\n'
+            'Please keep this registration number for your records and '
+            'future communication with the organiser.\n'
             '\n'
-            'We look forward to seeing you at the tournament. Best of luck!'
+            'Your registration is currently under review. You can cancel it '
+            'using the link below until the review is complete.\n'
+            '\n'
+            'Cancel Registration: {cancel_url}\n'
+            '\n'
+            'We look forward to seeing you at the tournament.\n'
+            '\n'
+            'AuctionChamp Team'
         ).format(
+            player_name=self.name or 'Player',
             tournament_name=tournament_name,
             serial_number=serial_number,
+            cancel_url=cancel_url,
         )
 
     def _ac_wa_share_url(self, db_name=None):
@@ -99,7 +225,7 @@ class AuctionTeamPlayer(models.Model):
         return 'https://api.whatsapp.com/send?text={}'.format(encoded)
 
     def action_ac_wa_send_registration_whatsapp(self, db_name=None):
-        """Send registration confirmation to the player's WhatsApp (Twilio / Meta)."""
+        """Send registration confirmation to the player's WhatsApp (AiSensy / Twilio / Meta)."""
         Api = self.env['ac.whatsapp.api']
         for player in self:
             contact = (player.contact or '').strip()
@@ -111,7 +237,10 @@ class AuctionTeamPlayer(models.Model):
                 continue
             if not Api.is_configured():
                 _logger.warning(
-                    'ac_whatsapp: WhatsApp API not configured; skip player %s',
+                    'ac_whatsapp: WhatsApp API not configured for provider %s; '
+                    'skip player %s. For AiSensy set the API key and live '
+                    'registration campaign name in Settings → WhatsApp.',
+                    Api.get_provider(),
                     player.id,
                 )
                 continue
@@ -204,21 +333,31 @@ class AuctionTeamPlayer(models.Model):
                     # tournament/SaaS record rules and can block attachment read
                     # during send for non-superuser admins.
                 })
+                cancel_url = player._ac_wa_cancel_url()
                 body = _(
                     '<p>Hi %(name)s,</p>'
-                    '<p>You are registered for <strong>%(tournament)s</strong>. '
-                    'Your profile is under review.</p>'
+                    '<p>Thank you for registering. We have received your player '
+                    'registration for <strong>%(tournament)s</strong>.</p>'
+                    '<p>Player Registration No: <strong>%(serial)s</strong></p>'
+                    '<p>Please keep this registration number for your records and '
+                    'future communication with the organiser.</p>'
                     '<p>Your player card PDF is attached. '
                     'You can also download it securely here:<br/>'
                     '<a href="%(url)s">%(url)s</a></p>'
-                    '<p>— AuctionChamp</p>'
+                    '<p>Your registration is currently under review. You can cancel it '
+                    'using the link below until the review is complete.</p>'
+                    '<p><a href="%(cancel_url)s">Cancel Registration</a></p>'
+                    '<p>We look forward to seeing you at the tournament.</p>'
+                    '<p>AuctionChamp Team</p>'
                 ) % {
-                    'name': player.name or 'Player',
-                    'tournament': player.tournament_id.name or 'the tournament',
+                    'name': escape(player.name or 'Player'),
+                    'tournament': escape(player.tournament_id.name or 'the tournament'),
+                    'serial': player.sl_no or '—',
                     'url': card_url,
+                    'cancel_url': cancel_url,
                 }
                 Mail.create({
-                    'subject': _('Registration confirmed — %s') % (
+                    'subject': _('Registration received — %s') % (
                         player.tournament_id.name or 'AuctionChamp'
                     ),
                     'body_html': body,

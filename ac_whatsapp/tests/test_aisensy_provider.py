@@ -1,0 +1,200 @@
+# -*- coding: utf-8 -*-
+import json
+from unittest.mock import patch
+
+from odoo.exceptions import UserError
+from odoo.tests.common import TransactionCase, tagged
+
+
+class _FakeResponse:
+    def __init__(self, status_code=200, payload=None, text=''):
+        self.status_code = status_code
+        self._payload = payload if payload is not None else {}
+        self.text = text or json.dumps(self._payload)
+
+    def json(self):
+        return self._payload
+
+
+@tagged('post_install', '-at_install', 'ac_whatsapp_aisensy')
+class TestAisensyProvider(TransactionCase):
+
+    def setUp(self):
+        super().setUp()
+        self.ICP = self.env['ir.config_parameter'].sudo()
+        self.Api = self.env['ac.whatsapp.api']
+        self.ICP.set_param('ac_whatsapp.provider', 'aisensy')
+        self.ICP.set_param('ac_whatsapp.aisensy_api_key', 'test-aisensy-key')
+        self.ICP.set_param('ac_whatsapp.aisensy_registration_campaign', 'player_registration_received')
+        self.ICP.set_param('ac_whatsapp.aisensy_registration_params', '')
+        self.ICP.set_param('ac_whatsapp.aisensy_invite_campaign', 'tournament_invite')
+        self.ICP.set_param(
+            'ac_whatsapp.aisensy_invite_params',
+            '["{{tournament}}","{{registration_url}}"]',
+        )
+        self.ICP.set_param('ac_whatsapp.aisensy_invite_attach_poster', 'True')
+        self.ICP.set_param('ac_whatsapp.default_country_code', '91')
+        self.ICP.set_param('web.base.url', 'https://auction.example')
+
+    def _tournament(self, **vals):
+        data = {
+            'name': 'AiSensy Cup',
+            'description': 'aisensy tests',
+            'tournament_type': 'cricket',
+            'registration_open': True,
+        }
+        data.update(vals)
+        return self.env['auction.tournament'].create(data)
+
+    def _player(self, tournament, **vals):
+        data = {
+            'name': 'Asha Player',
+            'contact': '9876543210',
+            'tournament_id': tournament.id,
+            'state': 'draft',
+        }
+        data.update(vals)
+        return self.env['auction.team.player'].create(data)
+
+    def test_aisensy_is_configured_with_key_and_campaign(self):
+        self.assertEqual(self.Api.get_provider(), 'aisensy')
+        self.assertTrue(self.Api.is_configured())
+
+    def test_aisensy_not_configured_without_campaign(self):
+        self.ICP.set_param('ac_whatsapp.aisensy_registration_campaign', '')
+        self.ICP.set_param('ac_whatsapp.aisensy_invite_campaign', '')
+        self.ICP.set_param('ac_whatsapp.aisensy_text_campaign', '')
+        self.assertFalse(self.Api.is_configured())
+
+    def test_twilio_still_routes_when_selected(self):
+        self.ICP.set_param('ac_whatsapp.provider', 'twilio')
+        self.assertEqual(self.Api.get_provider(), 'twilio')
+        self.assertFalse(self.Api.is_configured())
+
+    def test_registration_posts_campaign_payload(self):
+        player = self._player(self._tournament())
+        fake = _FakeResponse(payload={
+            'success': 'true',
+            'submitted_message_id': 'msg-reg-1',
+        })
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            result = self.Api.send_registration_confirmation(
+                player.contact, player, db_name='testdb',
+            )
+        self.assertTrue(result.get('ok'))
+        self.assertEqual(result.get('provider'), 'aisensy')
+        self.assertEqual(result.get('message_id'), 'msg-reg-1')
+        mocked.assert_called_once()
+        args, kwargs = mocked.call_args
+        self.assertEqual(args[0], 'https://backend.aisensy.com/campaign/t1/api/v2')
+        payload = json.loads(kwargs['data'])
+        self.assertEqual(payload['apiKey'], 'test-aisensy-key')
+        self.assertEqual(payload['campaignName'], 'player_registration_received')
+        self.assertEqual(payload['destination'], '+919876543210')
+        self.assertEqual(payload['userName'], 'Asha Player')
+        self.assertTrue(player.sl_no)
+        self.assertEqual(payload['templateParams'], [
+            'Asha Player',
+            'AiSensy Cup',
+            str(player.sl_no),
+            'testdb-%s' % player.cancel_access_token,
+        ])
+        self.assertNotIn('media', payload)
+        self.assertNotIn('buttons', payload)
+
+    def test_registration_params_are_single_line(self):
+        player = self._player(self._tournament(name='AiSensy\nCup     2026'))
+        fake = _FakeResponse(payload={'success': 'true', 'submitted_message_id': 'msg-ws'})
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            self.Api.send_registration_confirmation(player.contact, player, db_name='testdb')
+        payload = json.loads(mocked.call_args[1]['data'])
+        self.assertEqual(payload['templateParams'][1], 'AiSensy Cup 2026')
+
+    def test_registration_includes_cancel_follows_params(self):
+        self.assertTrue(self.Api.registration_includes_cancel())
+        self.ICP.set_param(
+            'ac_whatsapp.aisensy_registration_params',
+            '["{{name}}","{{tournament}}"]',
+        )
+        self.assertFalse(self.Api.registration_includes_cancel())
+
+    def test_empty_template_param_becomes_dash(self):
+        player = self._player(self._tournament(), email=False)
+        self.ICP.set_param(
+            'ac_whatsapp.aisensy_registration_params',
+            '["{{name}}","{{email}}"]',
+        )
+        fake = _FakeResponse(payload={'success': 'true', 'submitted_message_id': 'msg-empty'})
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            self.Api.send_registration_confirmation(player.contact, player, db_name='testdb')
+        payload = json.loads(mocked.call_args[1]['data'])
+        self.assertEqual(payload['templateParams'], ['Asha Player', '-'])
+
+    def test_invitation_attaches_public_poster(self):
+        tournament = self._tournament(poster_image=b'ZmFrZQ==')
+        fake = _FakeResponse(payload={'success': 'true', 'submitted_message_id': 'msg-inv-1'})
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            result = self.Api.send_tournament_invitation(tournament, '9876543210')
+        self.assertEqual(result.get('message_id'), 'msg-inv-1')
+        payload = json.loads(mocked.call_args[1]['data'])
+        self.assertEqual(payload['campaignName'], 'tournament_invite')
+        self.assertEqual(payload['templateParams'][0], 'AiSensy Cup')
+        self.assertEqual(
+            payload['media']['url'],
+            'https://auction.example/%s/auction/public/image/auction.tournament/%s/poster_image'
+            % (self.env.cr.dbname, tournament.id),
+        )
+        self.assertEqual(payload['media']['filename'], 'tournament_poster.jpg')
+
+    def test_invitation_skips_poster_when_disabled(self):
+        tournament = self._tournament(poster_image=b'ZmFrZQ==')
+        self.ICP.set_param('ac_whatsapp.aisensy_invite_attach_poster', 'False')
+        fake = _FakeResponse(payload={'success': 'true', 'submitted_message_id': 'msg-inv-2'})
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            self.Api.send_tournament_invitation(tournament, '9876543210')
+        payload = json.loads(mocked.call_args[1]['data'])
+        self.assertNotIn('media', payload)
+
+    def test_aisensy_error_includes_trace_id(self):
+        player = self._player(self._tournament())
+        fake = _FakeResponse(
+            status_code=406,
+            payload={
+                'message': 'Campaign is Not Live',
+                'errorMessage': 'Campaign is Not Live',
+                'aisTraceId': 'trace-123',
+            },
+        )
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake):
+            with self.assertRaises(UserError) as err:
+                self.Api.send_registration_confirmation(player.contact, player, db_name='testdb')
+        self.assertIn('Campaign is Not Live', str(err.exception))
+        self.assertIn('trace-123', str(err.exception))
+
+    def test_param_mismatch_error_includes_sent_count(self):
+        player = self._player(self._tournament())
+        fake = _FakeResponse(
+            status_code=400,
+            payload={
+                'message': 'Template params does not match the campaign',
+                'errorMessage': 'Template params does not match the campaign',
+                'aisTraceId': 'trace-params',
+            },
+        )
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake):
+            with self.assertRaises(UserError) as err:
+                self.Api.send_registration_confirmation(player.contact, player, db_name='testdb')
+        self.assertIn('Sent 4 template value(s)', str(err.exception))
+        self.assertIn('trace-params', str(err.exception))
+
+    def test_send_text_requires_generic_campaign(self):
+        with self.assertRaises(UserError) as err:
+            self.Api.send_text('9876543210', 'hello')
+        self.assertIn('approved API campaign templates', str(err.exception))
+
+    def test_meta_provider_is_unchanged(self):
+        self.ICP.set_param('ac_whatsapp.provider', 'meta')
+        self.ICP.set_param('ac_whatsapp.access_token', '')
+        self.ICP.set_param('ac_whatsapp.phone_number_id', '')
+        self.assertEqual(self.Api.get_provider(), 'meta')
+        self.assertFalse(self.Api.is_configured())

@@ -49,6 +49,18 @@ class AcWhatsappTournamentInviteWizard(models.TransientModel):
                 res['caption'] = tournament._ac_wa_invitation_caption()
         return res
 
+    def _poster_required_for_api(self):
+        """AiSensy text-only invite templates can send without a poster."""
+        Api = self.env['ac.whatsapp.api']
+        if Api.get_provider() != 'aisensy':
+            return True
+        raw = self.env['ir.config_parameter'].sudo().get_param(
+            'ac_whatsapp.aisensy_invite_attach_poster'
+        )
+        if raw in (None, False, ''):
+            return True
+        return str(raw).strip().lower() in ('1', 'true', 'yes', 'y', 'on')
+
     def _parse_phones(self):
         self.ensure_one()
         raw = (self.phone_numbers or '').replace(',', '\n').replace(';', '\n')
@@ -67,9 +79,9 @@ class AcWhatsappTournamentInviteWizard(models.TransientModel):
         if not Api.is_configured():
             raise UserError(_(
                 'Configure WhatsApp first:\n'
-                'Settings → WhatsApp (Twilio Account SID / Auth Token / From number).'
+                'Settings → WhatsApp (AiSensy, Twilio, or Meta credentials).'
             ))
-        if not self.tournament_id.poster_image:
+        if not self.tournament_id.poster_image and self._poster_required_for_api():
             raise UserError(_(
                 'Upload a tournament poster first (Registration tab), '
                 'then send the invitation.'

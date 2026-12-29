@@ -16,7 +16,7 @@
                             <div class="o_setting_right_pane">
                                 <label for="ac_whatsapp_provider"/>
                                 <div class="text-muted">
-                                    Use Twilio (recommended) or Meta Cloud API.
+                                    Use AiSensy, Twilio, or Meta Cloud API.
                                 </div>
                                 <field name="ac_whatsapp_provider"/>
                             </div>
@@ -129,7 +129,97 @@
                         </div>
                     </div>
 
-                    <div class="text-muted mt8">
+                    <h3 attrs="{'invisible': [('ac_whatsapp_provider', '!=', 'aisensy')]}">AiSensy</h3>
+                    <div class="row mt16 o_settings_container"
+                         attrs="{'invisible': [('ac_whatsapp_provider', '!=', 'aisensy')]}">
+                        <div class="col-12 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <div class="text-muted">
+                                    AiSensy sends only approved templates through a Live API campaign.
+                                    Create the WhatsApp template, launch an API campaign, then paste
+                                    the campaign name and Developer → API Campaign key here.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_api_key"/>
+                                <div class="text-muted">AiSensy → Developer → API Campaign key</div>
+                                <field name="ac_whatsapp_aisensy_api_key" password="True"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_registration_campaign"/>
+                                <div class="text-muted">
+                                    Exact Live campaign name for registration confirmation.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_registration_campaign"
+                                       placeholder="player_registration_received"/>
+                            </div>
+                        </div>
+                        <div class="col-12 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_registration_params"/>
+                                <div class="text-muted">
+                                    JSON list, one value per template variable, in order.
+                                    The list length must match the approved template exactly.
+                                    Placeholders: {{name}}, {{tournament}}, {{sl_no}}, {{role}},
+                                    {{mobile}}, {{email}}, {{card_url}}, {{cancel_url}}, {{cancel_key}},
+                                    {{registration_url}}.
+                                    The default matches the approved player_registration_received
+                                    template, where {{cancel_key}} fills the Cancel Registration button.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_registration_params"
+                                       placeholder='["{{name}}","{{tournament}}","{{sl_no}}","{{cancel_key}}"]'/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_invite_campaign"/>
+                                <div class="text-muted">
+                                    Exact Live campaign name for tournament invitations.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_invite_campaign"
+                                       placeholder="tournament_invite"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane">
+                                <field name="ac_whatsapp_aisensy_invite_attach_poster"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_invite_attach_poster"/>
+                                <div class="text-muted">
+                                    Attach the public tournament poster when the invitation
+                                    template has a media header.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_invite_params"/>
+                                <div class="text-muted">
+                                    JSON list for the invitation template. Placeholders:
+                                    {{tournament}}, {{registration_url}}, {{caption}}, {{poster_url}}.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_invite_params"
+                                       placeholder='["{{tournament}}","{{registration_url}}"]'/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_text_campaign"/>
+                                <div class="text-muted">
+                                    Optional. Only needed if a generic one-variable template
+                                    is used for free-form text.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_text_campaign"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-muted mt8" attrs="{'invisible': [('ac_whatsapp_provider', '!=', 'twilio')]}">
                         Install the Twilio SDK on the server: <code>pip install twilio</code>.
                         Sandbox: join Twilio WhatsApp Sandbox from the player’s phone first.
                         For production outbound, create/approve a Content Template and set its Content SID.

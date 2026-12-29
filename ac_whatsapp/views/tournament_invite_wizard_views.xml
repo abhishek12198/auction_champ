@@ -38,9 +38,9 @@
 
                     <div class="alert alert-warning" role="alert"
                          attrs="{'invisible': [('api_configured', '=', True)]}">
-                        WhatsApp Business API is not configured yet.
-                        Open <strong>Settings → WhatsApp Business API</strong> and add your
-                        Access Token and Phone Number ID.
+                        WhatsApp is not configured yet.
+                        Open <strong>Settings → WhatsApp</strong> and add AiSensy, Twilio,
+                        or Meta credentials.
                         You can still use <em>Open WhatsApp Web</em> as a text-only fallback.
                     </div>
 

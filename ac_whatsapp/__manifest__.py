@@ -6,28 +6,32 @@
 ##############################################################################
 {
     'name': 'AuctionChamp WhatsApp',
-    'version': '1.4.4',
-    'summary': 'Twilio / Meta WhatsApp for invites and registration confirmation',
+    'version': '1.6.1',
+    'summary': 'AiSensy / Twilio / Meta WhatsApp for invites and registration confirmation',
     'sequence': 17,
     'description': """
 AuctionChamp WhatsApp
 =====================
-* Twilio WhatsApp (Content Templates) for player registration confirmation
+* AiSensy API campaigns for player registration confirmation and invites
+* Twilio WhatsApp for player registration confirmation
 * Optional Meta Cloud API provider
 * Tournament Share on WhatsApp wizard
 * Inbound Twilio webhook: /ac_whatsapp/twilio/reply
 * Optional email with player-card PDF
+* Registration Received message with a Cancel Registration link at /r/cancel/<key>;
+  cancel moves the player to Deleted
     """,
     'category': 'Auction/WhatsApp',
     'depends': ['auction_module', 'mail'],
     'external_dependencies': {
-        'python': ['requests', 'twilio'],
+        'python': ['requests'],
     },
     'data': [
         'security/ir.model.access.csv',
         'views/res_config_settings_view.xml',
         'views/tournament_invite_wizard_views.xml',
         'views/player_registration_inherit.xml',
+        'views/player_cancel_templates.xml',
         'views/auction_team_player_views.xml',
         'views/auction_tournament_views.xml',
     ],

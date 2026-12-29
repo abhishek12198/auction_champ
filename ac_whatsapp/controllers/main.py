@@ -35,7 +35,7 @@ def _registration_after_create(self, player, db_name):
 
 
 def _registration_success_ctx(self, ctx, tournament, kw):
-    """Add WhatsApp share URL + secure card link; send WhatsApp if not yet sent."""
+    """Send WhatsApp if needed and add the secure card link to the success page."""
     ctx = dict(ctx or {})
     player_id = ctx.get('player_id')
     if not player_id or not ctx.get('success'):
@@ -47,6 +47,7 @@ def _registration_success_ctx(self, ctx, tournament, kw):
     try:
         if not player.card_access_token:
             player.sudo().write({'card_access_token': secrets.token_urlsafe(24)})
+        player._ac_wa_ensure_cancel_token()
         # Payment paths create the player without after_create — email / WA here once.
         if (player.email or '').strip() and not player.registration_confirm_sent:
             player.sudo().action_ac_wa_send_registration_email()
@@ -54,11 +55,13 @@ def _registration_success_ctx(self, ctx, tournament, kw):
         if not player.registration_whatsapp_sent:
             player.sudo()._ac_wa_maybe_send_registration_whatsapp(db_name=db_name)
             player.invalidate_cache(['registration_whatsapp_sent'])
-        ctx['whatsapp_confirm_url'] = player._ac_wa_share_url(db_name=db_name)
         ctx['secure_card_url'] = player._ac_wa_card_url(db_name=db_name)
         ctx['player_email'] = player.email or ''
         ctx['registration_confirm_sent'] = bool(player.registration_confirm_sent)
         ctx['registration_whatsapp_sent'] = bool(player.registration_whatsapp_sent)
+        ctx['registration_whatsapp_can_cancel'] = (
+            request.env['ac.whatsapp.api'].sudo().registration_includes_cancel()
+        )
     except Exception:
         _logger.exception(
             'ac_whatsapp: success ctx failed for player %s', player_id

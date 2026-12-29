@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="player_cancel_page" name="Player Registration Cancel">
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+            <title>Cancel Registration</title>
+            <link rel="preconnect" href="https://fonts.googleapis.com"/>
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="1"/>
+            <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap"
+                  rel="stylesheet"/>
+            <style>
+                :root {
+                    --ink: #0f172a;
+                    --muted: #475569;
+                    --card: #ffffff;
+                    --line: #e2e8f0;
+                    --danger: #b91c1c;
+                    --ok: #166534;
+                    --bg: #f1f5f9;
+                }
+                * { box-sizing: border-box; }
+                body {
+                    margin: 0;
+                    min-height: 100vh;
+                    font-family: "Source Sans 3", Arial, sans-serif;
+                    background: linear-gradient(180deg, #e2e8f0 0%, var(--bg) 40%);
+                    color: var(--ink);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 24px 16px;
+                }
+                .card {
+                    width: 100%;
+                    max-width: 480px;
+                    background: var(--card);
+                    border: 1px solid var(--line);
+                    border-radius: 18px;
+                    padding: 28px 24px 24px;
+                    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+                }
+                .kicker {
+                    margin: 0 0 8px;
+                    font-size: 12px;
+                    letter-spacing: 0.12em;
+                    text-transform: uppercase;
+                    color: var(--muted);
+                    font-weight: 700;
+                }
+                h1 {
+                    margin: 0 0 12px;
+                    font-family: Oswald, Arial, sans-serif;
+                    font-size: 32px;
+                    line-height: 1.1;
+                    letter-spacing: 0.02em;
+                }
+                p { margin: 0 0 12px; color: var(--muted); line-height: 1.55; }
+                .meta {
+                    margin: 16px 0 20px;
+                    padding: 14px 16px;
+                    border-radius: 12px;
+                    background: #f8fafc;
+                    border: 1px solid var(--line);
+                }
+                .meta strong { color: var(--ink); }
+                .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+                button, .btn {
+                    appearance: none;
+                    border: 0;
+                    border-radius: 12px;
+                    padding: 12px 18px;
+                    font: inherit;
+                    font-weight: 700;
+                    cursor: pointer;
+                    text-decoration: none;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .btn-danger { background: var(--danger); color: #fff; }
+                .btn-muted { background: #e2e8f0; color: var(--ink); }
+                .note { font-size: 13px; }
+                .ok { color: var(--ok); font-weight: 700; }
+            </style>
+        </head>
+        <body>
+            <main class="card">
+                <t t-if="mode == 'confirm'">
+                    <p class="kicker">Registration cancel</p>
+                    <h1>Cancel this registration?</h1>
+                    <p>
+                        This will remove <strong t-esc="player_name"/> from
+                        <strong t-esc="tournament_name"/>. The organiser can still
+                        restore the record from Deleted players if needed.
+                    </p>
+                    <div class="meta">
+                        <div>Player: <strong t-esc="player_name"/></div>
+                        <div>Tournament: <strong t-esc="tournament_name"/></div>
+                        <t t-if="serial_number">
+                            <div>Player Registration No: <strong t-esc="serial_number"/></div>
+                        </t>
+                    </div>
+                    <t t-if="amount_paid">
+                        <p class="note">
+                            If you already paid a registration fee, contact the
+                            tournament organiser about any refund.
+                        </p>
+                    </t>
+                    <form method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="token" t-att-value="token"/>
+                        <div class="actions">
+                            <button type="submit" class="btn-danger">Yes, cancel registration</button>
+                        </div>
+                    </form>
+                </t>
+
+                <t t-if="mode == 'done'">
+                    <p class="kicker">Registration cancelled</p>
+                    <h1>You are no longer registered</h1>
+                    <p class="ok">
+                        <t t-esc="player_name"/> has been removed from
+                        <t t-esc="tournament_name"/>.
+                    </p>
+                    <p>
+                        You can register again later with the same mobile number
+                        if registration is still open.
+                    </p>
+                    <t t-if="amount_paid">
+                        <p class="note">
+                            If you paid a registration fee, contact the organiser
+                            about any refund.
+                        </p>
+                    </t>
+                </t>
+
+                <t t-if="mode == 'blocked'">
+                    <p class="kicker">Cancel unavailable</p>
+                    <h1>This registration can no longer be cancelled</h1>
+                    <p>
+                        The review of this registration is complete, so it can
+                        no longer be cancelled from this link. Please contact the
+                        organiser if you need help.
+                    </p>
+                    <div class="meta">
+                        <div>Player: <strong t-esc="player_name"/></div>
+                        <div>Tournament: <strong t-esc="tournament_name"/></div>
+                    </div>
+                </t>
+
+                <t t-if="mode == 'invalid'">
+                    <p class="kicker">Invalid link</p>
+                    <h1>This cancel link is not valid</h1>
+                    <p>
+                        Please use the unique cancel link from your WhatsApp or
+                        email registration confirmation.
+                    </p>
+                </t>
+
+                <t t-if="mode == 'gone'">
+                    <p class="kicker">Link expired</p>
+                    <h1>This registration is no longer active</h1>
+                    <p>
+                        The player record is no longer on the live roster. If you
+                        already cancelled, no further action is needed.
+                    </p>
+                </t>
+            </main>
+        </body>
+        </html>
+    </template>
+</odoo>
