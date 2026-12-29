@@ -29,8 +29,8 @@ class AcWhatsappCancelController(http.Controller):
         response.status_code = status
         return response
 
-    def _forbidden(self):
-        html = request.render('ac_whatsapp.player_cancel_page', {
+    def _page_values(self, **extra):
+        values = {
             'mode': 'invalid',
             'player_name': '',
             'tournament_name': '',
@@ -38,35 +38,49 @@ class AcWhatsappCancelController(http.Controller):
             'amount_paid': False,
             'token': '',
             'error': '',
-        }, lazy=False)
+            'home_url': '/',
+            'keep_url': '/',
+        }
+        values.update(extra)
+        return values
+
+    def _keep_url(self, player):
+        tournament = player.tournament_id
+        if tournament and tournament.slug:
+            return '/%s/%s/player/register' % (request.env.cr.dbname, tournament.slug)
+        return '/'
+
+    def _forbidden(self):
+        html = request.render(
+            'ac_whatsapp.player_cancel_page',
+            self._page_values(mode='invalid'),
+            lazy=False,
+        )
         return self._page(html, status=403)
 
     def _gone(self):
-        html = request.render('ac_whatsapp.player_cancel_page', {
-            'mode': 'gone',
-            'player_name': '',
-            'tournament_name': '',
-            'serial_number': '',
-            'amount_paid': False,
-            'token': '',
-            'error': '',
-        }, lazy=False)
+        html = request.render(
+            'ac_whatsapp.player_cancel_page',
+            self._page_values(mode='gone'),
+            lazy=False,
+        )
         return self._page(html, status=404)
 
     def _render_cancel(self, player, token, mode, error=''):
-        html = request.render('ac_whatsapp.player_cancel_page', {
-            'mode': mode,
-            'player_name': player.name or 'Player',
-            'tournament_name': (
+        html = request.render('ac_whatsapp.player_cancel_page', self._page_values(
+            mode=mode,
+            player_name=player.name or 'Player',
+            tournament_name=(
                 player.tournament_id.name if player.tournament_id else 'the tournament'
             ),
-            'serial_number': player.sl_no or '',
-            'amount_paid': player._ac_wa_cancel_needs_refund_note(),
-            'token': token,
-            'error': error or '',
-            'db_name': request.env.cr.dbname,
-            'player_id': player.id,
-        }, lazy=False)
+            serial_number=player.sl_no or '',
+            amount_paid=player._ac_wa_cancel_needs_refund_note(),
+            token=token,
+            error=error or '',
+            keep_url=self._keep_url(player),
+            db_name=request.env.cr.dbname,
+            player_id=player.id,
+        ), lazy=False)
         return self._page(html)
 
     @http.route(
@@ -141,13 +155,11 @@ class AcWhatsappCancelController(http.Controller):
                 return self._render_cancel(player, token, 'blocked')
             return self._gone()
 
-        html = request.render('ac_whatsapp.player_cancel_page', {
-            'mode': 'done',
-            'player_name': result.get('name') or 'Player',
-            'tournament_name': result.get('tournament') or 'the tournament',
-            'serial_number': result.get('sl_no') or '',
-            'amount_paid': bool(result.get('amount_paid')),
-            'token': '',
-            'error': '',
-        }, lazy=False)
+        html = request.render('ac_whatsapp.player_cancel_page', self._page_values(
+            mode='done',
+            player_name=result.get('name') or 'Player',
+            tournament_name=result.get('tournament') or 'the tournament',
+            serial_number=result.get('sl_no') or '',
+            amount_paid=bool(result.get('amount_paid')),
+        ), lazy=False)
         return self._page(html)
