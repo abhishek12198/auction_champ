@@ -209,6 +209,29 @@
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">
                             <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_otp_campaign"/>
+                                <div class="text-muted">
+                                    Live API campaign for the Authentication template
+                                    that sends the 4-digit cancel code.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_otp_campaign"
+                                       placeholder="registration_cancel_code"/>
+                            </div>
+                        </div>
+                        <div class="col-12 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_otp_params"/>
+                                <div class="text-muted">
+                                    JSON list for the cancel-code template.
+                                    The default sends the 4-digit code as {{otp}}.
+                                    The Copy code button receives the same code.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_otp_params"
+                                       placeholder='["{{otp}}"]'/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
                                 <label for="ac_whatsapp_aisensy_text_campaign"/>
                                 <div class="text-muted">
                                     Optional. Only needed if a generic one-variable template

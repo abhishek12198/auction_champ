@@ -5,13 +5,16 @@
 #
 ##############################################################################
 import base64
+import hashlib
 import logging
 import re
 import secrets
+from datetime import timedelta
 from html import escape
 from urllib.parse import quote
 
 from odoo import api, fields, models, _
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
@@ -19,6 +22,9 @@ _CANCEL_TOKEN_RE = re.compile(r'^[0-9a-f]{32}$')
 CANCEL_KEY_RE = re.compile(
     r'^(?P<db_name>[A-Za-z0-9_.\-]+)-(?P<token>[A-Za-z0-9_\-]{32})$'
 )
+CANCEL_OTP_TTL_MINUTES = 10
+CANCEL_OTP_MAX_ATTEMPTS = 5
+CANCEL_OTP_RESEND_SECONDS = 60
 
 
 def _new_cancel_token():
@@ -46,6 +52,11 @@ class AuctionTeamPlayer(models.Model):
         # No default: Odoo would reuse one default value for every existing row.
         help='Secret token required to cancel this registration via the public link.',
     )
+    cancel_otp_hash = fields.Char(copy=False)
+    cancel_otp_salt = fields.Char(copy=False)
+    cancel_otp_expires = fields.Datetime(copy=False)
+    cancel_otp_sent_at = fields.Datetime(copy=False)
+    cancel_otp_attempts = fields.Integer(copy=False, default=0)
     registration_confirm_sent = fields.Boolean(
         string='Registration Confirm Sent',
         default=False,
@@ -153,6 +164,135 @@ class AuctionTeamPlayer(models.Model):
         if tournament and 'registration_fee' in tournament._fields:
             fee = tournament.registration_fee or 0
         return bool(self.amount_paid and fee)
+
+    def _ac_wa_cancel_otp_pending(self):
+        """True when a cancel code is still valid and can be entered."""
+        self.ensure_one()
+        return bool(
+            self.cancel_otp_hash
+            and self.cancel_otp_expires
+            and self.cancel_otp_expires >= fields.Datetime.now()
+            and (self.cancel_otp_attempts or 0) < CANCEL_OTP_MAX_ATTEMPTS
+        )
+
+    def _ac_wa_masked_cancel_mobile(self):
+        """Show only the last 4 digits of the registered WhatsApp number."""
+        self.ensure_one()
+        digits = ''.join(ch for ch in (self.contact or '') if ch.isdigit())
+        if len(digits) < 4:
+            return 'your WhatsApp number'
+        return '******%s' % digits[-4:]
+
+    def _ac_wa_hash_cancel_otp(self, code, salt):
+        self.ensure_one()
+        raw = '%s:%s:%s' % (salt, self.id, code)
+        return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+    def _ac_wa_clear_cancel_otp(self):
+        self.ensure_one()
+        self.sudo().write({
+            'cancel_otp_hash': False,
+            'cancel_otp_salt': False,
+            'cancel_otp_expires': False,
+            'cancel_otp_attempts': 0,
+        })
+
+    def _ac_wa_new_cancel_otp(self):
+        return '%04d' % secrets.randbelow(10000)
+
+    def action_ac_wa_send_cancel_otp(self, token, force=False):
+        """Send a 4-digit WhatsApp code before a draft registration can be cancelled."""
+        self.ensure_one()
+        if not self._ac_wa_cancel_token_matches(token):
+            return {'ok': False, 'reason': 'invalid_token'}
+        if self.state != 'draft':
+            return {'ok': False, 'reason': 'not_draft'}
+        if not (self.contact or '').strip():
+            return {'ok': False, 'reason': 'no_mobile'}
+
+        now = fields.Datetime.now()
+        if (
+            not force
+            and self._ac_wa_cancel_otp_pending()
+        ):
+            return {
+                'ok': True,
+                'resent': False,
+                'mobile': self._ac_wa_masked_cancel_mobile(),
+            }
+        if (
+            force
+            and self.cancel_otp_sent_at
+            and (now - self.cancel_otp_sent_at).total_seconds() < CANCEL_OTP_RESEND_SECONDS
+        ):
+            return {
+                'ok': False,
+                'reason': 'cooldown',
+                'mobile': self._ac_wa_masked_cancel_mobile(),
+            }
+
+        code = self._ac_wa_new_cancel_otp()
+        salt = secrets.token_hex(8)
+        try:
+            self.env['ac.whatsapp.api'].sudo().send_cancel_otp(
+                self.contact, self, code,
+            )
+        except UserError as exc:
+            _logger.warning(
+                'Cancel OTP WhatsApp failed for player %s: %s', self.id, exc,
+            )
+            return {'ok': False, 'reason': 'send_failed'}
+        except Exception:
+            _logger.exception('Cancel OTP WhatsApp failed for player %s', self.id)
+            return {'ok': False, 'reason': 'send_failed'}
+
+        self.sudo().write({
+            'cancel_otp_hash': self._ac_wa_hash_cancel_otp(code, salt),
+            'cancel_otp_salt': salt,
+            'cancel_otp_expires': now + timedelta(minutes=CANCEL_OTP_TTL_MINUTES),
+            'cancel_otp_sent_at': now,
+            'cancel_otp_attempts': 0,
+        })
+        return {
+            'ok': True,
+            'resent': True,
+            'mobile': self._ac_wa_masked_cancel_mobile(),
+        }
+
+    def action_ac_wa_verify_cancel_otp(self, token, code):
+        """Cancel only after the WhatsApp code matches."""
+        self.ensure_one()
+        if not self._ac_wa_cancel_token_matches(token):
+            return {'ok': False, 'reason': 'invalid_token'}
+        if self.state != 'draft':
+            return {'ok': False, 'reason': 'not_draft'}
+        if not self.cancel_otp_hash or not self.cancel_otp_salt:
+            return {'ok': False, 'reason': 'no_code'}
+        if not self.cancel_otp_expires or self.cancel_otp_expires < fields.Datetime.now():
+            self._ac_wa_clear_cancel_otp()
+            return {'ok': False, 'reason': 'expired'}
+        if (self.cancel_otp_attempts or 0) >= CANCEL_OTP_MAX_ATTEMPTS:
+            self._ac_wa_clear_cancel_otp()
+            return {'ok': False, 'reason': 'locked'}
+
+        given = ''.join(ch for ch in (code or '') if ch.isdigit())
+        expected = self._ac_wa_hash_cancel_otp(given, self.cancel_otp_salt)
+        if len(given) != 4 or not secrets.compare_digest(expected, self.cancel_otp_hash):
+            attempts = (self.cancel_otp_attempts or 0) + 1
+            vals = {'cancel_otp_attempts': attempts}
+            if attempts >= CANCEL_OTP_MAX_ATTEMPTS:
+                vals.update({
+                    'cancel_otp_hash': False,
+                    'cancel_otp_salt': False,
+                    'cancel_otp_expires': False,
+                })
+                self.sudo().write(vals)
+                return {'ok': False, 'reason': 'locked'}
+            self.sudo().write(vals)
+            return {'ok': False, 'reason': 'mismatch'}
+
+        self._ac_wa_clear_cancel_otp()
+        return self.action_ac_wa_cancel_registration(token)
 
     def action_ac_wa_cancel_registration(self, token):
         """Cancel a draft registration by moving the player to the recycle bin.

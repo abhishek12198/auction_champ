@@ -22,6 +22,7 @@ AISENSY_CAMPAIGN_URL = 'https://backend.aisensy.com/campaign/t1/api/v2'
 # Approved template player_registration_received: three body values, then
 # the suffix of the dynamic Cancel Registration URL button.
 AISENSY_DEFAULT_REG_PARAMS = '["{{name}}","{{tournament}}","{{sl_no}}","{{cancel_key}}"]'
+AISENSY_DEFAULT_OTP_PARAMS = '["{{otp}}"]'
 _AISENSY_DEFAULT_INVITE_PARAMS = '["{{tournament}}","{{registration_url}}"]'
 
 try:
@@ -100,6 +101,15 @@ class AcWhatsappApi(models.AbstractModel):
             return self._aisensy_send_registration(phone, player, db_name=db_name)
         body = player._ac_wa_confirmation_message(db_name=db_name)
         return self._meta_send_text(phone, body)
+
+    @api.model
+    def send_cancel_otp(self, phone, player, otp):
+        """Send the 4-digit cancel code to the registered WhatsApp number."""
+        provider = self.get_provider()
+        if provider == 'aisensy':
+            return self._aisensy_send_cancel_otp(phone, player, otp)
+        body = '%s is your verification code. For your security, do not share this code.' % otp
+        return self.send_text(phone, body)
 
     @api.model
     def registration_includes_cancel(self):
@@ -503,7 +513,7 @@ class AcWhatsappApi(models.AbstractModel):
     @api.model
     def _aisensy_send_campaign(
         self, phone, campaign_name, user_name, template_params=None, media_url=None,
-        media_filename=None,
+        media_filename=None, buttons=None,
     ):
         campaign_name = (campaign_name or '').strip()
         if not campaign_name:
@@ -527,6 +537,8 @@ class AcWhatsappApi(models.AbstractModel):
                 'url': media_url,
                 'filename': media_filename or 'tournament_poster.jpg',
             }
+        if buttons:
+            payload['buttons'] = buttons
         try:
             resp = requests.post(
                 AISENSY_CAMPAIGN_URL,
@@ -621,6 +633,33 @@ class AcWhatsappApi(models.AbstractModel):
             template_params=params,
             media_url=media_url,
             media_filename='tournament_poster.jpg',
+        )
+
+    @api.model
+    def _aisensy_send_cancel_otp(self, phone, player, otp):
+        ICP = self.env['ir.config_parameter'].sudo()
+        campaign = (ICP.get_param('ac_whatsapp.aisensy_otp_campaign') or '').strip()
+        if not campaign:
+            raise UserError(_(
+                'Set the AiSensy cancel code campaign name in Settings → WhatsApp.'
+            ))
+        code = ''.join(ch for ch in str(otp or '') if ch.isdigit())
+        params = self._aisensy_fill_params(
+            ICP.get_param('ac_whatsapp.aisensy_otp_params'),
+            {'otp': code},
+            AISENSY_DEFAULT_OTP_PARAMS,
+        )
+        return self._aisensy_send_campaign(
+            phone,
+            campaign,
+            player.name or 'AuctionChamp Player',
+            template_params=params,
+            buttons=[{
+                'type': 'button',
+                'sub_type': 'url',
+                'index': 0,
+                'parameters': [{'type': 'text', 'text': code}],
+            }],
         )
 
     @api.model

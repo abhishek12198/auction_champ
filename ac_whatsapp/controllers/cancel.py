@@ -40,6 +40,7 @@ class AcWhatsappCancelController(http.Controller):
             'error': '',
             'home_url': '/',
             'keep_url': '/',
+            'masked_mobile': '',
         }
         values.update(extra)
         return values
@@ -78,6 +79,7 @@ class AcWhatsappCancelController(http.Controller):
             token=token,
             error=error or '',
             keep_url=self._keep_url(player),
+            masked_mobile=player._ac_wa_masked_cancel_mobile(),
             db_name=request.env.cr.dbname,
             player_id=player.id,
         ), lazy=False)
@@ -104,7 +106,7 @@ class AcWhatsappCancelController(http.Controller):
                 return self._gone()
             if not player._ac_wa_cancel_token_matches(token):
                 return self._forbidden()
-            return self._handle_cancel(player, token)
+            return self._handle_cancel(player, token, kw)
 
     @http.route(
         '/r/cancel/<string:key>',
@@ -138,28 +140,68 @@ class AcWhatsappCancelController(http.Controller):
                 posted = (kw.get('token') or '').strip()
                 if not player._ac_wa_cancel_token_matches(posted):
                     return self._forbidden()
-            return self._handle_cancel(player, token)
+            return self._handle_cancel(player, token, kw)
 
-    def _handle_cancel(self, player, token):
+    def _otp_error(self, reason):
+        return {
+            'mismatch': 'That code is not correct. Please try again.',
+            'expired': 'That code has expired. Request a new code to continue.',
+            'locked': 'Too many incorrect codes. Request a new code to continue.',
+            'no_code': 'Request a new code to continue.',
+            'cooldown': 'Please wait a minute before requesting another code.',
+            'send_failed': 'The WhatsApp code could not be sent. Please try again.',
+            'no_mobile': 'This registration has no WhatsApp number for the cancel code.',
+        }.get(reason) or 'The registration could not be cancelled. Please try again.'
+
+    def _handle_cancel(self, player, token, kw=None):
+        kw = kw or {}
         if request.httprequest.method == 'GET':
             if player.state != 'draft':
                 return self._render_cancel(player, token, 'blocked')
+            if player._ac_wa_cancel_otp_pending():
+                return self._render_cancel(player, token, 'verify')
             return self._render_cancel(player, token, 'confirm')
 
-        result = player.action_ac_wa_cancel_registration(token)
-        if not result.get('ok'):
+        step = (kw.get('step') or 'request_code').strip()
+        if player.state != 'draft':
+            return self._render_cancel(player, token, 'blocked')
+
+        if step == 'verify':
+            result = player.action_ac_wa_verify_cancel_otp(
+                token, kw.get('otp'),
+            )
+            if result.get('ok'):
+                html = request.render('ac_whatsapp.player_cancel_page', self._page_values(
+                    mode='done',
+                    player_name=result.get('name') or 'Player',
+                    tournament_name=result.get('tournament') or 'the tournament',
+                    serial_number=result.get('sl_no') or '',
+                    amount_paid=bool(result.get('amount_paid')),
+                ), lazy=False)
+                return self._page(html)
             if result.get('reason') == 'invalid_token':
                 return self._forbidden()
             player = request.env['auction.team.player'].sudo().browse(player.id)
-            if player.exists():
+            if not player.exists():
+                return self._gone()
+            if player.state != 'draft':
                 return self._render_cancel(player, token, 'blocked')
-            return self._gone()
+            mode = 'verify' if player._ac_wa_cancel_otp_pending() else 'confirm'
+            return self._render_cancel(
+                player, token, mode, error=self._otp_error(result.get('reason')),
+            )
 
-        html = request.render('ac_whatsapp.player_cancel_page', self._page_values(
-            mode='done',
-            player_name=result.get('name') or 'Player',
-            tournament_name=result.get('tournament') or 'the tournament',
-            serial_number=result.get('sl_no') or '',
-            amount_paid=bool(result.get('amount_paid')),
-        ), lazy=False)
-        return self._page(html)
+        send = player.action_ac_wa_send_cancel_otp(
+            token, force=(step == 'resend'),
+        )
+        if send.get('reason') == 'invalid_token':
+            return self._forbidden()
+        player = request.env['auction.team.player'].sudo().browse(player.id)
+        if not player.exists():
+            return self._gone()
+        if not send.get('ok'):
+            mode = 'verify' if player._ac_wa_cancel_otp_pending() else 'confirm'
+            return self._render_cancel(
+                player, token, mode, error=self._otp_error(send.get('reason')),
+            )
+        return self._render_cancel(player, token, 'verify')

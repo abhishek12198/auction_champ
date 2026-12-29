@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, models
 
-from .whatsapp_api import AISENSY_DEFAULT_REG_PARAMS
+from .whatsapp_api import AISENSY_DEFAULT_OTP_PARAMS, AISENSY_DEFAULT_REG_PARAMS
 
 
 class ResConfigSettings(models.TransientModel):
@@ -112,6 +112,19 @@ class ResConfigSettings(models.TransientModel):
         default=True,
         help='Send the public poster URL as campaign media. Turn off if the '
              'invitation template has no media header.',
+    )
+    ac_whatsapp_aisensy_otp_campaign = fields.Char(
+        string='Cancel code campaign name',
+        config_parameter='ac_whatsapp.aisensy_otp_campaign',
+        help='Live API campaign for the Authentication template that sends the '
+             '4-digit cancel code.',
+    )
+    ac_whatsapp_aisensy_otp_params = fields.Char(
+        string='Cancel code template params (JSON)',
+        config_parameter='ac_whatsapp.aisensy_otp_params',
+        default=AISENSY_DEFAULT_OTP_PARAMS,
+        help='JSON list for the cancel-code Authentication template. '
+             'The default sends the 4-digit code as {{otp}}.',
     )
     ac_whatsapp_aisensy_text_campaign = fields.Char(
         string='Optional one-variable text campaign',

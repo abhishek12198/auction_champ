@@ -187,6 +187,22 @@ class TestAisensyProvider(TransactionCase):
         self.assertIn('Sent 4 template value(s)', str(err.exception))
         self.assertIn('trace-params', str(err.exception))
 
+    def test_cancel_otp_posts_authentication_campaign(self):
+        player = self._player(self._tournament())
+        self.ICP.set_param('ac_whatsapp.aisensy_otp_campaign', 'registration_cancel_code')
+        self.ICP.set_param('ac_whatsapp.aisensy_otp_params', '')
+        fake = _FakeResponse(payload={
+            'success': 'true',
+            'submitted_message_id': 'msg-otp-1',
+        })
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            result = self.Api.send_cancel_otp(player.contact, player, '1234')
+        self.assertTrue(result.get('ok'))
+        payload = json.loads(mocked.call_args[1]['data'])
+        self.assertEqual(payload['campaignName'], 'registration_cancel_code')
+        self.assertEqual(payload['templateParams'], ['1234'])
+        self.assertEqual(payload['buttons'][0]['parameters'][0]['text'], '1234')
+
     def test_send_text_requires_generic_campaign(self):
         with self.assertRaises(UserError) as err:
             self.Api.send_text('9876543210', 'hello')

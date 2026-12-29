@@ -150,6 +150,41 @@
                     border: 1px solid #f0d2b8;
                     font-weight: 600;
                 }
+                .otp {
+                    width: 100%;
+                    height: 56px;
+                    margin: 0 0 14px;
+                    border: 1px solid var(--ac-border);
+                    border-radius: 10px;
+                    background: #fff;
+                    color: var(--ac-navy);
+                    font: 700 1.6rem Poppins, sans-serif;
+                    letter-spacing: .45em;
+                    text-align: center;
+                }
+                .otp:focus {
+                    outline: none;
+                    border-color: var(--ac-blue);
+                    box-shadow: 0 0 0 3px rgba(21, 101, 192, .15);
+                }
+                .error-box {
+                    text-align: left;
+                    border-radius: 10px;
+                    padding: 12px 14px;
+                    font-size: .88rem;
+                    line-height: 1.45;
+                    margin-bottom: 16px;
+                    border: 1px solid #fecaca;
+                    background: #fef2f2;
+                    color: #991b1b;
+                }
+                .resend {
+                    background: #fff;
+                    color: var(--ac-blue);
+                    border: 1px solid var(--ac-border);
+                    font-weight: 600;
+                    margin-bottom: 10px;
+                }
                 .foot {
                     margin-top: 16px;
                     padding-top: 14px;
@@ -195,18 +230,63 @@
                             Cancelling removes you from this tournament. You can register
                             again if registration is still open.
                         </p>
+                        <p class="note">
+                            We will send a 4-digit code to your WhatsApp
+                            <t t-if="masked_mobile">(<t t-esc="masked_mobile"/>)</t>
+                            before the registration is cancelled.
+                        </p>
                         <t t-if="amount_paid">
                             <p class="note">
                                 If you already paid a registration fee, contact the
                                 tournament organiser about any refund.
                             </p>
                         </t>
+                        <t t-if="error">
+                            <div class="error-box" t-esc="error"/>
+                        </t>
                         <a class="btn keep" t-att-href="keep_url or '/'">Keep my registration</a>
                         <form method="post">
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="token" t-att-value="token"/>
+                            <input type="hidden" name="step" value="request_code"/>
                             <button type="submit" class="cancel">Yes, cancel registration</button>
                         </form>
+                    </t>
+
+                    <t t-if="mode == 'verify'">
+                        <h1>Enter the 4-digit code</h1>
+                        <p class="lead">
+                            We sent a code to WhatsApp
+                            <t t-esc="masked_mobile or 'your registered number'"/>.
+                            Enter it below to cancel this registration.
+                        </p>
+                        <t t-if="error">
+                            <div class="error-box" t-esc="error"/>
+                        </t>
+                        <form method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="token" t-att-value="token"/>
+                            <input type="hidden" name="step" value="verify"/>
+                            <input class="otp"
+                                   type="text"
+                                   name="otp"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   pattern="[0-9]*"
+                                   maxlength="4"
+                                   minlength="4"
+                                   placeholder="••••"
+                                   required="required"
+                                   autofocus="autofocus"/>
+                            <button type="submit" class="btn keep">Confirm cancellation</button>
+                        </form>
+                        <form method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="token" t-att-value="token"/>
+                            <input type="hidden" name="step" value="resend"/>
+                            <button type="submit" class="resend">Resend code</button>
+                        </form>
+                        <a class="btn cancel" t-att-href="keep_url or '/'">Keep my registration</a>
                     </t>
 
                     <t t-if="mode == 'done'">

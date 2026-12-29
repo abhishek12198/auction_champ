@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import re
+from unittest.mock import patch
 
 from odoo.tests.common import HttpCase, TransactionCase, tagged
 
@@ -119,6 +120,37 @@ class TestRegistrationCancel(TransactionCase):
         self.assertTrue(again.exists())
         self.assertEqual(again.state, 'draft')
 
+    def test_cancel_otp_must_match_before_delete(self):
+        player = self._player(self._tournament())
+        with patch.object(type(player), '_ac_wa_new_cancel_otp', return_value='1234'), \
+                patch.object(
+                    type(self.env['ac.whatsapp.api']),
+                    'send_cancel_otp',
+                    return_value={'ok': True},
+                ):
+            sent = player.action_ac_wa_send_cancel_otp(player.cancel_access_token)
+        self.assertTrue(sent.get('ok'))
+        self.assertTrue(player.exists())
+        bad = player.action_ac_wa_verify_cancel_otp(player.cancel_access_token, '0000')
+        self.assertFalse(bad.get('ok'))
+        self.assertEqual(bad.get('reason'), 'mismatch')
+        self.assertTrue(player.exists())
+        good = player.action_ac_wa_verify_cancel_otp(player.cancel_access_token, '1234')
+        self.assertTrue(good.get('ok'))
+        self.assertFalse(player.exists())
+
+    def test_cancel_otp_wrong_token_does_not_send(self):
+        player = self._player(self._tournament())
+        with patch.object(
+            type(self.env['ac.whatsapp.api']),
+            'send_cancel_otp',
+            return_value={'ok': True},
+        ) as mocked:
+            result = player.action_ac_wa_send_cancel_otp('wrong-token')
+        self.assertFalse(result.get('ok'))
+        mocked.assert_not_called()
+        self.assertFalse(player.cancel_otp_hash)
+
     def test_cancel_reopens_registration_under_max(self):
         tournament = self._tournament(max_registrations=1, registration_open=True)
         player = self._player(tournament)
@@ -183,7 +215,18 @@ class TestRegistrationCancelHttp(HttpCase):
         self.assertEqual(response.status_code, 403)
         self.assertTrue(player.exists())
 
-    def test_post_cancels_draft_player(self):
+    def _mock_otp(self):
+        return patch.object(
+            type(self.env['auction.team.player']),
+            '_ac_wa_new_cancel_otp',
+            return_value='1234',
+        ), patch.object(
+            type(self.env['ac.whatsapp.api']),
+            'send_cancel_otp',
+            return_value={'ok': True},
+        )
+
+    def test_post_requests_code_before_cancelling(self):
         player = self._player(self._tournament())
         player_id = player.id
         get_response = self.url_open(self._cancel_url(player))
@@ -194,15 +237,30 @@ class TestRegistrationCancelHttp(HttpCase):
         )
         self.assertTrue(match, 'cancel form must include a CSRF token')
         csrf = match.group(1)
-        post = self.url_open(
+        otp_patch, send_patch = self._mock_otp()
+        with otp_patch, send_patch:
+            post = self.url_open(
+                '/%s/player/cancel/%s' % (self.env.cr.dbname, player_id),
+                data={
+                    'token': player.cancel_access_token,
+                    'csrf_token': csrf,
+                    'step': 'request_code',
+                },
+            )
+        self.assertEqual(post.status_code, 200)
+        self.assertIn(b'Enter the 4-digit code', post.content)
+        self.assertTrue(self.env['auction.team.player'].browse(player_id).exists())
+        verify = self.url_open(
             '/%s/player/cancel/%s' % (self.env.cr.dbname, player_id),
             data={
                 'token': player.cancel_access_token,
                 'csrf_token': csrf,
+                'step': 'verify',
+                'otp': '1234',
             },
         )
-        self.assertEqual(post.status_code, 200)
-        self.assertIn(b'You are no longer registered', post.content)
+        self.assertEqual(verify.status_code, 200)
+        self.assertIn(b'You are no longer registered', verify.content)
         self.assertFalse(
             self.env['auction.team.player'].browse(player_id).exists()
         )
@@ -225,12 +283,33 @@ class TestRegistrationCancelHttp(HttpCase):
         csrf = re.search(
             r'name="csrf_token"[^>]*value="([^"]+)"', response.text or '',
         ).group(1)
-        post = self.url_open(url, data={
+        otp_patch, send_patch = self._mock_otp()
+        with otp_patch, send_patch:
+            post = self.url_open(url, data={
+                'token': player.cancel_access_token,
+                'csrf_token': csrf,
+                'step': 'request_code',
+            })
+        self.assertEqual(post.status_code, 200)
+        self.assertIn(b'Enter the 4-digit code', post.content)
+        self.assertTrue(player.exists())
+        forwarded = self.url_open(url, data={
             'token': player.cancel_access_token,
             'csrf_token': csrf,
+            'step': 'verify',
+            'otp': '9999',
         })
-        self.assertEqual(post.status_code, 200)
-        self.assertIn(b'You are no longer registered', post.content)
+        self.assertEqual(forwarded.status_code, 200)
+        self.assertIn(b'That code is not correct', forwarded.content)
+        self.assertTrue(self.env['auction.team.player'].browse(player_id).exists())
+        done = self.url_open(url, data={
+            'token': player.cancel_access_token,
+            'csrf_token': csrf,
+            'step': 'verify',
+            'otp': '1234',
+        })
+        self.assertEqual(done.status_code, 200)
+        self.assertIn(b'You are no longer registered', done.content)
         self.assertFalse(self.env['auction.team.player'].browse(player_id).exists())
         self.assertEqual(self.url_open(url).status_code, 404)
 

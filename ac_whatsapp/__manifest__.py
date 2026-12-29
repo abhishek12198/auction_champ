@@ -6,7 +6,7 @@
 ##############################################################################
 {
     'name': 'AuctionChamp WhatsApp',
-    'version': '1.6.2',
+    'version': '1.6.3',
     'summary': 'AiSensy / Twilio / Meta WhatsApp for invites and registration confirmation',
     'sequence': 17,
     'description': """
@@ -19,7 +19,7 @@ AuctionChamp WhatsApp
 * Inbound Twilio webhook: /ac_whatsapp/twilio/reply
 * Optional email with player-card PDF
 * Registration Received message with a Cancel Registration link at /r/cancel/<key>;
-  cancel moves the player to Deleted
+  cancel requires a 4-digit WhatsApp code, then moves the player to Deleted
     """,
     'category': 'Auction/WhatsApp',
     'depends': ['auction_module', 'mail'],
