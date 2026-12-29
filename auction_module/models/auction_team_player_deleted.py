@@ -76,6 +76,7 @@ _RESTORE_SKIP_NAMES = {
     'sl_no',
     'is_on_stage',
     'card_access_token',
+    'cancel_access_token',
     'current_bid',
     'current_bid_team_id',
     'photo_card',
