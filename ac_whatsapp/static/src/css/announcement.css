@@ -1,0 +1,6 @@
+.o_ac_announcement_wizard .o_field_copy[name="group_message"] span {
+    white-space: pre-wrap;
+}
+.o_ac_announcement_wizard textarea[name="body"] {
+    min-height: 110px;
+}

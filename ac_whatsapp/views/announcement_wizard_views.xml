@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ac_whatsapp_announcement_wizard" model="ir.ui.view">
+        <field name="name">ac.whatsapp.announcement.wizard.form</field>
+        <field name="model">ac.whatsapp.announcement.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Announcement" class="o_ac_announcement_wizard">
+                <field name="tournament_id" invisible="1"/>
+                <field name="state" invisible="1"/>
+                <field name="profile_public" invisible="1"/>
+                <field name="api_configured" invisible="1"/>
+                <field name="is_long" invisible="1"/>
+                <field name="has_pending" invisible="1"/>
+                <field name="has_failed" invisible="1"/>
+
+                <group>
+                    <group>
+                        <field name="tournament_name"/>
+                        <field name="tournament_description"/>
+                    </group>
+                    <group>
+                        <field name="tournament_dates"/>
+                        <field name="tournament_venue"/>
+                    </group>
+                </group>
+
+                <div attrs="{'invisible': [('state', '!=', 'draft')]}">
+                    <div class="alert alert-secondary" role="status"
+                         attrs="{'invisible': [('current_announcement', '=', False)]}">
+                        <strong>Showing now</strong>
+                                               <div style="max-height:110px;overflow:auto;">
+                            <field name="current_announcement" nolabel="1"/>
+                        </div>
+                    </div>
+
+                    <group>
+                        <field name="announcement_type" placeholder="Choose a type"/>
+                        <field name="body" placeholder="Type the announcement in any language…"/>
+                        <field name="audience" widget="radio" options="{'horizontal': true}"/>
+                        <field name="recipient_info"
+                               attrs="{'invisible': ['|', ('audience', '=', 'group'), ('audience', '=', False)]}"/>
+                        <field name="group_link" widget="url"
+                               attrs="{'invisible': ['|', ('audience', '!=', 'group'), ('group_link', '=', False)]}"/>
+                    </group>
+
+                    <div class="alert alert-info" role="alert"
+                         attrs="{'invisible': [('announcement_type', 'not in', ('date_change', 'venue_change'))]}">
+                        Update the date or venue on the tournament before sending.
+                        The WhatsApp message uses the details shown above.
+                    </div>
+                    <div class="alert alert-info" role="alert"
+                         attrs="{'invisible': ['|', ('is_long', '=', False), ('audience', '=', 'group')]}">
+                        WhatsApp will show the beginning of this announcement.
+                        Recipients can open the full text with the View update button.
+                    </div>
+                    <div class="alert alert-warning" role="alert"
+                         attrs="{'invisible': [('profile_public', '=', True)]}">
+                        This tournament has no public page on the website calendar.
+                        The View update link will open a private page that shows only this announcement.
+                    </div>
+                    <div class="alert alert-warning" role="alert"
+                         attrs="{'invisible': ['|', ('api_configured', '=', True), ('audience', '=', 'group')]}">
+                        WhatsApp is not configured. Ask an administrator to set it up in
+                        <strong>Settings → WhatsApp</strong>.
+                    </div>
+                    <div class="alert alert-danger" role="alert"
+                         attrs="{'invisible': ['|', ('audience', '!=', 'group'), ('group_link', '!=', False)]}">
+                        No WhatsApp Group Link is set. Add it in <strong>Helper Links</strong> on the tournament first.
+                    </div>
+                    <div class="alert alert-info" role="alert"
+                         attrs="{'invisible': ['|', ('audience', '!=', 'group'), ('group_link', '=', False)]}">
+                        WhatsApp does not allow automatic posting to a group.
+                        Send will open WhatsApp with the message ready so you can post it in the group.
+                    </div>
+                </div>
+
+                <div attrs="{'invisible': [('state', '!=', 'sent')]}">
+                    <div class="alert alert-success" role="status">
+                        <strong>Announcement published.</strong>
+                        It is now shown on the page opened by the View update button.
+                    </div>
+                    <field name="result" nolabel="1"/>
+                </div>
+
+                <div attrs="{'invisible': [('state', '!=', 'group')]}">
+                    <div class="alert alert-success" role="status">
+                        <strong>Announcement published.</strong>
+                        Choose your group in WhatsApp and post the message.
+                        If WhatsApp did not open, use the buttons below.
+                    </div>
+                    <field name="group_message" nolabel="1" widget="CopyClipboardText"/>
+                </div>
+
+                <footer>
+                    <button name="action_send" type="object" string="Send" class="btn-primary"
+                            confirm="Send this announcement now?"
+                            attrs="{'invisible': ['|', '|', ('state', '!=', 'draft'), ('audience', '=', 'group'), ('api_configured', '=', False)]}"/>
+                    <button name="action_send" type="object" string="Send" class="btn-primary"
+                            attrs="{'invisible': ['|', '|', ('state', '!=', 'draft'), ('audience', '!=', 'group'), ('group_link', '=', False)]}"/>
+                    <button name="action_refresh" type="object" string="Refresh" class="btn-primary"
+                            attrs="{'invisible': [('has_pending', '=', False)]}"/>
+                    <button name="action_retry_failed" type="object" string="Retry failed" class="btn-secondary"
+                            attrs="{'invisible': [('has_failed', '=', False)]}"/>
+                    <button name="action_open_whatsapp" type="object" string="Open WhatsApp" class="btn-primary"
+                            attrs="{'invisible': [('state', '!=', 'group')]}"/>
+                    <button name="action_open_group" type="object" string="Open group" class="btn-secondary"
+                            attrs="{'invisible': [('state', '!=', 'group')]}"/>
+                    <button name="action_remove_current" type="object" string="Remove current announcement" class="btn-link"
+                            confirm="Remove the current announcement from the tournament page?"
+                            attrs="{'invisible': ['|', ('state', '!=', 'draft'), ('current_announcement', '=', False)]}"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"
+                            attrs="{'invisible': [('state', '!=', 'draft')]}"/>
+                    <button string="Close" special="cancel" class="btn-secondary"
+                            attrs="{'invisible': [('state', '=', 'draft')]}"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

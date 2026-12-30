@@ -23,6 +23,13 @@ AISENSY_CAMPAIGN_URL = 'https://backend.aisensy.com/campaign/t1/api/v2'
 # the suffix of the dynamic Cancel Registration URL button.
 AISENSY_DEFAULT_REG_PARAMS = '["{{name}}","{{tournament}}","{{sl_no}}","{{cancel_key}}"]'
 AISENSY_DEFAULT_OTP_PARAMS = '["{{otp}}"]'
+# Approved template tournament_registration_update: six body values, then
+# the suffix of the dynamic View update URL button.
+AISENSY_DEFAULT_ANNOUNCEMENT_CAMPAIGN = 'Tournament Announcements'
+AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS = (
+    '["{{name}}","{{tournament}}","{{announcement_type}}","{{date}}",'
+    '"{{venue}}","{{detail}}","{{link_key}}"]'
+)
 _AISENSY_DEFAULT_INVITE_PARAMS = '["{{tournament}}","{{registration_url}}"]'
 
 try:
@@ -549,6 +556,10 @@ class AcWhatsappApi(models.AbstractModel):
         except Exception as exc:
             _logger.exception('AiSensy WhatsApp send failed')
             raise UserError(_('Could not reach AiSensy API: %s') % exc) from exc
+        return self._aisensy_parse_response(resp, payload)
+
+    @api.model
+    def _aisensy_parse_response(self, resp, payload):
         try:
             data = resp.json() or {}
         except Exception:
@@ -563,7 +574,7 @@ class AcWhatsappApi(models.AbstractModel):
             if 'template params does not match' in str(msg).lower():
                 msg = _(
                     '%s. Sent %s template value(s); the approved campaign template '
-                    'needs a different count. Update Registration template params '
+                    'needs a different count. Update the template params '
                     'in Settings → WhatsApp so the JSON list length matches the template.'
                 ) % (msg, len(payload.get('templateParams') or []))
             trace = data.get('aisTraceId')
@@ -694,3 +705,56 @@ class AcWhatsappApi(models.AbstractModel):
             template_params=[(caption or '-')[:1024]],
             media_url=media_url,
         )
+
+    # ── Tournament announcements ──────────────────────────────────────────
+
+    @api.model
+    def _announcement_campaign(self):
+        ICP = self.env['ir.config_parameter'].sudo()
+        return (
+            ICP.get_param('ac_whatsapp.aisensy_announcement_campaign')
+            or AISENSY_DEFAULT_ANNOUNCEMENT_CAMPAIGN
+        ).strip()
+
+    @api.model
+    def announcement_is_configured(self):
+        if self.get_provider() == 'aisensy':
+            ICP = self.env['ir.config_parameter'].sudo()
+            return bool(
+                (ICP.get_param('ac_whatsapp.aisensy_api_key') or '').strip()
+                and self._announcement_campaign()
+            )
+        return self.is_configured()
+
+    @api.model
+    def _aisensy_announcement_payload(self, phone, values, media_url):
+        """Build the campaign request for one announcement recipient."""
+        campaign = self._announcement_campaign()
+        if '/' in campaign:
+            raise UserError(_(
+                'AiSensy campaign names cannot contain "/". Copy the live API campaign name from Campaigns.'
+            ))
+        ICP = self.env['ir.config_parameter'].sudo()
+        params = self._aisensy_fill_params(
+            ICP.get_param('ac_whatsapp.aisensy_announcement_params'),
+            values,
+            AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS,
+        )
+        return {
+            'apiKey': self._aisensy_api_key(),
+            'campaignName': campaign,
+            'destination': self._aisensy_destination(phone),
+            'userName': (values.get('name') or 'AuctionChamp Player')[:256],
+            'source': 'AuctionChamp',
+            'templateParams': [' '.join(p.split()) or '-' for p in params],
+            'media': {'url': media_url, 'filename': 'tournament_logo.jpg'},
+        }
+
+    @api.model
+    def _send_announcement_text(self, phone, body, media_url):
+        """Twilio / Meta fallback for an announcement."""
+        if self.get_provider() == 'twilio':
+            return self._twilio_send_media(phone, media_url, body=body)
+        if len(body) <= 1024:
+            return self._meta_send_image(phone, image_link=media_url, caption=body)
+        return self._meta_send_text(phone, body)

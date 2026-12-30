@@ -232,6 +232,31 @@
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">
                             <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_announcement_campaign"/>
+                                <div class="text-muted">
+                                    Exact Live campaign name for tournament announcements.
+                                    The tournament logo is sent as the image header.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_announcement_campaign"
+                                       placeholder="Tournament Announcements"/>
+                            </div>
+                        </div>
+                        <div class="col-12 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="ac_whatsapp_aisensy_announcement_params"/>
+                                <div class="text-muted">
+                                    JSON list, one value per template variable, in order.
+                                    Placeholders: {{name}}, {{tournament}}, {{announcement_type}},
+                                    {{date}}, {{venue}}, {{detail}}, {{description}}, {{link_key}}.
+                                    The default matches the approved tournament_registration_update
+                                    template, where {{link_key}} fills the View update button.
+                                </div>
+                                <field name="ac_whatsapp_aisensy_announcement_params"
+                                       placeholder='["{{name}}","{{tournament}}","{{announcement_type}}","{{date}}","{{venue}}","{{detail}}","{{link_key}}"]'/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
                                 <label for="ac_whatsapp_aisensy_text_campaign"/>
                                 <div class="text-muted">
                                     Optional. Only needed if a generic one-variable template

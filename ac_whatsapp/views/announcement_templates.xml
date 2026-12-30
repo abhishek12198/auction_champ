@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="announcement_banner" name="Tournament Announcement Banner">
+        <style>
+            .ac-ann {
+                --ac-ann-main: #f5a623; --ac-ann-deep: #8a4b00; --ac-ann-tint: #fff4dc; --ac-ann-on: #1f1300;
+                position: relative; overflow: hidden; box-sizing: border-box;
+                margin: 0 0 18px; padding: 18px 22px 18px 28px;
+                background: linear-gradient(120deg, var(--ac-ann-tint) 0%, #ffffff 85%);
+                color: #1a202c; border: 2px solid var(--ac-ann-main); border-radius: 18px;
+                box-shadow: 0 12px 32px rgba(212, 131, 26, .28);
+                font-family: Montserrat, Poppins, "Segoe UI", system-ui, sans-serif;
+                text-align: left;
+            }
+            .ac-ann::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--ac-ann-main); }
+            .ac-ann-cancellation {
+                --ac-ann-main: #d92d20; --ac-ann-deep: #a3201a; --ac-ann-tint: #fde8e6; --ac-ann-on: #ffffff;
+                box-shadow: 0 12px 32px rgba(217, 45, 32, .22);
+            }
+            .ac-ann-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 10px; }
+            .ac-ann-tag {
+                display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+                background: var(--ac-ann-main); color: var(--ac-ann-on);
+                font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2;
+            }
+            .ac-ann-tag svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
+            .ac-ann-time { color: #4a5568; font-size: .82rem; font-weight: 600; }
+            .ac-ann .ac-ann-title { margin: 0 0 6px; color: var(--ac-ann-deep); font-family: inherit; font-size: 1.35rem; font-weight: 800; line-height: 1.25; letter-spacing: 0; text-transform: none; }
+            .ac-ann .ac-ann-body { margin: 0; color: #1a202c; font-size: 1rem; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+            @media (max-width: 600px) {
+                .ac-ann { padding: 14px 14px 14px 22px; border-radius: 14px; }
+                .ac-ann .ac-ann-title { font-size: 1.12rem; }
+                .ac-ann .ac-ann-body { font-size: .94rem; }
+            }
+        </style>
+        <section t-attf-class="ac-ann ac-ann-{{announcement['kind']}}" role="status" aria-label="Tournament announcement">
+            <div class="ac-ann-head">
+                <span class="ac-ann-tag">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></svg>
+                    Announcement
+                </span>
+                <span class="ac-ann-time">Updated <t t-esc="announcement['updated']"/></span>
+            </div>
+            <h2 class="ac-ann-title" t-esc="announcement['type_label']"/>
+            <div class="ac-ann-body" dir="auto"><t t-foreach="announcement['lines']" t-as="line"><t t-if="line_index"><br/></t><t t-esc="line"/></t></div>
+        </section>
+    </template>
+
+    <template id="live_board_profile_announcement" inherit_id="auction_module.live_board_profile_template">
+        <xpath expr="//main/nav" position="after">
+            <t t-if="website_profile">
+                <t t-set="announcement" t-value="tournament._ac_wa_public_announcement()"/>
+                <t t-if="announcement" t-call="ac_whatsapp.announcement_banner"/>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="announcement_page" name="Tournament Announcement">
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+            <meta name="robots" content="noindex, nofollow"/>
+            <title><t t-esc="tournament_name"/> — AuctionChamp</title>
+            <t t-call="auction_module.page_head_favicon"/>
+            <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+            <style>
+                * { box-sizing: border-box; }
+                body { margin: 0; min-height: 100vh; background: #f4f7fb; color: #1a202c; font-family: Montserrat, "Segoe UI", system-ui, sans-serif; }
+                .ac-top { background: linear-gradient(135deg, #0d1b2a 0%, #1a3a6e 55%, #1565c0 100%); min-height: 64px; display: flex; align-items: center; justify-content: center; }
+                .ac-top img { height: 32px; width: auto; display: block; }
+                .ac-wrap { width: min(680px, 100%); margin: 0 auto; padding: 24px 16px 40px; }
+                .ac-card { display: flex; align-items: center; gap: 16px; padding: 18px; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; }
+                .ac-card img { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; flex: none; }
+                .ac-card h1 { margin: 0 0 4px; font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
+                .ac-card p { margin: 2px 0 0; color: #4a5568; font-size: .9rem; }
+            </style>
+        </head>
+        <body>
+            <header class="ac-top">
+                <a href="/"><img src="/auction_champ_website/static/img/logo.svg" alt="AuctionChamp"/></a>
+            </header>
+            <main class="ac-wrap">
+                <t t-call="ac_whatsapp.announcement_banner"/>
+                <div class="ac-card">
+                    <img t-att-src="logo_url" alt=""/>
+                    <div>
+                        <h1 t-esc="tournament_name"/>
+                        <p t-if="description" t-esc="description"/>
+                        <p t-if="dates" t-esc="dates"/>
+                        <p t-if="venue" t-esc="venue"/>
+                    </div>
+                </div>
+            </main>
+        </body>
+        </html>
+    </template>
+</odoo>

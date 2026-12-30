@@ -1,7 +1,12 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, models
 
-from .whatsapp_api import AISENSY_DEFAULT_OTP_PARAMS, AISENSY_DEFAULT_REG_PARAMS
+from .whatsapp_api import (
+    AISENSY_DEFAULT_ANNOUNCEMENT_CAMPAIGN,
+    AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS,
+    AISENSY_DEFAULT_OTP_PARAMS,
+    AISENSY_DEFAULT_REG_PARAMS,
+)
 
 
 class ResConfigSettings(models.TransientModel):
@@ -125,6 +130,20 @@ class ResConfigSettings(models.TransientModel):
         default=AISENSY_DEFAULT_OTP_PARAMS,
         help='JSON list for the cancel-code Authentication template. '
              'The default sends the 4-digit code as {{otp}}.',
+    )
+    ac_whatsapp_aisensy_announcement_campaign = fields.Char(
+        string='Announcement campaign name',
+        config_parameter='ac_whatsapp.aisensy_announcement_campaign',
+        default=AISENSY_DEFAULT_ANNOUNCEMENT_CAMPAIGN,
+        help='Live API campaign used by the Announcement button on a tournament.',
+    )
+    ac_whatsapp_aisensy_announcement_params = fields.Char(
+        string='Announcement template params (JSON)',
+        config_parameter='ac_whatsapp.aisensy_announcement_params',
+        default=AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS,
+        help='JSON list matching the announcement template. '
+             'Placeholders: name, tournament, announcement_type, date, venue, '
+             'detail, description, link_key.',
     )
     ac_whatsapp_aisensy_text_campaign = fields.Char(
         string='Optional one-variable text campaign',
