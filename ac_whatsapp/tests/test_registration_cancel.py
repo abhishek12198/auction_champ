@@ -151,6 +151,72 @@ class TestRegistrationCancel(TransactionCase):
         mocked.assert_not_called()
         self.assertFalse(player.cancel_otp_hash)
 
+    def test_tournament_block_stops_draft_cancel(self):
+        tournament = self._tournament()
+        self.assertFalse(tournament.block_player_cancellation)
+        tournament.block_player_cancellation = True
+        player = self._player(tournament)
+        token = player.cancel_access_token
+        with patch.object(
+            type(self.env['ac.whatsapp.api']),
+            'send_cancel_otp',
+            return_value={'ok': True},
+        ) as mocked:
+            for result in (
+                player.action_ac_wa_send_cancel_otp(token),
+                player.action_ac_wa_verify_cancel_otp(token, '1234'),
+                player.action_ac_wa_cancel_registration(token),
+            ):
+                self.assertFalse(result.get('ok'))
+                self.assertEqual(result.get('reason'), 'cancel_blocked')
+        mocked.assert_not_called()
+        self.assertTrue(player.exists())
+        self.assertEqual(player.state, 'draft')
+
+        tournament.block_player_cancellation = False
+        self.assertTrue(player.action_ac_wa_cancel_registration(token).get('ok'))
+        self.assertFalse(player.exists())
+
+    def test_tournament_block_stops_issued_code(self):
+        tournament = self._tournament()
+        player = self._player(tournament)
+        token = player.cancel_access_token
+        with patch.object(type(player), '_ac_wa_new_cancel_otp', return_value='1234'), \
+                patch.object(
+                    type(self.env['ac.whatsapp.api']),
+                    'send_cancel_otp',
+                    return_value={'ok': True},
+                ):
+            self.assertTrue(player.action_ac_wa_send_cancel_otp(token).get('ok'))
+        tournament.block_player_cancellation = True
+        result = player.action_ac_wa_verify_cancel_otp(token, '1234')
+        self.assertEqual(result.get('reason'), 'cancel_blocked')
+        self.assertTrue(player.exists())
+
+    def test_tournament_block_keeps_reviewed_reason(self):
+        tournament = self._tournament(block_player_cancellation=True)
+        player = self._player(tournament, state='auction')
+        result = player.action_ac_wa_cancel_registration(player.cancel_access_token)
+        self.assertEqual(result.get('reason'), 'not_draft')
+
+    def test_organiser_can_toggle_block(self):
+        tournament = self._tournament()
+        groups = (
+            self.env.ref('base.group_user')
+            | self.env.ref('auction_module.group_auction_group')
+        )
+        user = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Block Organiser',
+            'login': 'block_organiser',
+            'email': 'block_organiser@example.com',
+            'notification_type': 'email',
+            'groups_id': [(6, 0, groups.ids)],
+            'tournament_id': tournament.id,
+            'tournament_ids': [(6, 0, [tournament.id])],
+        })
+        tournament.with_user(user).write({'block_player_cancellation': True})
+        self.assertTrue(tournament.block_player_cancellation)
+
     def test_cancel_reopens_registration_under_max(self):
         tournament = self._tournament(max_registrations=1, registration_open=True)
         player = self._player(tournament)
@@ -345,3 +411,38 @@ class TestRegistrationCancelHttp(HttpCase):
         self.assertIn(b'can no longer be cancelled', response.content)
         self.assertTrue(player.exists())
         self.assertEqual(player.state, 'auction')
+
+    def test_tournament_block_applies_to_open_cancel_page(self):
+        tournament = self._tournament()
+        player = self._player(tournament)
+        url = self._short_url(player)
+        response = self.url_open(url)
+        csrf = re.search(
+            r'name="csrf_token"[^>]*value="([^"]+)"', response.text or '',
+        ).group(1)
+        tournament.write({'block_player_cancellation': True})
+        tournament.flush()
+
+        for link in (url, self._cancel_url(player)):
+            blocked = self.url_open(link)
+            self.assertEqual(blocked.status_code, 200)
+            self.assertIn(b'Cancellation is turned off', blocked.content)
+            self.assertNotIn(b'Yes, cancel registration', blocked.content)
+
+        otp_patch, send_patch = self._mock_otp()
+        with otp_patch, send_patch as mocked:
+            for step in ('request_code', 'resend', 'verify'):
+                post = self.url_open(url, data={
+                    'token': player.cancel_access_token,
+                    'csrf_token': csrf,
+                    'step': step,
+                    'otp': '1234',
+                })
+                self.assertEqual(post.status_code, 200)
+                self.assertIn(b'Cancellation is turned off', post.content)
+            mocked.assert_not_called()
+        self.assertTrue(player.exists())
+
+        tournament.write({'block_player_cancellation': False})
+        tournament.flush()
+        self.assertIn(b'Cancel this registration?', self.url_open(url).content)

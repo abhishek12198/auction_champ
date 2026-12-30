@@ -2019,6 +2019,7 @@ class AuctionTournament(models.Model):
                 # registration toggle
                 'registration_open',
                 'player_contact_unique',
+                'block_player_cancellation',  # ac_whatsapp
                 'publish_registration_on_website',
                 'publish_live_board_on_website',
                 # dashboard settings timings / jersey / unit

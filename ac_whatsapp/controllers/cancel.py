@@ -41,6 +41,7 @@ class AcWhatsappCancelController(http.Controller):
             'home_url': '/',
             'keep_url': '/',
             'masked_mobile': '',
+            'cancel_disabled': False,
         }
         values.update(extra)
         return values
@@ -80,6 +81,10 @@ class AcWhatsappCancelController(http.Controller):
             error=error or '',
             keep_url=self._keep_url(player),
             masked_mobile=player._ac_wa_masked_cancel_mobile(),
+            cancel_disabled=(
+                mode == 'blocked'
+                and player._ac_wa_cancel_block_reason() == 'cancel_blocked'
+            ),
             db_name=request.env.cr.dbname,
             player_id=player.id,
         ), lazy=False)
@@ -156,14 +161,14 @@ class AcWhatsappCancelController(http.Controller):
     def _handle_cancel(self, player, token, kw=None):
         kw = kw or {}
         if request.httprequest.method == 'GET':
-            if player.state != 'draft':
+            if player._ac_wa_cancel_block_reason():
                 return self._render_cancel(player, token, 'blocked')
             if player._ac_wa_cancel_otp_pending():
                 return self._render_cancel(player, token, 'verify')
             return self._render_cancel(player, token, 'confirm')
 
         step = (kw.get('step') or 'request_code').strip()
-        if player.state != 'draft':
+        if player._ac_wa_cancel_block_reason():
             return self._render_cancel(player, token, 'blocked')
 
         if step == 'verify':
@@ -184,7 +189,7 @@ class AcWhatsappCancelController(http.Controller):
             player = request.env['auction.team.player'].sudo().browse(player.id)
             if not player.exists():
                 return self._gone()
-            if player.state != 'draft':
+            if player._ac_wa_cancel_block_reason():
                 return self._render_cancel(player, token, 'blocked')
             mode = 'verify' if player._ac_wa_cancel_otp_pending() else 'confirm'
             return self._render_cancel(
@@ -200,6 +205,8 @@ class AcWhatsappCancelController(http.Controller):
         if not player.exists():
             return self._gone()
         if not send.get('ok'):
+            if player._ac_wa_cancel_block_reason():
+                return self._render_cancel(player, token, 'blocked')
             mode = 'verify' if player._ac_wa_cancel_otp_pending() else 'confirm'
             return self._render_cancel(
                 player, token, mode, error=self._otp_error(send.get('reason')),

@@ -6,7 +6,7 @@
 ##############################################################################
 {
     'name': 'AuctionChamp WhatsApp',
-    'version': '1.6.3',
+    'version': '1.6.4',
     'summary': 'AiSensy / Twilio / Meta WhatsApp for invites and registration confirmation',
     'sequence': 17,
     'description': """
@@ -20,6 +20,7 @@ AuctionChamp WhatsApp
 * Optional email with player-card PDF
 * Registration Received message with a Cancel Registration link at /r/cancel/<key>;
   cancel requires a 4-digit WhatsApp code, then moves the player to Deleted
+* Block Player Cancellation toggle on the tournament stops that cancellation
     """,
     'category': 'Auction/WhatsApp',
     'depends': ['auction_module', 'mail'],

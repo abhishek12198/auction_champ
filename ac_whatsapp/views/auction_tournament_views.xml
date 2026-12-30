@@ -14,6 +14,15 @@
                         attrs="{'invisible': [('active', '=', False)]}"
                         help="Send tournament poster + registration invite via WhatsApp Business API"/>
             </xpath>
+            <xpath expr="//page[@name='presentation']//field[@name='player_contact_unique']" position="after">
+                <field name="block_player_cancellation" widget="boolean_toggle"/>
+            </xpath>
+            <xpath expr="//page[@name='presentation']//field[@name='player_contact_unique']/../following-sibling::group[1]/div" position="inside">
+                <br/><br/>
+                Turn on <strong>Block Player Cancellation</strong> to stop players from
+                cancelling through their WhatsApp cancel link, even while they are in
+                <strong>Draft</strong>. Turn it off to allow cancellation again.
+            </xpath>
         </field>
     </record>
 </odoo>

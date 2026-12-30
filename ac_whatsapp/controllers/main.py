@@ -60,7 +60,8 @@ def _registration_success_ctx(self, ctx, tournament, kw):
         ctx['registration_confirm_sent'] = bool(player.registration_confirm_sent)
         ctx['registration_whatsapp_sent'] = bool(player.registration_whatsapp_sent)
         ctx['registration_whatsapp_can_cancel'] = (
-            request.env['ac.whatsapp.api'].sudo().registration_includes_cancel()
+            not player.tournament_id.block_player_cancellation
+            and request.env['ac.whatsapp.api'].sudo().registration_includes_cancel()
         )
     except Exception:
         _logger.exception(

@@ -156,6 +156,15 @@ class AuctionTeamPlayer(models.Model):
             return False
         return secrets.compare_digest(expected, given)
 
+    def _ac_wa_cancel_block_reason(self):
+        """Return why this player cannot cancel, or False when allowed."""
+        self.ensure_one()
+        if self.state != 'draft':
+            return 'not_draft'
+        if self.tournament_id.sudo().block_player_cancellation:
+            return 'cancel_blocked'
+        return False
+
     def _ac_wa_cancel_needs_refund_note(self):
         """True when a paid tournament fee may need an organiser refund."""
         self.ensure_one()
@@ -205,8 +214,9 @@ class AuctionTeamPlayer(models.Model):
         self.ensure_one()
         if not self._ac_wa_cancel_token_matches(token):
             return {'ok': False, 'reason': 'invalid_token'}
-        if self.state != 'draft':
-            return {'ok': False, 'reason': 'not_draft'}
+        block_reason = self._ac_wa_cancel_block_reason()
+        if block_reason:
+            return {'ok': False, 'reason': block_reason}
         if not (self.contact or '').strip():
             return {'ok': False, 'reason': 'no_mobile'}
 
@@ -264,8 +274,9 @@ class AuctionTeamPlayer(models.Model):
         self.ensure_one()
         if not self._ac_wa_cancel_token_matches(token):
             return {'ok': False, 'reason': 'invalid_token'}
-        if self.state != 'draft':
-            return {'ok': False, 'reason': 'not_draft'}
+        block_reason = self._ac_wa_cancel_block_reason()
+        if block_reason:
+            return {'ok': False, 'reason': block_reason}
         if not self.cancel_otp_hash or not self.cancel_otp_salt:
             return {'ok': False, 'reason': 'no_code'}
         if not self.cancel_otp_expires or self.cancel_otp_expires < fields.Datetime.now():
@@ -302,8 +313,9 @@ class AuctionTeamPlayer(models.Model):
         self.ensure_one()
         if not self._ac_wa_cancel_token_matches(token):
             return {'ok': False, 'reason': 'invalid_token'}
-        if self.state != 'draft':
-            return {'ok': False, 'reason': 'not_draft'}
+        block_reason = self._ac_wa_cancel_block_reason()
+        if block_reason:
+            return {'ok': False, 'reason': block_reason}
         info = {
             'ok': True,
             'name': self.name or 'Player',

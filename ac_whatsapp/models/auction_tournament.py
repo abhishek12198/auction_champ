@@ -4,13 +4,46 @@
 #  AuctionChamp WhatsApp — tournament invitation share
 #
 ##############################################################################
+import logging
 from urllib.parse import quote
 
-from odoo import models, _
+from odoo import fields, models, _
+
+_logger = logging.getLogger(__name__)
 
 
 class AuctionTournament(models.Model):
     _inherit = 'auction.tournament'
+
+    block_player_cancellation = fields.Boolean(
+        string='Block Player Cancellation',
+        default=False,
+        copy=False,
+        help='When on, players cannot cancel their registration from the '
+             'WhatsApp or email cancel link, even while it is in Draft. '
+             'When off, players can cancel while their registration is in Draft.',
+    )
+
+    def _register_hook(self):
+        super()._register_hook()
+        # Create the column on a restart without -u, so tournament reads keep working.
+        try:
+            with self.env.cr.savepoint():
+                self.env.cr.execute("""
+                    SELECT 1 FROM information_schema.columns
+                     WHERE table_name = 'auction_tournament'
+                       AND column_name = 'block_player_cancellation'
+                """)
+                if not self.env.cr.fetchone():
+                    self.env.cr.execute("""
+                        ALTER TABLE auction_tournament
+                            ADD COLUMN block_player_cancellation boolean DEFAULT FALSE
+                    """)
+        except Exception:
+            _logger.warning(
+                'Could not ensure auction_tournament.block_player_cancellation',
+                exc_info=True,
+            )
 
     def _ac_wa_poster_public_url(self):
         """Absolute public URL for the tournament poster (no login required)."""

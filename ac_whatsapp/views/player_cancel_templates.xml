@@ -310,11 +310,20 @@
                     </t>
 
                     <t t-if="mode == 'blocked'">
-                        <h1>This registration can no longer be cancelled</h1>
-                        <p class="lead">
-                            The review of this registration is complete, so this link
-                            can no longer cancel it.
-                        </p>
+                        <t t-if="cancel_disabled">
+                            <h1>Cancellation is turned off</h1>
+                            <p class="lead">
+                                The organiser has turned off online cancellation for
+                                this tournament. Your registration is still active.
+                            </p>
+                        </t>
+                        <t t-else="">
+                            <h1>This registration can no longer be cancelled</h1>
+                            <p class="lead">
+                                The review of this registration is complete, so this link
+                                can no longer cancel it.
+                            </p>
+                        </t>
                         <div class="details">
                             <div class="row"><span>Player</span><strong t-esc="player_name"/></div>
                             <div class="row"><span>Tournament</span><strong t-esc="tournament_name"/></div>
