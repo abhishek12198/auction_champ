@@ -6,7 +6,7 @@
 ##############################################################################
 {
     'name': 'AuctionChamp WhatsApp',
-    'version': '1.7.2',
+    'version': '1.7.3',
     'summary': 'AiSensy / Twilio / Meta WhatsApp for invites and registration confirmation',
     'sequence': 17,
     'description': """

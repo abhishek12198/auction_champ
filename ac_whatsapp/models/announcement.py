@@ -391,6 +391,12 @@ class AuctionTournament(models.Model):
             action = self.action_ac_wa_open_announcement()
             action['context']['from_user_settings'] = True
             return action
+        if action_name == 'action_ac_wa_share_invitation':
+            action = self.action_ac_wa_share_invitation()
+            ctx = dict(action.get('context') or {})
+            ctx['from_user_settings'] = True
+            action['context'] = ctx
+            return action
         return super().call_user_settings_action(action_name)
 
     def action_ac_wa_open_announcement(self):

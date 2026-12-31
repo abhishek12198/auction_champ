@@ -5,22 +5,25 @@
         <field name="model">auction.tournament</field>
         <field name="inherit_id" ref="auction_module.view_auction_tournament_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//header" position="inside">
-                <button name="action_ac_wa_share_invitation"
-                        type="object"
-                        string="Share on WhatsApp"
-                        class="btn-success"
-                        icon="fa-whatsapp"
-                        attrs="{'invisible': [('active', '=', False)]}"
-                        help="Send tournament poster + registration invite via WhatsApp Business API"/>
-                <button name="action_ac_wa_open_announcement"
-                        type="object"
-                        string="Announcement"
-                        class="btn-primary"
-                        icon="fa-bullhorn"
-                        groups="auction_module.group_auction_group,auction_module.group_auction_group_admin"
-                        attrs="{'invisible': [('active', '=', False)]}"
-                        help="Send an announcement to players, organizers or the WhatsApp group"/>
+            <xpath expr="//page[@name='advertisers']/p[1]" position="before">
+                <div class="o_ac_wa_advertiser_actions" style="margin-bottom:12px;">
+                    <button name="action_ac_wa_share_invitation"
+                            type="object"
+                            string="Share on WhatsApp"
+                            class="btn btn-success"
+                            icon="fa-whatsapp"
+                            attrs="{'invisible': [('active', '=', False)]}"
+                            help="Send tournament poster + registration invite via WhatsApp Business API"/>
+                    <button name="action_ac_wa_open_announcement"
+                            type="object"
+                            string="Announcements"
+                            class="btn btn-primary"
+                            icon="fa-bullhorn"
+                            groups="auction_module.group_auction_group,auction_module.group_auction_group_admin"
+                            attrs="{'invisible': [('active', '=', False)]}"
+                            help="Send an announcement to players, organizers or the WhatsApp group"
+                            style="margin-left:8px;"/>
+                </div>
             </xpath>
             <xpath expr="//page[@name='presentation']//field[@name='player_contact_unique']" position="after">
                 <field name="block_player_cancellation" widget="boolean_toggle"/>

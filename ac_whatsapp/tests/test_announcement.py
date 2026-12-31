@@ -216,6 +216,9 @@ class TestAnnouncement(TransactionCase):
         action = self.tournament.with_user(user).call_user_settings_action(
             'action_ac_wa_open_announcement')
         self.assertEqual(action['res_model'], 'ac.whatsapp.announcement.wizard')
+        share = self.tournament.with_user(user).call_user_settings_action(
+            'action_ac_wa_share_invitation')
+        self.assertEqual(share['res_model'], 'ac.whatsapp.tournament.invite.wizard')
         with patch(POST, side_effect=_ok) as mocked:
             self._wizard(user=user).action_send()
         self.assertEqual(mocked.call_count, 1)
