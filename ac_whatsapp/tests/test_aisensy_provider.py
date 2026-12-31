@@ -171,6 +171,24 @@ class TestAisensyProvider(TransactionCase):
         self.assertIn('AiSensy Cup', defaults['caption'])
         self.assertIn('Please register using the link above.', defaults['caption'])
 
+    def test_invitation_upgrades_legacy_two_param_setting(self):
+        tournament = self._tournament(
+            poster_image=b'ZmFrZQ==',
+            organizer_contact='9876543210',
+            whatsapp_group_link='https://chat.whatsapp.com/example',
+        )
+        self.ICP.set_param(
+            'ac_whatsapp.aisensy_invite_params',
+            '["{{tournament}}","{{registration_url}}"]',
+        )
+        fake = _FakeResponse(payload={'success': 'true', 'submitted_message_id': 'msg-inv-legacy'})
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            self.Api.send_tournament_invitation(tournament, '9876543210')
+        payload = json.loads(mocked.call_args[1]['data'])
+        self.assertEqual(len(payload['templateParams']), 7)
+        self.assertEqual(payload['templateParams'][0], 'AiSensy Cup')
+        self.assertEqual(payload['templateParams'][5], '9876543210')
+
     def test_invitation_rejects_localhost_poster_url(self):
         tournament = self._tournament(poster_image=b'ZmFrZQ==')
         self.ICP.set_param('web.base.url', 'http://localhost:8069')
