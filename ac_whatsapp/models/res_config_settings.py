@@ -113,7 +113,7 @@ class ResConfigSettings(models.TransientModel):
         default=AISENSY_DEFAULT_INVITE_PARAMS,
         help='JSON list matching the invitation template. '
              'Placeholders: tournament, description, date, venue, '
-             'registration_url, organizer_contact, group_link, caption, poster_url.',
+             'registration_url, profile_url, organizer_name, caption, poster_url.',
     )
     ac_whatsapp_aisensy_invite_attach_poster = fields.Boolean(
         string='Attach tournament poster on invitation',

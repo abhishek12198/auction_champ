@@ -67,8 +67,20 @@ class AuctionTournament(models.Model):
                 numbers.append(part)
         return numbers
 
+    def _ac_wa_invite_profile_url(self):
+        """Public tournament profile, when the website calendar page is available."""
+        self.ensure_one()
+        if hasattr(self, '_ac_wa_profile_is_public') and not self._ac_wa_profile_is_public():
+            return ''
+        base = self._ac_wa_base_url() if hasattr(self, '_ac_wa_base_url') else (
+            self.env['ir.config_parameter'].sudo().get_param('web.base.url', '') or ''
+        ).rstrip('/')
+        if not base:
+            return ''
+        return '{}/calendar/squad/{}'.format(base, self.id)
+
     def _ac_wa_invite_values(self):
-        """Single-line values for the approved tournament_invite template."""
+        """Single-line values for the approved tournament invitation template."""
         self.ensure_one()
         date_label = ''
         if hasattr(self, 'format_tournament_dates'):
@@ -82,6 +94,8 @@ class AuctionTournament(models.Model):
             'date': self._ac_wa_one_line(date_label, 80) or '-',
             'venue': self._ac_wa_one_line(venue, 160) or '-',
             'registration_url': self._ac_wa_one_line(self.registration_url, 300) or '-',
+            'profile_url': self._ac_wa_one_line(self._ac_wa_invite_profile_url(), 300) or '-',
+            'organizer_name': self._ac_wa_one_line(self.organizer_name, 80) or 'AuctionChamp',
             'organizer_contact': self._ac_wa_one_line(self.organizer_contact, 80) or '-',
             'group_link': self._ac_wa_one_line(self.whatsapp_group_link, 200) or '-',
         }
@@ -125,15 +139,17 @@ class AuctionTournament(models.Model):
         self.ensure_one()
         values = self._ac_wa_invite_values()
         return (
-            '🏆 *{tournament}*\n\n'
+            '🏏 *You\'re Invited to Play!*\n\n'
+            '*{tournament}*\n'
             '{description}\n\n'
-            '📅 Date: {date}\n'
-            '📍 Venue: {venue}\n\n'
-            '📝 Register here:\n'
-            '{registration_url}\n\n'
-            'Organizer: {organizer_contact}\n'
-            'WhatsApp group: {group_link}\n\n'
-            'Please register using the link above.'
+            '📅 *Date:* {date}\n'
+            '📍 *Venue:* {venue}\n\n'
+            'Get ready for the battle! Register now and be part of the tournament.\n\n'
+            '🔗 *Player Registration:* {registration_url}\n\n'
+            '🏆 *Tournament Details:* {profile_url}\n\n'
+            '🌐 www.auctionchamp.live\n\n'
+            '*Registrations are OPEN! Secure your spot today!*\n\n'
+            '— *Team {organizer_name}*. See you there.'
         ).format(**values)[:1024]
 
     def _ac_wa_invitation_message(self):

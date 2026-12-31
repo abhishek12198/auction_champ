@@ -181,7 +181,7 @@
                                     Exact Live campaign name for tournament invitations.
                                 </div>
                                 <field name="ac_whatsapp_aisensy_invite_campaign"
-                                       placeholder="Tournament Invite"/>
+                                       placeholder="Tournament Play Invite"/>
                             </div>
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">
@@ -203,10 +203,10 @@
                                 <div class="text-muted">
                                     JSON list for the invitation template. Placeholders:
                                     {{tournament}}, {{description}}, {{date}}, {{venue}},
-                                    {{registration_url}}, {{organizer_contact}}, {{group_link}}.
+                                    {{registration_url}}, {{profile_url}}, {{organizer_name}}.
                                 </div>
                                 <field name="ac_whatsapp_aisensy_invite_params"
-                                       placeholder='["{{tournament}}","{{description}}","{{date}}","{{venue}}","{{registration_url}}","{{organizer_contact}}","{{group_link}}"]'/>
+                                       placeholder='["{{tournament}}","{{description}}","{{date}}","{{venue}}","{{registration_url}}","{{profile_url}}","{{organizer_name}}"]'/>
                             </div>
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">

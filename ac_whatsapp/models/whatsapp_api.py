@@ -32,14 +32,19 @@ AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS = (
     '["{{name}}","{{tournament}}","{{announcement_type}}","{{date}}",'
     '"{{venue}}","{{detail}}","{{link_key}}"]'
 )
-# Approved template tournament_invite: seven body values and an IMAGE header.
-AISENSY_DEFAULT_INVITE_CAMPAIGN = 'Tournament Invite'
+# Approved template tournament_play_invite: seven body values and an IMAGE header.
+AISENSY_DEFAULT_INVITE_CAMPAIGN = 'Tournament Play Invite'
+AISENSY_PREVIOUS_INVITE_CAMPAIGN = 'Tournament Invite'
 AISENSY_DEFAULT_INVITE_PARAMS = (
+    '["{{tournament}}","{{description}}","{{date}}","{{venue}}",'
+    '"{{registration_url}}","{{profile_url}}","{{organizer_name}}"]'
+)
+# Earlier installs saved a shorter list, or the previous seven-value invite.
+AISENSY_LEGACY_INVITE_PARAMS = '["{{tournament}}","{{registration_url}}"]'
+AISENSY_PREVIOUS_INVITE_PARAMS = (
     '["{{tournament}}","{{description}}","{{date}}","{{venue}}",'
     '"{{registration_url}}","{{organizer_contact}}","{{group_link}}"]'
 )
-# Earlier installs saved this two-value list. Tournament Invite needs seven.
-AISENSY_LEGACY_INVITE_PARAMS = '["{{tournament}}","{{registration_url}}"]'
 _AISENSY_DEFAULT_INVITE_PARAMS = AISENSY_DEFAULT_INVITE_PARAMS
 
 try:
@@ -509,19 +514,26 @@ class AcWhatsappApi(models.AbstractModel):
 
     def _register_hook(self):
         super()._register_hook()
-        # Upgrade the saved two-value invitation list without waiting for Settings.
+        # Upgrade saved invitation params that no longer match the approved template.
         try:
             ICP = self.env['ir.config_parameter'].sudo()
             current = (ICP.get_param('ac_whatsapp.aisensy_invite_params') or '').strip()
             if self._aisensy_invite_params_are_legacy(current):
                 ICP.set_param('ac_whatsapp.aisensy_invite_params', AISENSY_DEFAULT_INVITE_PARAMS)
+            campaign = (ICP.get_param('ac_whatsapp.aisensy_invite_campaign') or '').strip()
+            if campaign in ('', AISENSY_PREVIOUS_INVITE_CAMPAIGN):
+                ICP.set_param('ac_whatsapp.aisensy_invite_campaign', AISENSY_DEFAULT_INVITE_CAMPAIGN)
         except Exception:
             _logger.warning('Could not upgrade AiSensy invitation template params', exc_info=True)
 
     @api.model
     def _aisensy_invite_params_are_legacy(self, raw):
         compact = ''.join((raw or '').split())
-        return (not compact) or compact == ''.join(AISENSY_LEGACY_INVITE_PARAMS.split())
+        legacy = {
+            ''.join(AISENSY_LEGACY_INVITE_PARAMS.split()),
+            ''.join(AISENSY_PREVIOUS_INVITE_PARAMS.split()),
+        }
+        return (not compact) or compact in legacy
 
     @api.model
     def _aisensy_invite_param_patterns(self):
@@ -711,9 +723,9 @@ class AcWhatsappApi(models.AbstractModel):
             values,
             _AISENSY_DEFAULT_INVITE_PARAMS,
         )
-        if campaign == AISENSY_DEFAULT_INVITE_CAMPAIGN and len(params) != 7:
+        if campaign in (AISENSY_DEFAULT_INVITE_CAMPAIGN, AISENSY_PREVIOUS_INVITE_CAMPAIGN) and len(params) != 7:
             raise UserError(_(
-                'The Tournament Invite campaign needs 7 template values, '
+                'The tournament invitation campaign needs 7 template values, '
                 'but Settings → WhatsApp currently sends %s. '
                 'Set the invitation template params to %s.'
             ) % (len(params), AISENSY_DEFAULT_INVITE_PARAMS))

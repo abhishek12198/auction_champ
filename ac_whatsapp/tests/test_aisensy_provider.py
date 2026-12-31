@@ -27,11 +27,11 @@ class TestAisensyProvider(TransactionCase):
         self.ICP.set_param('ac_whatsapp.aisensy_api_key', 'test-aisensy-key')
         self.ICP.set_param('ac_whatsapp.aisensy_registration_campaign', 'player_registration_received')
         self.ICP.set_param('ac_whatsapp.aisensy_registration_params', '')
-        self.ICP.set_param('ac_whatsapp.aisensy_invite_campaign', 'Tournament Invite')
+        self.ICP.set_param('ac_whatsapp.aisensy_invite_campaign', 'Tournament Play Invite')
         self.ICP.set_param(
             'ac_whatsapp.aisensy_invite_params',
             '["{{tournament}}","{{description}}","{{date}}","{{venue}}",'
-            '"{{registration_url}}","{{organizer_contact}}","{{group_link}}"]',
+            '"{{registration_url}}","{{profile_url}}","{{organizer_name}}"]',
         )
         self.ICP.set_param('ac_whatsapp.aisensy_invite_attach_poster', 'True')
         self.ICP.set_param('ac_whatsapp.default_country_code', '91')
@@ -142,15 +142,15 @@ class TestAisensyProvider(TransactionCase):
             result = self.Api.send_tournament_invitation(tournament, '9876543210')
         self.assertEqual(result.get('message_id'), 'msg-inv-1')
         payload = json.loads(mocked.call_args[1]['data'])
-        self.assertEqual(payload['campaignName'], 'Tournament Invite')
+        self.assertEqual(payload['campaignName'], 'Tournament Play Invite')
         self.assertEqual(payload['templateParams'], [
             'AiSensy Cup',
             'aisensy tests',
             '-',
             '-',
             tournament.registration_url or '-',
-            '9876543210',
-            'https://chat.whatsapp.com/example',
+            tournament._ac_wa_invite_values()['profile_url'],
+            'AuctionChamp',
         ])
         self.assertTrue(payload['media']['url'].startswith(
             'https://auction.example/r/poster/%s/%s/' % (self.env.cr.dbname, tournament.id)
@@ -169,7 +169,9 @@ class TestAisensyProvider(TransactionCase):
         self.assertEqual(defaults['phone_numbers'], '+91 98765 43210\n9123456780')
         self.assertTrue(defaults['api_configured'])
         self.assertIn('AiSensy Cup', defaults['caption'])
-        self.assertIn('Please register using the link above.', defaults['caption'])
+        self.assertIn("You're Invited to Play!", defaults['caption'])
+        self.assertIn('Registrations are OPEN! Secure your spot today!', defaults['caption'])
+        self.assertIn('www.auctionchamp.live', defaults['caption'])
 
     def test_invitation_upgrades_legacy_two_param_setting(self):
         tournament = self._tournament(
@@ -187,7 +189,28 @@ class TestAisensyProvider(TransactionCase):
         payload = json.loads(mocked.call_args[1]['data'])
         self.assertEqual(len(payload['templateParams']), 7)
         self.assertEqual(payload['templateParams'][0], 'AiSensy Cup')
-        self.assertEqual(payload['templateParams'][5], '9876543210')
+        self.assertEqual(payload['templateParams'][6], 'AuctionChamp')
+
+    def test_invitation_upgrades_previous_seven_param_setting(self):
+        tournament = self._tournament(
+            poster_image=b'ZmFrZQ==',
+            organizer_name='Brothers Club',
+            organizer_contact='9876543210',
+            whatsapp_group_link='https://chat.whatsapp.com/example',
+        )
+        self.ICP.set_param(
+            'ac_whatsapp.aisensy_invite_params',
+            '["{{tournament}}","{{description}}","{{date}}","{{venue}}",'
+            '"{{registration_url}}","{{organizer_contact}}","{{group_link}}"]',
+        )
+        fake = _FakeResponse(payload={'success': 'true', 'submitted_message_id': 'msg-inv-prev'})
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
+            self.Api.send_tournament_invitation(tournament, '9876543210')
+        payload = json.loads(mocked.call_args[1]['data'])
+        self.assertEqual(payload['templateParams'][5], tournament._ac_wa_invite_values()['profile_url'])
+        self.assertEqual(payload['templateParams'][6], 'Brothers Club')
+        self.assertNotIn('9876543210', payload['templateParams'])
+        self.assertNotIn('https://chat.whatsapp.com/example', payload['templateParams'])
 
     def test_invitation_rejects_localhost_poster_url(self):
         tournament = self._tournament(poster_image=b'ZmFrZQ==')
