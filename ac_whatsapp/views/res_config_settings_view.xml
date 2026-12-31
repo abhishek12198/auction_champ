@@ -181,7 +181,7 @@
                                     Exact Live campaign name for tournament invitations.
                                 </div>
                                 <field name="ac_whatsapp_aisensy_invite_campaign"
-                                       placeholder="tournament_invite"/>
+                                       placeholder="Tournament Invite"/>
                             </div>
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">
@@ -191,8 +191,9 @@
                             <div class="o_setting_right_pane">
                                 <label for="ac_whatsapp_aisensy_invite_attach_poster"/>
                                 <div class="text-muted">
-                                    Attach the public tournament poster when the invitation
-                                    template has a media header.
+                                    Attach the tournament poster when the invitation
+                                    template has a media header. WhatsApp downloads
+                                    that poster from this server's public HTTPS address.
                                 </div>
                             </div>
                         </div>
@@ -201,10 +202,11 @@
                                 <label for="ac_whatsapp_aisensy_invite_params"/>
                                 <div class="text-muted">
                                     JSON list for the invitation template. Placeholders:
-                                    {{tournament}}, {{registration_url}}, {{caption}}, {{poster_url}}.
+                                    {{tournament}}, {{description}}, {{date}}, {{venue}},
+                                    {{registration_url}}, {{organizer_contact}}, {{group_link}}.
                                 </div>
                                 <field name="ac_whatsapp_aisensy_invite_params"
-                                       placeholder='["{{tournament}}","{{registration_url}}"]'/>
+                                       placeholder='["{{tournament}}","{{description}}","{{date}}","{{venue}}","{{registration_url}}","{{organizer_contact}}","{{group_link}}"]'/>
                             </div>
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">

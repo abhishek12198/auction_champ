@@ -12,16 +12,21 @@
                             &#160;Send tournament invitation
                         </h3>
                         <p class="text-muted" style="font-size:13px;">
-                            Sends the <strong>poster as a WhatsApp image</strong> with the
-                            invitation text and <strong>registration link</strong> in the caption
-                            via WhatsApp Business API.
+                            Sends the <strong>poster</strong> and the tournament invitation
+                            to each recipient number below.
                         </p>
+                    </div>
+
+                    <div class="alert alert-danger" role="alert"
+                         attrs="{'invisible': [('media_warning', '=', False)]}">
+                        <field name="media_warning" nolabel="1" readonly="1"/>
                     </div>
 
                     <group>
                         <group>
                             <field name="tournament_id"/>
                             <field name="api_configured" invisible="1"/>
+                            <field name="media_warning" invisible="1"/>
                             <field name="phone_numbers"
                                      placeholder="9876543210&#10;919876543210"/>
                         </group>
@@ -31,31 +36,29 @@
                         </group>
                     </group>
 
-                    <group string="Message (image caption)">
-                        <field name="caption" nolabel="1"
-                                 placeholder="Invitation text shown under the poster…"/>
+                    <group string="Invitation">
+                        <field name="caption" nolabel="1" readonly="1"/>
                     </group>
 
                     <div class="alert alert-warning" role="alert"
                          attrs="{'invisible': [('api_configured', '=', True)]}">
-                        WhatsApp is not configured yet.
-                        Open <strong>Settings → WhatsApp</strong> and add AiSensy, Twilio,
-                        or Meta credentials.
-                        You can still use <em>Open WhatsApp Web</em> as a text-only fallback.
+                        WhatsApp sending is not ready yet.
+                        Open <strong>Settings → WhatsApp</strong> and set the
+                        tournament invitation campaign.
                     </div>
-
                     <group string="Send result" attrs="{'invisible': [('result_log', '=', False)]}">
                         <field name="result_log" nolabel="1" readonly="1"/>
                     </group>
                 </sheet>
                 <footer>
                     <button name="action_send_via_api" type="object"
-                            string="Send via WhatsApp API"
+                            string="Send on WhatsApp"
                             class="btn-success"
                             attrs="{'invisible': [('api_configured', '=', False)]}"/>
                     <button name="action_open_whatsapp_web" type="object"
                             string="Open WhatsApp Web (text only)"
-                            class="btn-secondary"/>
+                            class="btn-secondary"
+                            attrs="{'invisible': [('api_configured', '=', True)]}"/>
                     <button string="Close" special="cancel" class="btn-secondary"/>
                 </footer>
             </form>

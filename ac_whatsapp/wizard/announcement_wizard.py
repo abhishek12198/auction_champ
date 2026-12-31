@@ -208,8 +208,5 @@ class AcWhatsappAnnouncementWizard(models.TransientModel):
 
     def action_remove_current(self):
         self.ensure_one()
-        tournament = self._tournament()
-        self.env['ac.whatsapp.announcement'].sudo().search([
-            ('tournament_id', '=', tournament.id), ('published', '=', True),
-        ]).write({'published': False})
+        self._tournament()._ac_wa_latest_announcement().write({'published': False})
         return self._reopen()

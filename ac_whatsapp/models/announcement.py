@@ -13,6 +13,7 @@ import secrets
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from urllib.parse import quote, urlparse
 
 import pytz
@@ -58,6 +59,8 @@ CRON_TIME_BUDGET = 50
 EARLY_ABORT_FAILURES = 3
 LINK_PREFIX = 'update-'
 LINK_RE = re.compile(r'^update-([A-Za-z0-9_-]{24})$')
+FLOATING_LIFETIME = timedelta(days=1)
+HISTORY_LIMIT = 50
 LIVE_PLAYER_STATES = ('draft', 'auction', 'sold', 'unsold')
 
 
@@ -136,12 +139,16 @@ class AcWhatsappAnnouncement(models.Model):
 
     def _public_values(self):
         self.ensure_one()
+        remaining = (self.sent_at + FLOATING_LIFETIME - fields.Datetime.now()).total_seconds()
         return {
+            'id': self.id,
+            'floating_seconds': max(0, int(remaining)),
             'kind': self.announcement_type,
             'type_label': self._type_label(),
             'body': self.body or '',
             # QWeb collapses blank lines, so each line is rendered separately.
             'lines': (self.body or '').splitlines(),
+            'preview_lines': [line for line in (self.body or '').splitlines() if line.strip()],
             'updated': self._timestamp_label(),
         }
 
@@ -262,6 +269,7 @@ class AcWhatsappAnnouncement(models.Model):
         self.ensure_one()
         values = self._template_values()
         media_url = self.tournament_id._ac_wa_logo_public_url()
+        self.env['ac.whatsapp.api'].require_public_media_url(media_url)
         deadline = time.monotonic() + time_budget
         probing = abort_if_none_sent
         failures = 0
@@ -400,7 +408,7 @@ class AuctionTournament(models.Model):
 
     # ── Lookup ────────────────────────────────────────────────────────────
 
-    def _ac_wa_latest_announcement(self):
+    def _ac_wa_published_announcements(self, limit=HISTORY_LIMIT):
         self.ensure_one()
         Announcement = self.env['ac.whatsapp.announcement'].sudo()
         # The table is missing when the server restarts before -u ac_whatsapp.
@@ -408,7 +416,14 @@ class AuctionTournament(models.Model):
             return Announcement
         return Announcement.search([
             ('tournament_id', '=', self.id), ('published', '=', True),
-        ], limit=1)
+        ], limit=limit)
+
+    def _ac_wa_latest_announcement(self):
+        return self._ac_wa_published_announcements(limit=1)
+
+    def _ac_wa_public_announcements(self):
+        """Published announcements, newest first."""
+        return [ann._public_values() for ann in self._ac_wa_published_announcements()]
 
     def _ac_wa_public_announcement(self):
         """Values for the banner on the public tournament profile."""

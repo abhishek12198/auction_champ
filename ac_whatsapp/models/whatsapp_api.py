@@ -6,9 +6,11 @@
 ##############################################################################
 import base64
 import io
+import ipaddress
 import json
 import logging
 import re
+from urllib.parse import urlparse
 
 import requests
 
@@ -30,7 +32,13 @@ AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS = (
     '["{{name}}","{{tournament}}","{{announcement_type}}","{{date}}",'
     '"{{venue}}","{{detail}}","{{link_key}}"]'
 )
-_AISENSY_DEFAULT_INVITE_PARAMS = '["{{tournament}}","{{registration_url}}"]'
+# Approved template tournament_invite: seven body values and an IMAGE header.
+AISENSY_DEFAULT_INVITE_CAMPAIGN = 'Tournament Invite'
+AISENSY_DEFAULT_INVITE_PARAMS = (
+    '["{{tournament}}","{{description}}","{{date}}","{{venue}}",'
+    '"{{registration_url}}","{{organizer_contact}}","{{group_link}}"]'
+)
+_AISENSY_DEFAULT_INVITE_PARAMS = AISENSY_DEFAULT_INVITE_PARAMS
 
 try:
     from twilio.rest import Client as TwilioClient
@@ -76,6 +84,45 @@ class AcWhatsappApi(models.AbstractModel):
         if digits.startswith('0') and len(digits) == 11 and default_country_code:
             return '%s%s' % (default_country_code, digits[1:])
         return digits
+
+    @api.model
+    def public_media_url_problem(self, url):
+        """Return why WhatsApp cannot download this media URL, or False."""
+        url = (url or '').strip()
+        shown = url.split('?', 1)[0][:180] or '-'
+        parsed = urlparse(url)
+        host = (parsed.hostname or '').strip().lower().rstrip('.')
+        local_host = (
+            not host
+            or host in ('localhost', 'localhost.localdomain')
+            or host.endswith('.localhost')
+            or host.endswith('.local')
+        )
+        private_ip = False
+        if host and not local_host:
+            try:
+                ip = ipaddress.ip_address(host)
+            except ValueError:
+                ip = None
+            private_ip = bool(ip and (
+                ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+            ))
+        if parsed.scheme != 'https' or local_host or private_ip:
+            return _(
+                'WhatsApp cannot download the poster from %s. '
+                'AiSensy accepts the request and then fails with Media upload error, '
+                'so the phone never receives the message. '
+                'Set the website address to a public HTTPS URL that serves this poster, then send again.'
+            ) % shown
+        return False
+
+    @api.model
+    def require_public_media_url(self, url):
+        problem = self.public_media_url_problem(url)
+        if problem:
+            raise UserError(problem)
+        return url
 
     @api.model
     def _whatsapp_address(self, phone):
@@ -221,6 +268,7 @@ class AcWhatsappApi(models.AbstractModel):
 
     @api.model
     def _twilio_send_media(self, phone, media_url, body=None):
+        self.require_public_media_url(media_url)
         client, from_wa = self._twilio_client()
         to_wa = self._whatsapp_address(phone)
         kwargs = {
@@ -540,6 +588,7 @@ class AcWhatsappApi(models.AbstractModel):
             'templateParams': list(template_params or []),
         }
         if media_url:
+            self.require_public_media_url(media_url)
             payload['media'] = {
                 'url': media_url,
                 'filename': media_filename or 'tournament_poster.jpg',
@@ -615,17 +664,20 @@ class AcWhatsappApi(models.AbstractModel):
     @api.model
     def _aisensy_send_invitation(self, tournament, phone, caption=None, poster_url=None):
         ICP = self.env['ir.config_parameter'].sudo()
-        campaign = (ICP.get_param('ac_whatsapp.aisensy_invite_campaign') or '').strip()
+        campaign = (
+            ICP.get_param('ac_whatsapp.aisensy_invite_campaign')
+            or AISENSY_DEFAULT_INVITE_CAMPAIGN
+        ).strip()
         if not campaign:
             raise UserError(_(
                 'Set the AiSensy invitation campaign name in Settings → WhatsApp.'
             ))
-        values = {
-            'tournament': tournament.name or 'Tournament',
-            'registration_url': tournament.registration_url or '',
+        values = tournament._ac_wa_invite_values()
+        values.update({
             'caption': caption or tournament._ac_wa_invitation_caption(),
             'poster_url': poster_url or '',
-        }
+        })
+        values = {key: ' '.join(str(val or '').split()) for key, val in values.items()}
         params = self._aisensy_fill_params(
             ICP.get_param('ac_whatsapp.aisensy_invite_params'),
             values,
@@ -740,6 +792,7 @@ class AcWhatsappApi(models.AbstractModel):
             values,
             AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS,
         )
+        self.require_public_media_url(media_url)
         return {
             'apiKey': self._aisensy_api_key(),
             'campaignName': campaign,
@@ -753,6 +806,7 @@ class AcWhatsappApi(models.AbstractModel):
     @api.model
     def _send_announcement_text(self, phone, body, media_url):
         """Twilio / Meta fallback for an announcement."""
+        self.require_public_media_url(media_url)
         if self.get_provider() == 'twilio':
             return self._twilio_send_media(phone, media_url, body=body)
         if len(body) <= 1024:

@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 import json
-from datetime import date
+from datetime import date, timedelta
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import Form, HttpCase, TransactionCase, tagged
 
@@ -181,12 +182,24 @@ class TestAnnouncement(TransactionCase):
         self.assertIn('*Change in tournament date*', wizard.group_message)
         self.assertEqual(wizard.action_open_group()['url'], 'https://chat.whatsapp.com/abc')
 
-    def test_latest_replaces_and_remove(self):
+    def test_history_and_remove_latest(self):
         self.tournament._ac_wa_create_announcement('general', 'One', 'group')
         self.tournament._ac_wa_create_announcement('general', 'Two', 'group')
-        self.assertEqual(self.tournament._ac_wa_public_announcement()['body'], 'Two')
+        def bodies():
+            return [a['body'] for a in self.tournament._ac_wa_public_announcements()]
+
+        self.assertEqual(bodies(), ['Two', 'One'])
+        self._wizard().action_remove_current()
+        self.assertEqual(bodies(), ['One'])
         self._wizard().action_remove_current()
         self.assertFalse(self.tournament._ac_wa_public_announcement())
+
+    def test_floating_lasts_one_day(self):
+        ann = self.tournament._ac_wa_create_announcement('general', 'One', 'group')
+        ann.sent_at = fields.Datetime.now() - timedelta(hours=23)
+        self.assertGreater(ann._public_values()['floating_seconds'], 0)
+        ann.sent_at = fields.Datetime.now() - timedelta(hours=25)
+        self.assertEqual(ann._public_values()['floating_seconds'], 0)
 
     def test_link_key(self):
         if 'website_calendar_visible' in self.tournament._fields:
@@ -231,6 +244,21 @@ class TestAnnouncementHttp(HttpCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.content[:2], b'\xff\xd8')
 
+    def test_poster_jpeg(self):
+        import base64
+        import io
+        from PIL import Image
+        image = Image.new('RGB', (40, 50), (20, 120, 40))
+        out = io.BytesIO()
+        image.save(out, 'PNG')
+        self.tournament.poster_image = base64.b64encode(out.getvalue())
+        resp = self.url_open('/r/poster/%s/%s/1.jpg' % (self.env.cr.dbname, self.tournament.id))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.content[:2], b'\xff\xd8')
+        self.assertEqual(
+            self.url_open('/r/poster/%s/0/1.jpg' % self.env.cr.dbname).status_code, 404,
+        )
+
     def test_private_page(self):
         if 'website_calendar_visible' in self.tournament._fields:
             self.tournament.website_calendar_visible = False
@@ -250,7 +278,15 @@ class TestAnnouncementHttp(HttpCase):
         resp = self.url_open(url)
         self.assertEqual(resp.status_code, 200)
         self.assertNotIn('ac-ann-title', resp.text)
-        self.tournament._ac_wa_create_announcement('venue_change', 'New ground', 'group')
+        self.assertNotIn('data-tab="announcements"', resp.text)
+        ann = self.tournament._ac_wa_create_announcement('venue_change', 'New ground', 'group')
         resp = self.url_open(url)
         self.assertIn('Change in tournament venue', resp.text)
+        self.assertIn('id="ac-ann-float"', resp.text)
+        self.assertIn('data-tab="announcements"', resp.text)
+
+        ann.sent_at = fields.Datetime.now() - timedelta(days=2)
+        resp = self.url_open(url)
+        self.assertNotIn('id="ac-ann-float"', resp.text)
+        self.assertIn('data-panel="announcements"', resp.text)
         self.assertIn('New ground', resp.text)

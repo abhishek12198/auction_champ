@@ -35,6 +35,29 @@ class AcWhatsappAnnouncementController(http.Controller):
             ('Cache-Control', 'public, max-age=86400'),
         ])
 
+    @http.route(
+        '/r/poster/<string:db_name>/<int:tournament_id>/<string:version>.jpg',
+        type='http', auth='none', website=False, csrf=False, sitemap=False,
+    )
+    def tournament_poster(self, db_name, tournament_id, version, **kw):
+        """Tournament poster as JPEG for the WhatsApp invitation image header."""
+        auction = AuctionController()
+        with auction._with_db(db_name) as ok:
+            if not ok:
+                return request.not_found()
+            tournament = request.env['auction.tournament'].sudo().with_context(
+                active_test=False,
+            ).browse(tournament_id).exists()
+            if not tournament or not hasattr(tournament, '_ac_wa_poster_jpeg'):
+                return request.not_found()
+            content = tournament._ac_wa_poster_jpeg()
+            if not content:
+                return request.not_found()
+        return request.make_response(content, [
+            ('Content-Type', 'image/jpeg'),
+            ('Cache-Control', 'public, max-age=86400'),
+        ])
+
     # Lives under /calendar/squad/ because the approved template fixes that prefix.
     @http.route(
         '/calendar/squad/<string:link_key>',
@@ -51,8 +74,11 @@ class AcWhatsappAnnouncementController(http.Controller):
         if not announcement:
             return request.not_found()
         tournament = announcement.tournament_id
+        history = [ann._public_values() for ann in tournament._ac_wa_published_announcements()
+                   if ann != announcement]
         html = request.render('ac_whatsapp.announcement_page', {
             'announcement': announcement._public_values(),
+            'history': history,
             'tournament_name': tournament.name or '',
             'description': tournament.description or '',
             'dates': tournament._ac_wa_announcement_dates(),

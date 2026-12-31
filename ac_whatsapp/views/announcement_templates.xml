@@ -1,56 +1,174 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <template id="announcement_banner" name="Tournament Announcement Banner">
+    <template id="announcement_style" name="Tournament Announcement Styles">
         <style>
             .ac-ann {
                 --ac-ann-main: #f5a623; --ac-ann-deep: #8a4b00; --ac-ann-tint: #fff4dc; --ac-ann-on: #1f1300;
                 position: relative; overflow: hidden; box-sizing: border-box;
-                margin: 0 0 18px; padding: 18px 22px 18px 28px;
+                margin: 0 0 14px; padding: 16px 20px 16px 26px;
                 background: linear-gradient(120deg, var(--ac-ann-tint) 0%, #ffffff 85%);
-                color: #1a202c; border: 2px solid var(--ac-ann-main); border-radius: 18px;
-                box-shadow: 0 12px 32px rgba(212, 131, 26, .28);
+                color: #1a202c; border: 2px solid var(--ac-ann-main); border-radius: 16px;
+                box-shadow: 0 10px 26px rgba(212, 131, 26, .22);
                 font-family: Montserrat, Poppins, "Segoe UI", system-ui, sans-serif;
                 text-align: left;
             }
-            .ac-ann::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--ac-ann-main); }
+            .ac-ann::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--ac-ann-main); }
             .ac-ann-cancellation {
                 --ac-ann-main: #d92d20; --ac-ann-deep: #a3201a; --ac-ann-tint: #fde8e6; --ac-ann-on: #ffffff;
-                box-shadow: 0 12px 32px rgba(217, 45, 32, .22);
+                box-shadow: 0 10px 26px rgba(217, 45, 32, .18);
             }
+            .ac-ann-old { background: #ffffff; border: 1px solid #d7e3f4; box-shadow: 0 4px 14px rgba(13, 27, 42, .06); }
             .ac-ann-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 10px; }
             .ac-ann-tag {
-                display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+                display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px;
                 background: var(--ac-ann-main); color: var(--ac-ann-on);
-                font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2;
+                font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2;
             }
-            .ac-ann-tag svg { width: 16px; height: 16px; flex: none; fill: currentColor; }
-            .ac-ann-time { color: #4a5568; font-size: .82rem; font-weight: 600; }
-            .ac-ann .ac-ann-title { margin: 0 0 6px; color: var(--ac-ann-deep); font-family: inherit; font-size: 1.35rem; font-weight: 800; line-height: 1.25; letter-spacing: 0; text-transform: none; }
-            .ac-ann .ac-ann-body { margin: 0; color: #1a202c; font-size: 1rem; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+            .ac-ann-old .ac-ann-tag { background: var(--ac-ann-tint); color: var(--ac-ann-deep); }
+            .ac-ann-tag svg { width: 15px; height: 15px; flex: none; fill: currentColor; }
+            .ac-ann-time { color: #4a5568; font-size: .8rem; font-weight: 600; }
+            .ac-ann .ac-ann-title { margin: 0 0 6px; color: var(--ac-ann-deep); font-family: inherit; font-size: 1.2rem; font-weight: 800; line-height: 1.25; letter-spacing: 0; text-transform: none; }
+            .ac-ann .ac-ann-body { margin: 0; color: #1a202c; font-size: .96rem; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+            .ac-ann-list > :last-child { margin-bottom: 0; }
+
+            .ac-ann-count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: rgba(13, 27, 42, .12); font-size: .8em; line-height: 1.4; }
+            .tp-tab[data-tab="announcements"]:not(.is-on) .ac-ann-count { background: #f5a623; color: #1f1300; }
+
+            .ac-ann-float {
+                position: fixed; right: 20px; bottom: 20px; z-index: 30; margin: 0;
+                width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow-y: auto;
+                box-shadow: 0 18px 48px rgba(13, 27, 42, .35);
+                animation: ac-ann-in .4s ease-out both;
+            }
+            .ac-ann-float[hidden] { display: none; }
+            .ac-ann-float .ac-ann-head { padding-right: 34px; margin-bottom: 8px; }
+            .ac-ann-float .ac-ann-title { font-size: 1.08rem; }
+            .ac-ann-float .ac-ann-body { font-size: .9rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+            .ac-ann-close {
+                position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; padding: 0;
+                border: 0; border-radius: 50%; background: rgba(13, 27, 42, .08); color: #1a202c;
+                font: 700 20px/1 system-ui, sans-serif; cursor: pointer;
+            }
+            .ac-ann-close:hover { background: rgba(13, 27, 42, .16); }
+            .ac-ann-more {
+                margin-top: 12px; padding: 9px 14px; border: 0; border-radius: 10px; cursor: pointer;
+                background: #1565c0; color: #fff; font: inherit; font-size: .82rem; font-weight: 700;
+            }
+            .ac-ann-more:hover { background: #1a3a6e; }
+            .ac-ann-close:focus-visible, .ac-ann-more:focus-visible { outline: 3px solid #0d1b2a; outline-offset: 2px; }
+            .tp-toast { z-index: 35; }
+            @keyframes ac-ann-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+            @media (prefers-reduced-motion: reduce) { .ac-ann-float { animation: none; } }
             @media (max-width: 600px) {
-                .ac-ann { padding: 14px 14px 14px 22px; border-radius: 14px; }
-                .ac-ann .ac-ann-title { font-size: 1.12rem; }
-                .ac-ann .ac-ann-body { font-size: .94rem; }
+                .ac-ann { padding: 14px 14px 14px 20px; border-radius: 14px; }
+                .ac-ann .ac-ann-title { font-size: 1.05rem; }
+                .ac-ann .ac-ann-body { font-size: .92rem; }
+                .ac-ann-float { right: 10px; left: 10px; bottom: 10px; width: auto; }
+                .ac-ann-float .ac-ann-body { -webkit-line-clamp: 3; }
             }
         </style>
-        <section t-attf-class="ac-ann ac-ann-{{announcement['kind']}}" role="status" aria-label="Tournament announcement">
-            <div class="ac-ann-head">
-                <span class="ac-ann-tag">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></svg>
-                    Announcement
-                </span>
-                <span class="ac-ann-time">Updated <t t-esc="announcement['updated']"/></span>
-            </div>
-            <h2 class="ac-ann-title" t-esc="announcement['type_label']"/>
-            <div class="ac-ann-body" dir="auto"><t t-foreach="announcement['lines']" t-as="line"><t t-if="line_index"><br/></t><t t-esc="line"/></t></div>
-        </section>
+    </template>
+
+    <template id="announcement_content" name="Tournament Announcement Content">
+        <div class="ac-ann-head">
+            <span class="ac-ann-tag">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></svg>
+                <t t-esc="tag or 'Announcement'"/>
+            </span>
+            <span class="ac-ann-time">Updated <t t-esc="announcement['updated']"/></span>
+        </div>
+        <h3 class="ac-ann-title" t-esc="announcement['type_label']"/>
+        <div class="ac-ann-body" dir="auto"><t t-foreach="announcement['preview_lines'] if compact else announcement['lines']" t-as="line"><t t-if="line_index"><br/></t><t t-esc="line"/></t></div>
+    </template>
+
+    <template id="announcement_banner" name="Tournament Announcement Banner">
+        <article t-attf-class="ac-ann ac-ann-{{announcement['kind']}}{{' ac-ann-old' if older else ''}}">
+            <t t-call="ac_whatsapp.announcement_content"/>
+        </article>
     </template>
 
     <template id="live_board_profile_announcement" inherit_id="auction_module.live_board_profile_template">
-        <xpath expr="//main/nav" position="after">
-            <t t-if="website_profile">
-                <t t-set="announcement" t-value="tournament._ac_wa_public_announcement()"/>
-                <t t-if="announcement" t-call="ac_whatsapp.announcement_banner"/>
+        <xpath expr="//main" position="before">
+            <t t-set="ac_announcements" t-value="tournament._ac_wa_public_announcements() if website_profile else []"/>
+        </xpath>
+        <xpath expr="//nav[hasclass('tp-tabs')]/button[@data-tab='overview']" position="after">
+            <button t-if="ac_announcements" type="button" class="tp-tab" data-tab="announcements">ANNOUNCEMENTS<span class="ac-ann-count" t-esc="len(ac_announcements)"/></button>
+        </xpath>
+        <xpath expr="//section[@data-panel='overview']" position="after">
+            <section t-if="ac_announcements" class="tp-panel" data-panel="announcements" id="ac-ann-panel">
+                <div class="tp-details-head">
+                    <span class="tp-details-kicker">From the organiser</span>
+                    <h2>Announcements</h2>
+                </div>
+                <div class="ac-ann-list">
+                    <t t-foreach="ac_announcements" t-as="announcement">
+                        <t t-call="ac_whatsapp.announcement_banner">
+                            <t t-set="older" t-value="announcement_index &gt; 0"/>
+                            <t t-set="tag" t-value="'Latest' if announcement_index == 0 else 'Earlier'"/>
+                        </t>
+                    </t>
+                </div>
+            </section>
+        </xpath>
+        <xpath expr="//body/script" position="after">
+            <t t-if="ac_announcements">
+                <t t-call="ac_whatsapp.announcement_style"/>
+                <t t-set="announcement" t-value="ac_announcements[0]"/>
+                <aside t-if="announcement['floating_seconds']" id="ac-ann-float" hidden="hidden"
+                       t-attf-class="ac-ann ac-ann-float ac-ann-{{announcement['kind']}}"
+                       t-att-data-key="'ac-ann-%s' % announcement['id']"
+                       t-att-data-ttl="announcement['floating_seconds']"
+                       aria-label="Latest tournament announcement">
+                    <button type="button" class="ac-ann-close" aria-label="Close announcement">×</button>
+                    <t t-call="ac_whatsapp.announcement_content"><t t-set="compact" t-value="True"/></t>
+                    <button type="button" class="ac-ann-more">
+                        <t t-if="len(ac_announcements) &gt; 1">View all announcements</t>
+                        <t t-else="">Read announcement</t>
+                    </button>
+                </aside>
+                <script>
+                    // <![CDATA[
+                    (function () {
+                      var tab = document.querySelector('[data-tab="announcements"]');
+                      var panel = document.getElementById('ac-ann-panel');
+                      var nav = document.querySelector('.tp-tabs');
+                      var card = document.getElementById('ac-ann-float');
+                      if (!tab || !panel) return;
+                      var closed = !card;
+
+                      function sync() {
+                        if (card) card.hidden = closed || panel.classList.contains('is-on');
+                      }
+                      function dismiss() {
+                        closed = true;
+                        try { localStorage.setItem(card.getAttribute('data-key'), '1'); } catch (e) {}
+                        sync();
+                      }
+                      function openTab() {
+                        tab.click();
+                        var top = nav.previousElementSibling.getBoundingClientRect().bottom + window.pageYOffset;
+                        window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+                      }
+
+                      document.querySelectorAll('[data-tab], [data-tab-jump], [data-open-team]').forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                          if (card && panel.classList.contains('is-on')) dismiss();
+                          sync();
+                        });
+                      });
+
+                      if (card) {
+                        try { closed = !!localStorage.getItem(card.getAttribute('data-key')); } catch (e) {}
+                        card.querySelector('.ac-ann-close').addEventListener('click', dismiss);
+                        card.querySelector('.ac-ann-more').addEventListener('click', openTab);
+                        setTimeout(function () { closed = true; sync(); },
+                          parseInt(card.getAttribute('data-ttl'), 10) * 1000);
+                      }
+                      if (window.location.hash === '#announcements') openTab();
+                      sync();
+                    })();
+                    // ]]>
+                </script>
             </t>
         </xpath>
     </template>
@@ -74,7 +192,9 @@
                 .ac-card img { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; flex: none; }
                 .ac-card h1 { margin: 0 0 4px; font-size: 1.2rem; font-weight: 800; overflow-wrap: anywhere; }
                 .ac-card p { margin: 2px 0 0; color: #4a5568; font-size: .9rem; }
+                .ac-more { margin: 28px 0 12px; font-size: 1rem; font-weight: 800; }
             </style>
+            <t t-call="ac_whatsapp.announcement_style"/>
         </head>
         <body>
             <header class="ac-top">
@@ -91,6 +211,14 @@
                         <p t-if="venue" t-esc="venue"/>
                     </div>
                 </div>
+                <t t-if="history">
+                    <h2 class="ac-more">Other announcements</h2>
+                    <div class="ac-ann-list">
+                        <t t-foreach="history" t-as="announcement">
+                            <t t-call="ac_whatsapp.announcement_banner"><t t-set="older" t-value="True"/></t>
+                        </t>
+                    </div>
+                </t>
             </main>
         </body>
         </html>

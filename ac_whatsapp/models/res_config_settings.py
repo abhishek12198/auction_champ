@@ -4,6 +4,8 @@ from odoo import fields, models
 from .whatsapp_api import (
     AISENSY_DEFAULT_ANNOUNCEMENT_CAMPAIGN,
     AISENSY_DEFAULT_ANNOUNCEMENT_PARAMS,
+    AISENSY_DEFAULT_INVITE_CAMPAIGN,
+    AISENSY_DEFAULT_INVITE_PARAMS,
     AISENSY_DEFAULT_OTP_PARAMS,
     AISENSY_DEFAULT_REG_PARAMS,
 )
@@ -102,14 +104,16 @@ class ResConfigSettings(models.TransientModel):
     ac_whatsapp_aisensy_invite_campaign = fields.Char(
         string='Invitation campaign name',
         config_parameter='ac_whatsapp.aisensy_invite_campaign',
+        default=AISENSY_DEFAULT_INVITE_CAMPAIGN,
         help='Live API campaign name used by Share on WhatsApp.',
     )
     ac_whatsapp_aisensy_invite_params = fields.Char(
         string='Invitation template params (JSON)',
         config_parameter='ac_whatsapp.aisensy_invite_params',
-        default='["{{tournament}}","{{registration_url}}"]',
+        default=AISENSY_DEFAULT_INVITE_PARAMS,
         help='JSON list matching the invitation template. '
-             'Placeholders: tournament, registration_url, caption, poster_url.',
+             'Placeholders: tournament, description, date, venue, '
+             'registration_url, organizer_contact, group_link, caption, poster_url.',
     )
     ac_whatsapp_aisensy_invite_attach_poster = fields.Boolean(
         string='Attach tournament poster on invitation',

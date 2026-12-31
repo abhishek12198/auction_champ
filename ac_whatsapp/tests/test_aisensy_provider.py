@@ -27,10 +27,11 @@ class TestAisensyProvider(TransactionCase):
         self.ICP.set_param('ac_whatsapp.aisensy_api_key', 'test-aisensy-key')
         self.ICP.set_param('ac_whatsapp.aisensy_registration_campaign', 'player_registration_received')
         self.ICP.set_param('ac_whatsapp.aisensy_registration_params', '')
-        self.ICP.set_param('ac_whatsapp.aisensy_invite_campaign', 'tournament_invite')
+        self.ICP.set_param('ac_whatsapp.aisensy_invite_campaign', 'Tournament Invite')
         self.ICP.set_param(
             'ac_whatsapp.aisensy_invite_params',
-            '["{{tournament}}","{{registration_url}}"]',
+            '["{{tournament}}","{{description}}","{{date}}","{{venue}}",'
+            '"{{registration_url}}","{{organizer_contact}}","{{group_link}}"]',
         )
         self.ICP.set_param('ac_whatsapp.aisensy_invite_attach_poster', 'True')
         self.ICP.set_param('ac_whatsapp.default_country_code', '91')
@@ -131,20 +132,71 @@ class TestAisensyProvider(TransactionCase):
         self.assertEqual(payload['templateParams'], ['Asha Player', '-'])
 
     def test_invitation_attaches_public_poster(self):
-        tournament = self._tournament(poster_image=b'ZmFrZQ==')
+        tournament = self._tournament(
+            poster_image=b'ZmFrZQ==',
+            organizer_contact='9876543210',
+            whatsapp_group_link='https://chat.whatsapp.com/example',
+        )
         fake = _FakeResponse(payload={'success': 'true', 'submitted_message_id': 'msg-inv-1'})
         with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post', return_value=fake) as mocked:
             result = self.Api.send_tournament_invitation(tournament, '9876543210')
         self.assertEqual(result.get('message_id'), 'msg-inv-1')
         payload = json.loads(mocked.call_args[1]['data'])
-        self.assertEqual(payload['campaignName'], 'tournament_invite')
-        self.assertEqual(payload['templateParams'][0], 'AiSensy Cup')
-        self.assertEqual(
-            payload['media']['url'],
-            'https://auction.example/%s/auction/public/image/auction.tournament/%s/poster_image'
-            % (self.env.cr.dbname, tournament.id),
-        )
+        self.assertEqual(payload['campaignName'], 'Tournament Invite')
+        self.assertEqual(payload['templateParams'], [
+            'AiSensy Cup',
+            'aisensy tests',
+            '-',
+            '-',
+            tournament.registration_url or '-',
+            '9876543210',
+            'https://chat.whatsapp.com/example',
+        ])
+        self.assertTrue(payload['media']['url'].startswith(
+            'https://auction.example/r/poster/%s/%s/' % (self.env.cr.dbname, tournament.id)
+        ))
+        self.assertTrue(payload['media']['url'].endswith('.jpg'))
         self.assertEqual(payload['media']['filename'], 'tournament_poster.jpg')
+
+    def test_share_wizard_prefills_organizer_contact(self):
+        tournament = self._tournament(organizer_contact='+91 98765 43210, 9123456780')
+        action = tournament.action_share_whatsapp()
+        self.assertEqual(action['res_model'], 'ac.whatsapp.tournament.invite.wizard')
+        wizard = self.env['ac.whatsapp.tournament.invite.wizard'].with_context(
+            action['context'],
+        ).create({'tournament_id': tournament.id})
+        defaults = wizard.default_get(['tournament_id', 'phone_numbers', 'caption'])
+        self.assertEqual(defaults['phone_numbers'], '+91 98765 43210\n9123456780')
+        self.assertTrue(defaults['api_configured'])
+        self.assertIn('AiSensy Cup', defaults['caption'])
+        self.assertIn('Please register using the link above.', defaults['caption'])
+
+    def test_invitation_rejects_localhost_poster_url(self):
+        tournament = self._tournament(poster_image=b'ZmFrZQ==')
+        self.ICP.set_param('web.base.url', 'http://localhost:8069')
+        with patch('odoo.addons.ac_whatsapp.models.whatsapp_api.requests.post') as mocked:
+            with self.assertRaises(UserError) as err:
+                self.Api.send_tournament_invitation(tournament, '9876543210')
+        self.assertIn('cannot download the poster', str(err.exception))
+        self.assertIn('localhost', str(err.exception))
+        mocked.assert_not_called()
+
+    def test_share_wizard_warns_when_poster_url_is_local(self):
+        tournament = self._tournament(poster_image=b'ZmFrZQ==', organizer_contact='9876543210')
+        self.ICP.set_param('web.base.url', 'http://localhost:8069')
+        wizard = self.env['ac.whatsapp.tournament.invite.wizard']
+        defaults = wizard.with_context(default_tournament_id=tournament.id).default_get(
+            ['tournament_id', 'phone_numbers', 'caption', 'media_warning']
+        )
+        self.assertIn('localhost', defaults.get('media_warning') or '')
+        record = wizard.create({
+            'tournament_id': tournament.id,
+            'phone_numbers': '9876543210',
+            'caption': defaults['caption'],
+        })
+        with self.assertRaises(UserError) as err:
+            record.action_send_via_api()
+        self.assertIn('Media upload error', str(err.exception))
 
     def test_invitation_skips_poster_when_disabled(self):
         tournament = self._tournament(poster_image=b'ZmFrZQ==')

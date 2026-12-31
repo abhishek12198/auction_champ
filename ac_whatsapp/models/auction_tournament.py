@@ -4,8 +4,14 @@
 #  AuctionChamp WhatsApp — tournament invitation share
 #
 ##############################################################################
+import base64
+import io
 import logging
+import re
+import time
 from urllib.parse import quote
+
+from PIL import Image
 
 from odoo import fields, models, _
 
@@ -45,52 +51,90 @@ class AuctionTournament(models.Model):
                 exc_info=True,
             )
 
+    def _ac_wa_one_line(self, value, limit=None):
+        text = ' '.join(str(value or '').split())
+        if limit and len(text) > limit:
+            text = text[:limit - 3].rstrip() + '...'
+        return text
+
+    def _ac_wa_share_recipient_numbers(self):
+        """Organizer Contact numbers, one per line, for the share wizard."""
+        self.ensure_one()
+        numbers = []
+        for part in re.split(r'[,/;|\n]+', self.organizer_contact or ''):
+            part = part.strip()
+            if part and re.search(r'\d', part) and not re.search(r'[A-Za-z@]', part):
+                numbers.append(part)
+        return numbers
+
+    def _ac_wa_invite_values(self):
+        """Single-line values for the approved tournament_invite template."""
+        self.ensure_one()
+        date_label = ''
+        if hasattr(self, 'format_tournament_dates'):
+            date_label = self.format_tournament_dates(fmt='%d %B %Y') or ''
+        venue = ''
+        if hasattr(self, 'get_venue_label'):
+            venue = self.get_venue_label() or ''
+        return {
+            'tournament': self._ac_wa_one_line(self.name or 'Tournament', 120) or 'Tournament',
+            'description': self._ac_wa_one_line(self.description, 280) or '-',
+            'date': self._ac_wa_one_line(date_label, 80) or '-',
+            'venue': self._ac_wa_one_line(venue, 160) or '-',
+            'registration_url': self._ac_wa_one_line(self.registration_url, 300) or '-',
+            'organizer_contact': self._ac_wa_one_line(self.organizer_contact, 80) or '-',
+            'group_link': self._ac_wa_one_line(self.whatsapp_group_link, 200) or '-',
+        }
+
     def _ac_wa_poster_public_url(self):
-        """Absolute public URL for the tournament poster (no login required)."""
+        """Absolute public JPEG URL for the tournament poster."""
         self.ensure_one()
         if not self.poster_image:
             return False
-        base = self.env['ir.config_parameter'].sudo().get_param('web.base.url', '').rstrip('/')
-        db_name = self.env.cr.dbname
-        return '{}/{}/auction/public/image/auction.tournament/{}/poster_image'.format(
-            base, db_name, self.id,
-        )
+        base = self._ac_wa_base_url() if hasattr(self, '_ac_wa_base_url') else (
+            self.env['ir.config_parameter'].sudo().get_param('web.base.url', '') or ''
+        ).rstrip('/')
+        version = int(time.mktime(self.sudo().write_date.timetuple())) if self.sudo().write_date else 0
+        return '{}/r/poster/{}/{}/{}.jpg'.format(base, self.env.cr.dbname, self.id, version)
+
+    def _ac_wa_poster_jpeg(self):
+        """Poster as JPEG. WhatsApp image headers reject some other formats."""
+        self.ensure_one()
+        raw = self.sudo().poster_image
+        if not raw:
+            return b''
+        try:
+            image = Image.open(io.BytesIO(base64.b64decode(raw)))
+            image.load()
+        except Exception:
+            return b''
+        image.thumbnail((1600, 1600))
+        if image.mode in ('RGBA', 'LA', 'P'):
+            image = image.convert('RGBA')
+            canvas = Image.new('RGB', image.size, (255, 255, 255))
+            canvas.paste(image, mask=image.split()[3])
+            image = canvas
+        elif image.mode != 'RGB':
+            image = image.convert('RGB')
+        out = io.BytesIO()
+        image.save(out, 'JPEG', quality=88)
+        return out.getvalue()
 
     def _ac_wa_invitation_caption(self):
-        """Caption for Cloud API image message (poster is the attachment)."""
+        """Invitation text in the same layout as the approved WhatsApp template."""
         self.ensure_one()
-        lines = [
-            '🏆 You\'re invited!',
-            '',
-            '{}'.format(self.name or 'Tournament'),
-        ]
-        if self.description:
-            desc = (self.description or '').strip()
-            if len(desc) > 280:
-                desc = desc[:277] + '...'
-            lines.extend(['', desc])
-
-        date_label = self.format_tournament_dates(fmt='%d %B %Y')
-        if date_label:
-            lines.extend(['', '📅 Date: {}'.format(date_label)])
-
-        venue_text = self.get_venue_label() if hasattr(self, 'get_venue_label') else ''
-        if venue_text:
-            lines.extend(['', '📍 Venue: {}'.format(venue_text)])
-
-        reg_url = (self.registration_url or '').strip()
-        if reg_url:
-            lines.extend(['', '📝 Register here:', reg_url])
-
-        if self.whatsapp_group_link:
-            lines.extend([
-                '',
-                '💬 Players WhatsApp Group:',
-                self.whatsapp_group_link.strip(),
-            ])
-
-        lines.extend(['', '— AuctionChamp'])
-        return '\n'.join(lines)[:1024]
+        values = self._ac_wa_invite_values()
+        return (
+            '🏆 *{tournament}*\n\n'
+            '{description}\n\n'
+            '📅 Date: {date}\n'
+            '📍 Venue: {venue}\n\n'
+            '📝 Register here:\n'
+            '{registration_url}\n\n'
+            'Organizer: {organizer_contact}\n'
+            'WhatsApp group: {group_link}\n\n'
+            'Please register using the link above.'
+        ).format(**values)[:1024]
 
     def _ac_wa_invitation_message(self):
         """Text-only fallback for WhatsApp Web (includes poster URL)."""
@@ -106,8 +150,12 @@ class AuctionTournament(models.Model):
         text = message if message is not None else self._ac_wa_invitation_message()
         return 'https://web.whatsapp.com/send?text={}'.format(quote(text, safe=''))
 
+    def action_share_whatsapp(self):
+        """Tournament Share on WhatsApp sends through the invitation wizard."""
+        return self.action_ac_wa_share_invitation()
+
     def action_ac_wa_share_invitation(self):
-        """Open invite wizard: send poster + caption via WhatsApp Business API."""
+        """Open invite wizard: send poster + invitation to the typed numbers."""
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',

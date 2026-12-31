@@ -27,7 +27,7 @@
                 <div attrs="{'invisible': [('state', '!=', 'draft')]}">
                     <div class="alert alert-secondary" role="status"
                          attrs="{'invisible': [('current_announcement', '=', False)]}">
-                        <strong>Showing now</strong>
+                        <strong>Latest announcement</strong>
                                                <div style="max-height:110px;overflow:auto;">
                             <field name="current_announcement" nolabel="1"/>
                         </div>
@@ -77,7 +77,7 @@
                 <div attrs="{'invisible': [('state', '!=', 'sent')]}">
                     <div class="alert alert-success" role="status">
                         <strong>Announcement published.</strong>
-                        It is now shown on the page opened by the View update button.
+                        On public tournament pages it floats for 24 hours and stays in the Announcements tab.
                     </div>
                     <field name="result" nolabel="1"/>
                 </div>
@@ -105,8 +105,8 @@
                             attrs="{'invisible': [('state', '!=', 'group')]}"/>
                     <button name="action_open_group" type="object" string="Open group" class="btn-secondary"
                             attrs="{'invisible': [('state', '!=', 'group')]}"/>
-                    <button name="action_remove_current" type="object" string="Remove current announcement" class="btn-link"
-                            confirm="Remove the current announcement from the tournament page?"
+                    <button name="action_remove_current" type="object" string="Remove latest announcement" class="btn-link"
+                            confirm="Remove the latest announcement from the tournament page? Earlier announcements stay available."
                             attrs="{'invisible': ['|', ('state', '!=', 'draft'), ('current_announcement', '=', False)]}"/>
                     <button string="Cancel" special="cancel" class="btn-secondary"
                             attrs="{'invisible': [('state', '!=', 'draft')]}"/>
