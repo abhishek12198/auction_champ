@@ -58,6 +58,7 @@ from . import auction_team_upload_wizard
 from . import auction_player_stage_export_wizard
 from . import expose_contact_privacy_wizard
 from . import player_restore_wizard
+from . import player_delete_wizard
 from . import auction_player_register_wizard
 from . import action_revoke_transactions
 from . import action_deactivate_tournament

@@ -38,7 +38,7 @@
 
 {
     'name' : 'Auction Champ',
-    'version' : '1.5.1144',
+    'version' : '1.5.1145',
     'summary': 'Sports Auction module',
     'sequence': 10,
     'icon': '/auction_module/static/description/icon.png',
@@ -156,6 +156,7 @@
         'wizard/auction_player_stage_export_wizard_view.xml',
         'wizard/expose_contact_privacy_wizard_view.xml',
         'wizard/player_restore_wizard_view.xml',
+        'wizard/player_delete_wizard_view.xml',
         'wizard/auction_player_register_wizard_view.xml',
         'wizard/action_revoke_transactions_view.xml',
         'wizard/action_deactivate_tournament_view.xml',
@@ -242,6 +243,7 @@
                     '/auction_module/static/src/js/color_picker_widget.js',
                     '/auction_module/static/src/js/player_photo_crop_widget.js',
                     '/auction_module/static/src/js/player_kanban.js',
+                    '/auction_module/static/src/js/player_delete_confirm.js',
                     '/auction_module/static/src/js/whatsapp_share.js',
                     '/auction_module/static/src/js/tournament_calendar.js',
 

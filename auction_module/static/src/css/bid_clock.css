@@ -17,7 +17,6 @@
   font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1;
   text-shadow:0 0 8px currentColor;
 }
-.ac-bid-clock.is-urgent{color:#ff4d4d}
 .ac-bid-clock.is-blink{animation:acBidClockBlink .55s steps(2,end) infinite}
 @keyframes acBidClockBlink{50%{opacity:.35}}
 
@@ -29,7 +28,6 @@
 }
 
 .ac-bid-clock.is-held{
-  color:#ffb020;
   z-index:30;
   animation:acBidClockHeldPulse 1.05s ease-in-out infinite;
 }
@@ -83,7 +81,18 @@
 
 .hud-logo-center .ac-bid-clock,
 .hud-bid-clock{color:var(--gold);margin-left:4px}
+/* Standard HUD header is blue; keep the running timer white against it. */
+html[data-theme="standard"] .hud-logo-center .ac-bid-clock,
+html[data-theme="standard"] .hud-bid-clock{color:#fff}
 .mq-bid-clock{color:var(--accent);margin:0 2px 0 8px}
+.ac-bid-clock.is-urgent,
+.hud-logo-center .ac-bid-clock.is-urgent,
+.hud-bid-clock.is-urgent,
+.mq-bid-clock.is-urgent{color:#ff4d4d}
+.ac-bid-clock.is-held,
+.hud-logo-center .ac-bid-clock.is-held,
+.hud-bid-clock.is-held,
+.mq-bid-clock.is-held{color:#ffb020}
 .pc-bid-clock-slot{
   position:absolute;top:12px;right:12px;z-index:6;pointer-events:none;
 }

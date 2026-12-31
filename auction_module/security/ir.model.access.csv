@@ -122,6 +122,9 @@ access_auction_team_player_deleted_user,auction.team.player.deleted (user),aucti
 access_auction_team_player_restore_wizard_user,auction.team.player.restore.wizard (user),auction_module.model_auction_team_player_restore_wizard,auction_module.group_auction_group,1,1,1,1
 access_auction_team_player_restore_wizard_admin,auction.team.player.restore.wizard (admin),auction_module.model_auction_team_player_restore_wizard,auction_module.group_auction_group_admin,1,1,1,1
 access_auction_team_player_restore_wizard_setup,auction.team.player.restore.wizard (setup),auction_module.model_auction_team_player_restore_wizard,auction_module.group_auction_player_setup,1,1,1,1
+access_auction_team_player_delete_wizard_user,auction.team.player.delete.wizard (user),auction_module.model_auction_team_player_delete_wizard,auction_module.group_auction_group,1,1,1,1
+access_auction_team_player_delete_wizard_admin,auction.team.player.delete.wizard (admin),auction_module.model_auction_team_player_delete_wizard,auction_module.group_auction_group_admin,1,1,1,1
+access_auction_team_player_delete_wizard_setup,auction.team.player.delete.wizard (setup),auction_module.model_auction_team_player_delete_wizard,auction_module.group_auction_player_setup,1,1,1,1
 access_auction_team_player_deleted_admin,auction.team.player.deleted (admin),auction_module.model_auction_team_player_deleted,auction_module.group_auction_group_admin,1,1,1,1
 access_auction_team_player_deleted_setup,auction.team.player.deleted (setup),auction_module.model_auction_team_player_deleted,auction_module.group_auction_player_setup,1,1,1,0
 access_auction_point_unit_user,auction.point.unit (user),auction_module.model_auction_point_unit,auction_module.group_auction_group,1,0,0,0

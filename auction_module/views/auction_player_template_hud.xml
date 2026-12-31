@@ -24,7 +24,7 @@
     <link rel="stylesheet" href="/auction_module/static/src/css/display_hud_themes.css?v=889pj"/>
     <link rel="stylesheet" href="/auction_module/static/src/css/display_hud.css?v=898board"/>
     <link rel="stylesheet" href="/auction_module/static/src/css/display_hud_board.css?v=941hdr"/>
-    <link rel="stylesheet" href="/auction_module/static/src/css/bid_clock.css?v=6"/>
+    <link rel="stylesheet" href="/auction_module/static/src/css/bid_clock.css?v=7"/>
     <style id="hud-pj-fonts">
       html, body { font-family: 'Exo 2', 'Barlow Condensed', sans-serif !important; }
       .hud-player-name,
