@@ -17,9 +17,18 @@
     var INVALID_MSG = 'The screenshot is not valid. You need to upload a valid payment screenshot.';
     var bypass = false;
     var busy = false;
+    var checkKey = '';
+    var checkPromise = null;
+    var checkResult = null;
 
     function hasPaymentFile() {
         return !!(paymentInput && paymentInput.files && paymentInput.files[0]);
+    }
+
+    function currentFileKey() {
+        if (!hasPaymentFile()) return '';
+        var file = paymentInput.files[0];
+        return [file.name || '', file.size || 0, file.lastModified || 0].join(':');
     }
 
     function setSubmitLabel(text) {
@@ -90,12 +99,71 @@
         if (lock && lock.parentNode) lock.parentNode.removeChild(lock);
     }
 
+    function parseValidateResponse(resp) {
+        return resp.json().then(function (payload) {
+            return { httpOk: resp.ok, payload: payload || {} };
+        }).catch(function () {
+            return { httpOk: false, payload: { ok: true, skipped: true } };
+        });
+    }
+
+    function resetCheck() {
+        checkKey = '';
+        checkPromise = null;
+        checkResult = null;
+    }
+
+    function startCheck() {
+        if (!hasPaymentFile()) {
+            resetCheck();
+            return null;
+        }
+        var key = currentFileKey();
+        if (checkPromise && checkKey === key) return checkPromise;
+        checkKey = key;
+        checkResult = null;
+        var data = new FormData();
+        data.append('payment_proof', paymentInput.files[0]);
+        checkPromise = fetch(validateUrl, {
+            method: 'POST',
+            body: data,
+            credentials: 'same-origin',
+        }).then(parseValidateResponse).catch(function () {
+            return { httpOk: false, payload: { ok: true, skipped: true } };
+        }).then(function (result) {
+            if (checkKey === key) checkResult = result;
+            return result;
+        });
+        return checkPromise;
+    }
+
+    function submitForm() {
+        bypass = true;
+        hideValidateOverlay();
+        busy = false;
+        if (form.requestSubmit) {
+            form.requestSubmit();
+        } else {
+            if (window.acLockRegistrationSubmit) window.acLockRegistrationSubmit();
+            form.submit();
+        }
+    }
+
+    function applyCheckResult(result) {
+        var payload = (result && result.payload) || {};
+        if (payload && payload.ok) {
+            submitForm();
+            return;
+        }
+        hideValidateOverlay();
+        unlockValidateUi();
+        showProofError((payload && payload.error) || INVALID_MSG);
+    }
+
     function validateThenSubmit() {
         if (busy) return;
         if (!hasPaymentFile()) {
-            bypass = true;
-            if (form.requestSubmit) form.requestSubmit();
-            else form.submit();
+            submitForm();
             return;
         }
         busy = true;
@@ -105,50 +173,18 @@
             submitBtn.setAttribute('aria-busy', 'true');
             submitBtn.disabled = true;
         }
+
         showValidateOverlay();
+        var key = currentFileKey();
+        if (checkResult && checkKey === key) {
+            applyCheckResult(checkResult);
+            return;
+        }
 
-        var data = new FormData();
-        data.append('payment_proof', paymentInput.files[0]);
-
-        fetch(validateUrl, {
-            method: 'POST',
-            body: data,
-            credentials: 'same-origin',
-        }).then(function (resp) {
-            return resp.json().then(function (payload) {
-                return { httpOk: resp.ok, payload: payload || {} };
-            }).catch(function () {
-                // Non-JSON/server error: fail open so a good screenshot is not blocked
-                return { httpOk: false, payload: { ok: true, skipped: true } };
-            });
-        }).then(function (result) {
-            var payload = (result && result.payload) || {};
-            if (payload && payload.ok) {
-                bypass = true;
-                hideValidateOverlay();
-                busy = false;
-                if (form.requestSubmit) {
-                    form.requestSubmit();
-                } else {
-                    if (window.acLockRegistrationSubmit) window.acLockRegistrationSubmit();
-                    form.submit();
-                }
-                return;
-            }
-            hideValidateOverlay();
-            unlockValidateUi();
-            showProofError((payload && payload.error) || INVALID_MSG);
+        startCheck().then(function (result) {
+            applyCheckResult(result);
         }).catch(function () {
-            // Network/AI outage: fail open so registration still works
-            bypass = true;
-            hideValidateOverlay();
-            busy = false;
-            if (form.requestSubmit) {
-                form.requestSubmit();
-            } else {
-                if (window.acLockRegistrationSubmit) window.acLockRegistrationSubmit();
-                form.submit();
-            }
+            submitForm();
         });
     }
 
@@ -195,16 +231,25 @@
     }, true);
 
     if (paymentInput) {
-        paymentInput.addEventListener('change', syncSubmitLabel);
+        paymentInput.addEventListener('change', function () {
+            syncSubmitLabel();
+            startCheck();
+        });
     }
     var clearBtn = document.getElementById('paymentClearBtn');
     if (clearBtn) {
         clearBtn.addEventListener('click', function () {
-            setTimeout(syncSubmitLabel, 0);
+            setTimeout(function () {
+                resetCheck();
+                syncSubmitLabel();
+            }, 0);
         });
     }
     form.addEventListener('reset', function () {
-        setTimeout(syncSubmitLabel, 0);
+        setTimeout(function () {
+            resetCheck();
+            syncSubmitLabel();
+        }, 0);
     });
 
     syncSubmitLabel();

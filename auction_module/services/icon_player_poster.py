@@ -147,7 +147,7 @@ def parse_accent(hex_color, fallback=(18, 74, 158)):
 
 
 def render_icon_player_poster(spec):
-    """Return JPEG bytes, 1080x1920 (9:16) crimson/gold poster.
+    """Return JPEG bytes, 1080x1920 (9:16) poster in the tier colour.
 
     Falls back to the older 1080x1350 renderer if the new one fails.
     """
@@ -493,6 +493,11 @@ def _raster_svg(svg_text, height):
             fn = getattr(lib, name)
             fn.argtypes = [c_void_p]
             fn.restype = restype
+        # Without argtypes ctypes cuts the 64-bit pointer to an int, and the
+        # whole server segfaults when the image was allocated on a worker thread.
+        unref = ctypes.CDLL('libgobject-2.0.so.0').g_object_unref
+        unref.argtypes = [c_void_p]
+        unref.restype = None
         handle = tempfile.NamedTemporaryFile(suffix='.svg', delete=False)
         try:
             handle.write(svg_text.encode('utf-8'))
@@ -515,7 +520,7 @@ def _raster_svg(svg_text, height):
             channels = lib.gdk_pixbuf_get_n_channels(ptr)
             raw = ctypes.string_at(lib.gdk_pixbuf_get_pixels(ptr), stride * height_px)
         finally:
-            ctypes.CDLL('libgobject-2.0.so.0').g_object_unref(ptr)
+            unref(ptr)
         if channels == 4:
             image = Image.frombytes('RGBA', (width, height_px), raw, 'raw', 'RGBA', stride, 1)
         else:

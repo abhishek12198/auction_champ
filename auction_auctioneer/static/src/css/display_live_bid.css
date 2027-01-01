@@ -1277,6 +1277,7 @@ body[data-theme="dark"] .player-profession .ac-livebid-overlay {
         overflow-x: hidden !important;
         overflow-y: auto !important;
         position: relative !important;
+        overflow-anchor: none;
     }
 
     .bb-stage:has(#acLiveBidPad),

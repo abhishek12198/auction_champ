@@ -10,6 +10,8 @@ from odoo.addons.auction_module.controllers.main import Auction
 from ..services.payment_proof_check import (
     ai_enabled,
     assert_payment_proof_or_raise,
+    cached_payment_proof_result,
+    remember_payment_proof_result,
     validate_payment_proof_bytes,
 )
 
@@ -38,7 +40,9 @@ def _registration_form_ctx(self, ctx, tournament):
 
 def _registration_validate_payment_proof(self, tournament, payment_proof_b64):
     _orig_registration_validate_payment_proof(self, tournament, payment_proof_b64)
-    assert_payment_proof_or_raise(request.env, tournament, payment_proof_b64)
+    assert_payment_proof_or_raise(
+        request.env, tournament, payment_proof_b64, session=request.session,
+    )
 
 
 # Odoo keeps route handlers on the original Auction class, so patch helpers there
@@ -84,6 +88,13 @@ class AuctionPaymentProofAi(http.Controller):
                     'skipped': False,
                 })
 
+            cached = cached_payment_proof_result(request.session, raw)
+            if cached:
+                return _json({
+                    'ok': bool(cached.get('ok')),
+                    'error': cached.get('error') or False,
+                    'skipped': bool(cached.get('skipped')),
+                })
             outcome = validate_payment_proof_bytes(
                 request.env,
                 tournament,
@@ -91,6 +102,7 @@ class AuctionPaymentProofAi(http.Controller):
                 mimetype=getattr(upload, 'content_type', '') or '',
                 filename=upload.filename or '',
             )
+            remember_payment_proof_result(request.session, raw, outcome)
             return _json({
                 'ok': bool(outcome.get('ok')),
                 'error': outcome.get('error') or False,

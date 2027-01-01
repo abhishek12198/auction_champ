@@ -1081,6 +1081,11 @@
   window.smToggleBreakPause = function() {
     if (!smTournamentId || smBreakBusy) return;
     var wantBreak = !smBreakPaused;
+    var ask = (wantBreak && typeof window.acAskBreakMinutes === 'function')
+      ? window.acAskBreakMinutes()
+      : Promise.resolve(wantBreak ? 2 : null);
+    ask.then(function(minutes) {
+    if (wantBreak && !minutes) return;
     smBreakBusy = true;
     var pauseBtn = document.getElementById('smPauseBtn');
     if (pauseBtn) pauseBtn.disabled = true;
@@ -1095,7 +1100,10 @@
       smStopCountdown(true);
     }
 
-    smConsoleCall('auction.tournament', 'action_set_break_time', [[smTournamentId], wantBreak])
+    var breakArgs = wantBreak
+      ? [[smTournamentId], true, minutes]
+      : [[smTournamentId], false];
+    smConsoleCall('auction.tournament', 'action_set_break_time', breakArgs)
       .then(function(res) {
         var err = res && (res.error || (res.result && res.result.error));
         if (err) {
@@ -1147,6 +1155,7 @@
         smBreakBusy = false;
         if (pauseBtn) pauseBtn.disabled = false;
       });
+    });
   };
 
   /* ── Lock Sell / Unsold until the next player is on stage ─────
@@ -1796,6 +1805,7 @@
           team_name: result.team_name,
           final_point: result.final_point
         };
+        if (window.acClaimResult) window.acClaimResult(smPlayerId);
         if (typeof window.acLockAuctionActions === 'function') {
           window.acLockAuctionActions();
         }
@@ -1854,6 +1864,8 @@
   // Exposed so fully-automated auction (bid timer expiry) can reuse the
   // same Sold → countdown → next player path as a manual Sell click.
   window.smShowSoldScreen = function smShowSoldScreen(result) {
+    var soldId = result.player_id || document.body.getAttribute('data-player-id');
+    if (window.acClaimResult && !window.acClaimResult(soldId)) return;
     // Player is sold — disable Sell / Unsold until next player loads
     if (typeof window.acLockAuctionActions === 'function') {
       window.acLockAuctionActions();
@@ -2149,14 +2161,21 @@
           }
           return;
         }
-        // Give the server a brief moment to commit the state change
+        // Wait for this window's own bid clock to show the result first. Only
+        // advance from here if it did not, and the player is still on screen.
+        var soldPid = document.body.getAttribute('data-player-id');
         setTimeout(function () {
+          if (smSoldCelebrationVisible()
+              || (window.acResultShown && window.acResultShown(soldPid))
+              || document.body.getAttribute('data-player-id') !== soldPid) {
+            return;
+          }
           if (typeof changeImage === 'function') {
             changeImage(true);
           } else {
             window.location.reload();
           }
-        }, 600);
+        }, 2500);
       } catch (err) { /* ignore */ }
     }
   });

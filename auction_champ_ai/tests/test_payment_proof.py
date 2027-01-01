@@ -9,6 +9,11 @@ from PIL import Image
 from odoo.tests.common import TransactionCase, tagged
 
 from odoo.addons.auction_champ_ai.services.payment_proof_check import (
+    assert_payment_proof_or_raise,
+    cached_payment_proof_result,
+    payment_proof_already_ok,
+    remember_payment_proof_ok,
+    remember_payment_proof_result,
     validate_payment_proof_bytes,
 )
 from odoo.addons.auction_champ_ai.usecases.payment_proof import PaymentProofUseCase
@@ -120,3 +125,43 @@ class TestPaymentProof(TransactionCase):
             )
         self.assertTrue(outcome['ok'])
         self.assertFalse(outcome['skipped'])
+
+    def test_registration_reuses_the_ajax_pass_for_the_same_screenshot(self):
+        session = {}
+        raw = _png()
+        remember_payment_proof_ok(session, raw)
+        self.assertTrue(payment_proof_already_ok(session, raw))
+        self.assertFalse(payment_proof_already_ok(session, raw + b'x'))
+        session['ac_payment_proof_ok']['ts'] = 0
+        self.assertFalse(payment_proof_already_ok(session, raw))
+
+    def test_assert_skips_a_second_provider_call_after_ajax_pass(self):
+        session = {}
+        raw = _png()
+        remember_payment_proof_ok(session, raw)
+        with patch('odoo.addons.auction_champ_ai.services.provider.urllib.request.urlopen') as urlopen:
+            assert_payment_proof_or_raise(
+                self.env,
+                self.tournament,
+                base64.b64encode(raw),
+                session=session,
+            )
+        urlopen.assert_not_called()
+
+    def test_cached_invalid_screenshot_is_reused(self):
+        session = {}
+        raw = _png()
+        remember_payment_proof_result(session, raw, {
+            'ok': False,
+            'error': 'The screenshot is not valid.',
+            'skipped': False,
+        })
+        cached = cached_payment_proof_result(session, raw)
+        self.assertFalse(cached['ok'])
+        with self.assertRaises(ValueError):
+            assert_payment_proof_or_raise(
+                self.env,
+                self.tournament,
+                base64.b64encode(raw),
+                session=session,
+            )

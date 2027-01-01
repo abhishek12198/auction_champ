@@ -73,6 +73,25 @@ class AuctionTournamentIconPosters(models.Model):
             ('key_player_ids', 'in', player.id),
         ], limit=1)
 
+    def _reserved_poster_face(self, im):
+        """(x, y, w, h) of the face the poster is framed on, or None.
+
+        The largest face wins. A photo that is itself a designed poster can
+        hold two of nearly the same size, and the higher one is the player.
+        """
+        from odoo.addons.auction_module.services.yunet_guard import detect_faces
+
+        scale = min(1.0, 800.0 / float(max(im.size) or 1))
+        work = im if scale >= 1 else im.resize(
+            (max(1, int(im.width * scale)), max(1, int(im.height * scale))))
+        faces = detect_faces(work)
+        if not faces:
+            return None
+        largest = max(face[2] * face[3] for face in faces)
+        best = min((face for face in faces if face[2] * face[3] >= largest * 0.85),
+                   key=lambda face: face[1])
+        return tuple(value / scale for value in best[:4])
+
     def _icon_poster_palette(self, tier_color=None):
         """Poster colours.
 
@@ -128,7 +147,7 @@ class AuctionTournamentIconPosters(models.Model):
         season_line = posters.header_copy(self.description or '')
         tournament_logo = posters.decode_stored_image(self.logo)
         # Same YuNet detection the player cards and Top 5 posters use.
-        find_face = self.env['auction.team.player']._detect_face_box
+        find_face = self._reserved_poster_face
 
         rendered = []
         skipped = []
@@ -159,7 +178,7 @@ class AuctionTournamentIconPosters(models.Model):
         except Exception:
             venue_line = ''
 
-        # Pop-out cut-outs take a few seconds each: disarm Odoo's per-request clocks.
+        # A large tournament takes a while to render: disarm Odoo's per-request clocks.
         import signal
         prev_handler = None
         try:

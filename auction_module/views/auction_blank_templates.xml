@@ -236,7 +236,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin"/>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Oswald:wght@400;500;600;700&amp;family=Rajdhani:wght@400;500;600;700&amp;family=Teko:wght@500;600&amp;family=Barlow+Condensed:wght@500;600;700;800&amp;family=Barlow+Semi+Condensed:wght@400;500;600;700&amp;display=swap"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=Oswald:wght@400;500;600;700&amp;family=Rajdhani:wght@400;500;600;700&amp;family=Teko:wght@500;600&amp;family=Barlow+Condensed:wght@500;600;700;800&amp;family=Barlow+Semi+Condensed:wght@400;500;600;700&amp;family=Montserrat:ital,wght@0,600;0,800;0,900;1,800;1,900&amp;display=swap"/>
 <style>
 /* ── THEME VARIABLES ─────────────────────────────────────────────── */
 :root {
@@ -1339,108 +1339,6 @@ body.lb-thankyou-active .lb-live-dot {
 #lb-break-overlay.active { display: flex; animation: brk-fade-in .7s ease; }
 @keyframes brk-fade-in { from{opacity:0} to{opacity:1} }
 
-.lb-brk-glow {
-  position: absolute; top: -25%; left: 50%; transform: translateX(-50%);
-  width: min(1000px, 140vw); height: min(600px, 80vh); border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(255,193,7,.10) 0%, transparent 65%);
-  animation: brk-glow-pulse 4s ease-in-out infinite; pointer-events: none;
-}
-@keyframes brk-glow-pulse { 0%,100%{opacity:.5;transform:translateX(-50%) scale(1)} 50%{opacity:1;transform:translateX(-50%) scale(1.14)} }
-
-.lb-brk-scan {
-  position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(255,255,255,.012) 3px,rgba(255,255,255,.012) 4px);
-}
-.lb-brk-bar {
-  position: absolute; left: 0; right: 0; height: 4px;
-  background: linear-gradient(90deg,transparent,#FFD700 20%,#FFC200 50%,#FFD700 80%,transparent);
-  box-shadow: 0 0 20px rgba(255,193,7,.7);
-}
-.lb-brk-bar-top { top: 0; }
-.lb-brk-bar-bot { bottom: 0; }
-
-.lb-brk-content {
-  position: relative; z-index: 1;
-  display: flex; flex-direction: column; align-items: center;
-  gap: 10px; padding: 16px 20px; width: 100%; max-width: min(1100px, 96vw);
-  max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box;
-}
-#lb-brk-logo img {
-  width: 64px; height: 64px; object-fit: contain; border-radius: 12px;
-  border: 2px solid rgba(255,193,7,.3); background: rgba(255,255,255,.04);
-  padding: 6px; filter: drop-shadow(0 0 14px rgba(255,193,7,.4));
-}
-.lb-brk-logo-ph { font-size: 2.2rem; opacity: .3; }
-
-.lb-brk-badge {
-  display: inline-flex; align-items: center; gap: 9px;
-  background: rgba(255,200,0,.1); border: 1.5px solid rgba(255,200,0,.4);
-  border-radius: 30px; padding: 6px 18px;
-  font-size: .72rem; font-weight: 900; letter-spacing: 3.5px;
-  text-transform: uppercase; color: #FFD700;
-}
-.lb-brk-dot { width: 7px; height: 7px; border-radius: 50%; background: #FFD700; animation: blink 1.4s ease-in-out infinite; }
-
-.lb-brk-headline { display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 2px; }
-.lb-brk-hl1 { font-size: clamp(1.5rem,4.5vw,2.8rem); font-weight: 900; letter-spacing: 5px; text-transform: uppercase; color: rgba(255,255,255,.65); }
-.lb-brk-hl2 { font-size: clamp(2.2rem,7vw,4.8rem); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; color: #FFD700; text-shadow: 0 0 30px rgba(255,200,0,.65),0 0 70px rgba(255,200,0,.25); }
-
-.lb-brk-divider { width: 100px; height: 2px; border-radius: 2px; background: linear-gradient(90deg,transparent,#FFD700,transparent); }
-.lb-brk-sub { font-size: clamp(.65rem,1.8vw,.82rem); color: rgba(255,255,255,.42); letter-spacing: 3px; text-transform: uppercase; }
-
-.lb-brk-rings { position: relative; width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; margin: 4px 0; }
-.lb-brk-ring { position: absolute; border-radius: 50%; border: 2px solid rgba(255,200,0,.45); animation: brk-ring-out 3s ease-out infinite; }
-.lb-brk-ring:nth-child(1) { width: 40px; height: 40px; animation-delay: 0s; }
-.lb-brk-ring:nth-child(2) { width: 40px; height: 40px; animation-delay: 1s; }
-.lb-brk-ring:nth-child(3) { width: 40px; height: 40px; animation-delay: 2s; }
-@keyframes brk-ring-out { 0%{transform:scale(1);opacity:.85} 100%{transform:scale(3.4);opacity:0} }
-.lb-brk-icon { font-size: 1.5rem; z-index: 1; }
-
-.lb-brk-timer { font-size: .6rem; color: rgba(255,255,255,.28); letter-spacing: 2px; text-transform: uppercase; }
-
-/* ── Advertiser pair slider (break screen) — 2 at a time, every 2s ── */
-.lb-brk-ads { width: 100%; max-width: min(960px, 94vw); }
-.lb-brk-ads-label {
-  font-size: .52rem; font-weight: 800; letter-spacing: 2.5px;
-  text-transform: uppercase; color: rgba(255,193,7,.45);
-  margin-bottom: 10px; display: flex; align-items: center; gap: 10px;
-}
-.lb-brk-ads-label::before,.lb-brk-ads-label::after {
-  content: ''; flex: 1; height: 1px;
-  background: linear-gradient(90deg,transparent,rgba(255,193,7,.22),transparent);
-}
-.lb-brk-ads-viewport {
-  width: 100%; overflow: hidden;
-  background: transparent; border: none; border-radius: 0;
-}
-.lb-brk-ads-track {
-  display: flex; align-items: stretch;
-  transition: transform .55s cubic-bezier(.22,.9,.28,1);
-  will-change: transform;
-}
-.lb-brk-ad-pair {
-  flex: 0 0 100%; width: 100%; min-width: 100%;
-  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px,3vw,36px);
-  align-items: center; justify-items: center;
-  padding: 8px 4px; box-sizing: border-box; min-height: 150px;
-}
-.lb-brk-ad-pair-solo { grid-template-columns: 1fr; }
-.lb-brk-ad-pair-solo .lb-brk-ad-cell { max-width: 480px; }
-.lb-brk-ad-cell {
-  width: 100%; max-width: 420px; height: clamp(110px,16vh,160px);
-  display: flex; align-items: center; justify-content: center;
-  padding: 0; border: none; border-radius: 0; background: transparent;
-}
-.lb-brk-ad-cell img {
-  max-width: 100%; max-height: 100%; width: auto; height: auto;
-  object-fit: contain; border-radius: 0;
-  filter: drop-shadow(0 6px 18px rgba(0,0,0,.45));
-}
-.lb-brk-ad-name { font-size: 1.05rem; font-weight: 700; color: rgba(255,255,255,.7); text-align: center; }
-.lb-brk-ad-dots { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
-.lb-brk-ad-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,193,7,.25); transition: background .3s, transform .3s; }
-.lb-brk-ad-dot.active { background: #FFD700; transform: scale(1.25); }
-
 /* ── Sponsor strip — FIXED viewport footer ──────────────────────── */
 #lb-sponsor-strip.lb-sponsor-strip,
 .lb-sponsor-strip {
@@ -1486,12 +1384,6 @@ body.lb-thankyou-active .lb-live-dot {
 body.lb-has-sponsors { padding-bottom: 140px; }
 
 @media (max-width: 600px) {
-  .lb-brk-content { gap: 9px; padding: 16px; }
-  .lb-brk-hl1 { letter-spacing: 3px; }
-  .lb-brk-hl2 { letter-spacing: 2px; }
-  .lb-brk-ad-pair { min-height: 120px; padding: 6px 2px; gap: 12px; }
-  .lb-brk-ad-cell { height: clamp(90px,18vh,130px); max-width: none; }
-  .lb-brk-ad-cell img { max-height: 100%; }
 
   /* Compact sponsor bar: 5 logos per row so it does not hide the board */
   .lb-sponsor-strip {
@@ -3362,43 +3254,145 @@ body.lbx .lbx-pname .lb-dots,body.lbx .lbx-wait .lb-dots{display:inline-flex}
   .lbx-ticker-track,.lbx-spon-track.is-scroll,.lbx-bid::after,.lbx-live-dot{animation:none}
 }
 
-/* ── BREAK / STAND-BY SCREEN ───────────────────────────────────────── */
-html[data-theme] body.lbx #lb-break-overlay{background:radial-gradient(ellipse 150% 90% at 50% -5%,#0e2a5e 0%,#060e22 48%,#02050c 100%);padding:0 0 calc(var(--u)*40)}
-.lbx-brk-glow{position:absolute;top:-25%;left:50%;transform:translateX(-50%);width:min(1400px,140vw);height:min(800px,80vh);border-radius:50%;
-  background:radial-gradient(ellipse,rgba(242,201,76,.14) 0%,transparent 65%);pointer-events:none}
-.lbx-brk-bar{position:absolute;left:0;right:0;height:4px;background:linear-gradient(90deg,transparent,var(--x-gold) 20%,var(--x-gold) 80%,transparent);box-shadow:0 0 20px rgba(242,201,76,.6)}
-.lbx-brk-bar--top{top:0}.lbx-brk-bar--bot{bottom:0}
-.lbx-brk-content{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*22);padding:0 calc(var(--u)*40);width:100%;max-width:96vw;flex:1 1 auto;justify-content:center}
-html[data-theme] body.lbx #lb-brk-logo img{width:auto;height:calc(var(--u)*240);max-width:80vw;object-fit:contain;border:0;padding:0;background:none;border-radius:calc(var(--u)*18);filter:drop-shadow(0 0 30px rgba(242,201,76,.35))}
-html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*160);opacity:.5}
-.lbx-brk-name{font:800 calc(var(--u)*104)/1 var(--x-cond);letter-spacing:.03em;text-transform:uppercase;text-align:center;max-width:92vw;text-wrap:balance}
-.lbx-brk-name:empty{display:none}
-.lbx-brk-badge{display:inline-flex;align-items:center;gap:calc(var(--u)*12);padding:calc(var(--u)*8) calc(var(--u)*24);border-radius:99px;border:1.5px solid rgba(242,201,76,.5);background:rgba(242,201,76,.1);
-  font:800 max(10px,calc(var(--u)*22))/1 var(--x-cond);letter-spacing:.34em;text-transform:uppercase;color:var(--x-gold)}
-.lbx-brk-dot{width:calc(var(--u)*10);height:calc(var(--u)*10);min-width:7px;min-height:7px;border-radius:50%;background:var(--x-gold);animation:lbxBlink 1.4s ease-in-out infinite}
-.lbx-brk-msg{font:700 calc(var(--u)*52)/1.15 var(--x-cond);letter-spacing:.12em;text-transform:uppercase;color:var(--x-gold);text-align:center;max-width:90vw;text-wrap:balance;
-  text-shadow:0 0 30px rgba(242,201,76,.4)}
-.lbx-brk-timer{font:600 max(10px,calc(var(--u)*15))/1 var(--x-ui);letter-spacing:.24em;text-transform:uppercase;color:var(--x-muted)}
-.lbx-brk-ads{position:relative;z-index:1;width:100%;flex:none;padding:0 calc(var(--u)*40)}
-.lbx-brk-ads-lab{font:700 max(10px,calc(var(--u)*15))/1 var(--x-ui);letter-spacing:.3em;text-transform:uppercase;color:var(--x-muted);text-align:center;margin-bottom:calc(var(--u)*14)}
-.lbx-brk-spon-view{overflow:hidden;width:100%}
-.lbx-brk-spon-track{display:flex;align-items:center;gap:calc(var(--u)*28);width:max-content;padding-right:calc(var(--u)*28);animation:lbxSpon 30s linear infinite;will-change:transform}
-.lbx-brk-spon-track .lbx-spon-card{height:calc(var(--u)*96);min-height:44px;padding:0 calc(var(--u)*26);border-radius:calc(var(--u)*14)}
-.lbx-brk-spon-track .lbx-spon-card img{max-width:calc(var(--u)*260)}
-.lbx-brk-spon-track .lbx-spon-card span{font-size:max(10px,calc(var(--u)*26))}
-@media (max-width:900px){
-  html[data-theme] body.lbx #lb-break-overlay{padding-bottom:20px}
-  .lbx-brk-content{gap:14px;padding:0 18px}
-  html[data-theme] body.lbx #lb-brk-logo img{height:120px}
-  .lbx-brk-name{font-size:38px}
-  .lbx-brk-badge{font-size:14px;padding:5px 16px;letter-spacing:.28em}
-  .lbx-brk-msg{font-size:24px;letter-spacing:.08em}
-  .lbx-brk-ads{padding:0 14px}
-  .lbx-brk-spon-track{gap:14px}
-  .lbx-brk-spon-track .lbx-spon-card{height:54px;padding:0 14px}
-  .lbx-brk-spon-track .lbx-spon-card img{max-width:130px}
+/* ── BREAK TIME SCREEN ─────────────────────────────────────────────── */
+/* --k is one pixel of the 1024×576 artwork, so the layout scales as a whole. */
+html[data-theme] body.lbx #lb-break-overlay{--k:min(.09765625vw,.17361111vh);align-items:stretch;justify-content:flex-start;padding:0;background:#06143a;color:#fff;font-family:'Montserrat',var(--x-ui)}
+.brk-bg{position:absolute;inset:0;background:#06143a url('/auction_module/static/img/top5_stadium_night.jpg') center bottom/cover no-repeat}
+.brk-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 52% 62% at 50% 38%,rgba(5,20,62,.82),rgba(5,20,62,.28) 62%,transparent 80%)}
+.brk-stage{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--k)*7)}
+.brk-stage > :not(.brk-art){position:relative;z-index:1;flex:none}
+.brk-head{display:flex;align-items:center;justify-content:center;gap:calc(var(--k)*18);max-width:calc(var(--k)*900);margin-bottom:calc(var(--k)*6)}
+.brk-hlogo{flex:none;width:calc(var(--k)*92);height:calc(var(--k)*92);padding:calc(var(--k)*4);border-radius:calc(var(--k)*18);background:#fff;object-fit:contain;box-shadow:0 0 calc(var(--k)*20) rgba(43,188,255,.55)}
+.brk-htext{min-width:0;text-align:left;overflow-wrap:anywhere;text-shadow:0 calc(var(--k)*3) calc(var(--k)*10) rgba(0,0,0,.6)}
+.brk-hname{font-weight:900;font-size:calc(var(--k)*31);line-height:1.12;text-transform:uppercase}
+.brk-hdesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:calc(var(--k)*4);font-weight:700;font-size:calc(var(--k)*17);line-height:1.3;color:#ffd75e}
+.brk-title{display:flex;align-items:center;gap:calc(var(--k)*12);margin:0}
+.brk-watch{width:calc(var(--k)*96);height:auto;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+.brk-title h1{margin:0;font-family:inherit;font-style:italic;font-weight:900;text-transform:uppercase;text-align:center;white-space:nowrap;line-height:.98;text-shadow:0 calc(var(--k)*4) calc(var(--k)*14) rgba(0,0,0,.5)}
+.brk-title h1 span{display:block}
+.brk-t1{font-size:calc(var(--k)*52);color:#fff}
+.brk-t2{font-size:calc(var(--k)*59);color:#2fe4ff;padding-right:.08em}
+.brk-spark{width:calc(var(--k)*40);height:auto;flex:none;align-self:flex-start}
+.brk-resume{display:flex;flex-direction:column;align-items:center}
+.brk-pill{position:relative;z-index:1;margin-bottom:calc(var(--k)*-15);padding:calc(var(--k)*6) calc(var(--k)*30);border-radius:99px;background:#fff;color:#0a1f55;font-style:italic;font-weight:800;font-size:calc(var(--k)*17);line-height:1.3;white-space:nowrap;box-shadow:0 calc(var(--k)*4) calc(var(--k)*14) rgba(0,0,0,.35)}
+.brk-clock{display:flex;align-items:flex-start;justify-content:center;padding:calc(var(--k)*25) calc(var(--k)*30) calc(var(--k)*9);border:calc(var(--k)*2) solid #2bbcff;border-radius:calc(var(--k)*18);background:linear-gradient(180deg,rgba(9,46,120,.93),rgba(5,24,72,.93));box-shadow:0 0 calc(var(--k)*22) rgba(43,188,255,.55),inset 0 0 calc(var(--k)*28) rgba(43,188,255,.25)}
+.brk-clock[hidden]{display:none}
+.brk-resume.no-clock .brk-pill{margin:0}
+.brk-unit{display:flex;flex-direction:column;align-items:center;gap:calc(var(--k)*5)}
+.brk-unit b{display:flex;align-items:center;justify-content:center;width:calc(var(--k)*82);height:calc(var(--k)*52);border-radius:calc(var(--k)*11);background:linear-gradient(180deg,#fff,#dfeaff);color:#0a1f55;font-weight:900;font-size:calc(var(--k)*34);font-variant-numeric:tabular-nums}
+.brk-unit span{font-weight:800;font-size:calc(var(--k)*10);letter-spacing:.06em;text-transform:uppercase}
+.brk-clock i{font-style:normal;font-weight:900;font-size:calc(var(--k)*28);line-height:calc(var(--k)*50);padding:0 calc(var(--k)*11)}
+.brk-art{display:contents}
+.brk-art img{position:absolute;z-index:0;pointer-events:none;height:auto}
+.brk-gavel{left:0;bottom:calc(var(--k)*76);width:calc(var(--k)*292)}
+.brk-helmet{right:0;bottom:calc(var(--k)*74);width:calc(var(--k)*240)}
+.brk-info{display:grid;grid-template-columns:repeat(4,1fr);width:calc(var(--k)*700);margin:calc(var(--k)*8) 0 0;padding:calc(var(--k)*11) calc(var(--k)*6);list-style:none;border-radius:calc(var(--k)*16);background:rgba(255,255,255,.95);color:#0a1f55;box-shadow:0 calc(var(--k)*8) calc(var(--k)*24) rgba(0,0,0,.35)}
+.brk-info li{display:flex}
+.brk-info button{flex:1;display:flex;align-items:center;justify-content:center;gap:calc(var(--k)*9);min-height:calc(var(--k)*36);padding:0 calc(var(--k)*6);border:0;border-radius:calc(var(--k)*10);background:transparent;color:inherit;font-family:inherit;font-weight:800;font-size:calc(var(--k)*11.5);line-height:1.25;cursor:pointer;transition:background .15s}
+.brk-info button:hover{background:#dce9ff}
+.brk-info button:focus-visible{outline:2px solid #1877f2;outline-offset:-2px}
+.brk-info li + li{border-left:1px solid #b9cbee}
+.brk-info i{font-size:calc(var(--k)*23);color:#14408f}
+.brk-info span{max-width:calc(var(--k)*104)}
+.brk-foot{position:relative;z-index:1;flex:none;display:flex;align-items:stretch;height:calc(var(--k)*82);background:linear-gradient(180deg,#f3f8ff,#cddffb);border-top:calc(var(--k)*3) solid #2bbcff;color:#0a1f55}
+.brk-spon{flex:1 1 auto;min-width:0;display:flex;align-items:stretch}
+.brk-spon-tab{flex:none;display:flex;align-items:center;justify-content:center;width:calc(var(--k)*156);padding-right:calc(var(--k)*20);background:linear-gradient(135deg,#123a8f,#071a47);clip-path:polygon(0 0,84% 0,100% 100%,0 100%);color:#fff;font-style:italic;font-weight:800;font-size:calc(var(--k)*15);line-height:1.25;text-align:center}
+.brk-spon-view{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center}
+.brk-spon-track{display:flex;align-items:center;width:max-content;animation:lbxSpon 30s linear infinite;will-change:transform}
+.brk-spon-track.is-static{width:100%;justify-content:center;gap:calc(var(--k)*12);padding:0 calc(var(--k)*8);animation:none}
+html[data-theme] body.lbx #lb-break-overlay .lbx-spon-card{flex:0 1 auto;width:calc(var(--k)*128);height:calc(var(--k)*52);min-width:0;min-height:0;margin:0;padding:calc(var(--k)*4) calc(var(--k)*8);border:1px solid #bfd1f3;border-radius:calc(var(--k)*9);background:#fff;box-shadow:0 2px 8px rgba(13,47,122,.12)}
+html[data-theme] body.lbx #lb-break-overlay .brk-spon-track:not(.is-static) .lbx-spon-card{flex:none;margin-right:calc(var(--k)*12)}
+html[data-theme] body.lbx #lb-break-overlay .lbx-spon-card img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+html[data-theme] body.lbx #lb-break-overlay .lbx-spon-card span{font-size:calc(var(--k)*11);white-space:normal;text-align:center}
+.brk-side{flex:none;margin-left:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--k)*5);width:calc(var(--k)*150)}
+.brk-social{display:flex;flex-direction:column;align-items:center;gap:calc(var(--k)*4);font-style:italic;font-weight:800;font-size:calc(var(--k)*12.5)}
+.brk-social div{display:flex;gap:calc(var(--k)*10)}
+.brk-social a{display:flex;align-items:center;justify-content:center;width:calc(var(--k)*26);height:calc(var(--k)*26);border-radius:50%;color:#fff;font-style:normal;font-size:calc(var(--k)*16);text-decoration:none}
+.brk-social .is-instagram{background:linear-gradient(45deg,#f58529,#dd2a7b 55%,#8134af)}
+.brk-social .is-youtube{background:#e60000}
+.brk-social .is-whatsapp{background:#25d366}
+.brk-social .is-facebook{background:#1877f2}
+.brk-power{display:flex;align-items:center;gap:calc(var(--k)*5);font-weight:700;font-size:calc(var(--k)*8.5);white-space:nowrap}
+/* The logo file is white; the mask paints it navy on the light footer. */
+.brk-power i{width:calc(var(--k)*84);height:calc(var(--k)*13);background:#0a1f55;-webkit-mask:url('/auction_module/static/src/img/player_card/brand_logo_white.png') center/contain no-repeat;mask:url('/auction_module/static/src/img/player_card/brand_logo_white.png') center/contain no-repeat}
+@media (max-aspect-ratio:1/1){
+  html[data-theme] body.lbx #lb-break-overlay{--k:min(.25641vw,.128vh);overflow-y:auto}
+  .brk-stage{flex:1 0 auto;justify-content:space-evenly;gap:calc(var(--k)*10);padding:calc(var(--k)*16) 0}
+  .brk-head{gap:calc(var(--k)*12);max-width:calc(var(--k)*366);margin:0}
+  .brk-hlogo{width:calc(var(--k)*76);height:calc(var(--k)*76);border-radius:calc(var(--k)*14)}
+  .brk-hname{font-size:calc(var(--k)*22)}
+  .brk-hdesc{font-size:calc(var(--k)*13.5)}
+  .brk-watch{width:calc(var(--k)*66)}
+  .brk-t1{font-size:calc(var(--k)*34)}
+  .brk-t2{font-size:calc(var(--k)*38)}
+  .brk-spark{display:none}
+  .brk-art{display:flex;align-items:flex-end;justify-content:space-between;width:100%}
+  .brk-art img{position:static}
+  .brk-gavel{width:calc(var(--k)*190)}
+  .brk-helmet{width:calc(var(--k)*160)}
+  .brk-info{grid-template-columns:1fr 1fr;width:calc(var(--k)*356);row-gap:calc(var(--k)*8);margin:0}
+  .brk-info button{justify-content:flex-start;padding-left:calc(var(--k)*14);text-align:left}
+  .brk-info li:nth-child(3){border-left:0}
+  .brk-foot{flex-direction:column;height:auto;padding-bottom:calc(var(--k)*6)}
+  .brk-spon{flex-direction:column;align-items:center}
+  .brk-spon-tab{width:auto;padding:calc(var(--k)*4) calc(var(--k)*22);clip-path:none;border-radius:0 0 calc(var(--k)*10) calc(var(--k)*10)}
+  .brk-spon-tab br{display:none}
+  .brk-spon-view{width:100%;padding:calc(var(--k)*8) 0}
+  html[data-theme] body.lbx #lb-break-overlay .lbx-spon-card{width:calc(var(--k)*108)}
+  .brk-side{width:auto;margin:0;padding:calc(var(--k)*4) 0}
+  .brk-social{flex-direction:row;gap:calc(var(--k)*12)}
+  .brk-power{font-size:calc(var(--k)*10)}
+  .brk-power i{width:calc(var(--k)*104);height:calc(var(--k)*16)}
 }
-@media (prefers-reduced-motion:reduce){.lbx-brk-spon-track,.lbx-brk-dot{animation:none}}
+.brk-sheet{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,12,40,.72);font-size:clamp(14px,1.05vw,18px)}
+.brk-sheet[hidden],.brk-card-search[hidden]{display:none}
+.brk-card{position:relative;display:flex;flex-direction:column;width:min(62em,100%);height:min(44em,100%);overflow:hidden;border-radius:16px;background:#d6e8ff url('/auction_module/static/src/img/pj_break/break_standard.jpg') right bottom/cover no-repeat;color:#0a1f55;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+/* Logo watermark, drawn over the lists so full lists do not hide it. */
+.brk-card::after{content:'';position:absolute;left:14%;right:14%;top:4.6em;bottom:0;background:#0a1f55;opacity:.12;pointer-events:none;-webkit-mask:url('/auction_module/static/src/img/player_card/brand_logo_white.png') center/contain no-repeat;mask:url('/auction_module/static/src/img/player_card/brand_logo_white.png') center/contain no-repeat}
+.brk-card-head{display:flex;align-items:center;gap:.8em;padding:1.1em 1em;border-bottom:3px solid #2bbcff;background:linear-gradient(90deg,rgba(7,26,71,.94),rgba(18,58,143,.62) 60%,rgba(7,26,71,.82)),#071a47 url('/auction_module/static/img/top5_stadium_night.jpg') center 24%/cover no-repeat;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.brk-card-head h2{flex:1;min-width:0;margin:0;font-family:inherit;font-style:italic;font-weight:900;font-size:1.2em;line-height:1.25;text-transform:uppercase}
+.brk-card-left{font-weight:800;font-size:.85em;font-variant-numeric:tabular-nums;color:#2fe4ff;text-align:right}
+.brk-card-close{flex:none;width:2em;height:2em;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:1.1em;line-height:1;cursor:pointer}
+.brk-card-search{margin:.8em 1em 0;padding:.6em 1em;border:1px solid #b9cbee;border-radius:99px;background:#fff;color:#0a1f55;font-family:inherit;font-size:1em}
+.brk-card-body{flex:1;min-height:0;overflow-y:auto;padding:.8em 1em 1em}
+.brk-empty{margin:3em 0;text-align:center;font-weight:700;color:#14408f}
+.brk-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18em),1fr));gap:.5em}
+.brk-row{display:flex;align-items:center;gap:.7em;min-width:0;padding:.55em .7em;border-radius:10px;background:rgba(255,255,255,.88);box-shadow:0 1px 4px rgba(13,47,122,.12)}
+.brk-row[hidden]{display:none}
+.brk-face{flex:none;display:flex;align-items:center;justify-content:center;width:2.8em;height:2.8em;overflow:hidden;border-radius:50%;background:#dce9ff;font-weight:900;color:#14408f}
+.brk-face img{width:100%;height:100%;object-fit:cover}
+.brk-who{flex:1;min-width:0;text-transform:uppercase}
+.brk-who b,.brk-who small{display:block;overflow-wrap:break-word}
+.brk-who b{font-weight:800}
+.brk-who small{font-size:.78em;color:#4a5f92}
+.brk-price{flex:none;font-weight:900;font-size:.9em;color:#0f7a3d;white-space:nowrap}
+.brk-team{margin-bottom:.5em;border-radius:12px;background:rgba(255,255,255,.88);box-shadow:0 1px 4px rgba(13,47,122,.12)}
+.brk-team summary{display:flex;align-items:center;gap:.7em;padding:.6em .8em;cursor:pointer;list-style:none}
+.brk-team summary::-webkit-details-marker{display:none}
+.brk-team summary::after{content:'+';flex:none;width:1em;text-align:center;font-weight:900;font-size:1.3em;color:#14408f}
+.brk-team[open] summary::after{content:'−'}
+.brk-team > div{padding:0 .8em .8em}
+.brk-team .brk-row{background:#eef5ff;box-shadow:none}
+.brk-ranked{display:flex;align-items:center;gap:.6em;margin-bottom:.3em}
+.brk-ranked > b{flex:none;display:flex;flex-direction:column;align-items:center;width:2em;font-weight:900;font-size:1.3em;line-height:1;color:#14408f}
+.brk-ranked .brk-row{flex:1;padding-top:.3em;padding-bottom:.3em}
+.brk-ranked .brk-face{width:2.5em;height:2.5em}
+.brk-ranked > b i{font-size:1.3em;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.brk-ranked.is-top > b span{margin-top:.15em;font-size:.65em}
+.brk-ranked.is-top1 > b i{color:#f5b301}
+.brk-ranked.is-top2 > b i{color:#8e9aab}
+.brk-ranked.is-top3 > b i{color:#b8651f}
+.brk-ranked.is-top1 .brk-row{background:linear-gradient(90deg,#ffe9a3,#fffaf0);box-shadow:inset 4px 0 0 #f5b301}
+.brk-ranked.is-top2 .brk-row{background:linear-gradient(90deg,#dfe5ee,#fbfcfe);box-shadow:inset 4px 0 0 #8e9aab}
+.brk-ranked.is-top3 .brk-row{background:linear-gradient(90deg,#f6d9bd,#fff9f3);box-shadow:inset 4px 0 0 #b8651f}
+.brk-tx{margin-bottom:.5em}
+.brk-tx .brk-who{overflow-wrap:anywhere;text-transform:none}
+.brk-tx .brk-who b,.brk-tx .brk-who small{text-transform:uppercase}
+.brk-tx .brk-who b{display:inline;white-space:normal}
+.brk-tx .brk-who small{margin-top:.15em}
+.brk-tlogo{background:#fff}
+.brk-tlogo img{object-fit:contain}
+@media (prefers-reduced-motion:reduce){.brk-spon-track{animation:none}}
 </style>
 </head>
 <body class="lbx">
@@ -3765,20 +3759,166 @@ html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*1
 
   // ── Break time + advertiser state ─────────────────────────────
   var _breakActive   = false;
-  var _breakStartTs  = null;
+  var _breakEndsAt   = 0;
   var _breakClockId  = null;
   var _adList        = [];
   var _adSig         = '';
 
+  // Server time minus this device's time, so every viewer sees the same countdown.
+  var _breakSkew = (function() {
+    var el = document.getElementById('lb-break-overlay');
+    var serverNow = el ? parseInt(el.getAttribute('data-server-now'), 10) : 0;
+    return serverNow ? serverNow - Date.now() : 0;
+  })();
+  function paintBreakClock() {
+    var wrap = document.getElementById('lb-brk-resume');
+    var clock = document.getElementById('lb-brk-clock');
+    var pill = document.getElementById('lb-brk-pill');
+    if (!wrap || !clock || !pill) return;
+    var left = _breakEndsAt ? Math.max(0, Math.ceil((_breakEndsAt - Date.now() - _breakSkew) / 1000)) : 0;
+    var label = !_breakEndsAt ? 'The Auction Will Resume Shortly'
+      : (left ? 'The Auction Will Resume In' : 'Resuming Shortly');
+    if (pill.textContent !== label) pill.textContent = label;
+    clock.hidden = !_breakEndsAt;
+    wrap.classList.toggle('no-clock', !_breakEndsAt);
+    var parts = { h: Math.floor(left / 3600), m: Math.floor(left / 60) % 60, s: left % 60 };
+    Object.keys(parts).forEach(function(key) {
+      var el = document.getElementById('lb-brk-' + key);
+      var text = String(parts[key]).padStart(2, '0');
+      if (el && el.textContent !== text) el.textContent = text;
+    });
+    // The panel covers the countdown, so repeat it in the panel header.
+    var mini = document.getElementById('brk-sheet-left');
+    if (mini) {
+      var pad = function(n) { return String(n).padStart(2, '0'); };
+      var note = left ? 'Resumes in ' + (parts.h ? parts.h + ':' : '') + pad(parts.m) + ':' + pad(parts.s) : '';
+      if (mini.textContent !== note) mini.textContent = note;
+    }
+  }
+
+  // ── The four buttons on the break screen ──
+  var BRK_TITLES = { sold: 'Sold Players', squads: 'Team Squads', mvp: 'Top 10 MVP', tx: 'Last 10 Transactions' };
+  var _brkView = '';
+  var _brkRequest = 0;
+  var _brkOpener = null;
+
+  function brkEmpty(text) { return '<p class="brk-empty">' + lbEsc(text) + '</p>'; }
+  function brkRow(p, withTeam) {
+    var initial = lbEsc((p.name || '?').charAt(0).toUpperCase());
+    var face = p.photo_url ? '<img src="' + lbEsc(p.photo_url) + '" alt="" loading="lazy">' : initial;
+    var sub = [withTeam ? p.team : '', p.role, p.tag].filter(Boolean).join(' · ');
+    var find = ((p.name || '') + ' ' + (p.team || '')).toLowerCase();
+    return '<div class="brk-row" data-find="' + lbEsc(find) + '"><span class="brk-face">' + face + '</span>' +
+      '<span class="brk-who"><b>' + lbEsc(p.name) + '</b><small>' + lbEsc(sub) + '</small></span>' +
+      '<span class="brk-price">' + lbEsc(p.price) + '</span></div>';
+  }
+  var BRK_RENDER = {
+    sold: function(data) {
+      if (!data.sold.length) return brkEmpty('No players have been sold yet.');
+      return '<div class="brk-rows">' + data.sold.map(function(p) { return brkRow(p, true); }).join('') + '</div>';
+    },
+    squads: function(data) {
+      if (!data.teams.length) return brkEmpty('No teams have been added yet.');
+      return data.teams.map(function(t) {
+        var logo = t.logo_url ? '<img src="' + lbEsc(t.logo_url) + '" alt="">' : lbEsc((t.name || '?').charAt(0));
+        var info = t.count + (t.max ? ' of ' + t.max : '') + ' players' + (t.remaining ? ' · ' + t.remaining + ' left' : '');
+        var list = t.players.length
+          ? '<div class="brk-rows">' + t.players.map(function(p) { return brkRow(p, false); }).join('') + '</div>'
+          : brkEmpty('No players yet.');
+        return '<details class="brk-team"><summary><span class="brk-face">' + logo + '</span>' +
+          '<span class="brk-who"><b>' + lbEsc(t.name) + '</b><small>' + lbEsc(info) + '</small></span></summary>' +
+          '<div>' + list + '</div></details>';
+      }).join('');
+    },
+    mvp: function(data) {
+      if (!data.mvp.length) return brkEmpty('No players have been sold yet.');
+      return data.mvp.map(function(p, i) {
+        // Gold crown for first place, silver and bronze medals for second and third.
+        var award = ['fa-crown', 'fa-medal', 'fa-medal'][i];
+        var rank = award
+          ? '<i class="fa-solid ' + award + '" aria-hidden="true"></i><span>' + (i + 1) + '</span>'
+          : '<span>' + (i + 1) + '</span>';
+        return '<div class="brk-ranked' + (award ? ' is-top is-top' + (i + 1) : '') + '"><b>' + rank + '</b>' + brkRow(p, true) + '</div>';
+      }).join('');
+    },
+    tx: function(data) {
+      if (!data.transactions.length) return brkEmpty('No transactions yet.');
+      return data.transactions.map(function(t) {
+        var face = t.photo_url ? '<img src="' + lbEsc(t.photo_url) + '" alt="" loading="lazy">'
+          : lbEsc(String(t.player || '?').charAt(0).toUpperCase());
+        var text = '<b>' + lbEsc(t.player) + '</b> ' +
+          (t.sold ? 'sold to <b>' + lbEsc(t.team) + '</b> successfully' : 'is unsold');
+        var logo = '';
+        if (t.sold) {
+          logo = '<span class="brk-face brk-tlogo">' + (t.logo_url
+            ? '<img src="' + lbEsc(t.logo_url) + '" alt="' + lbEsc(t.team) + '">'
+            : lbEsc(String(t.team || '?').charAt(0).toUpperCase())) + '</span>';
+        }
+        var sub = [t.price, t.time].filter(Boolean).join(' · ');
+        return '<div class="brk-row brk-tx"><span class="brk-face">' + face + '</span>' +
+          '<span class="brk-who">' + text + '<small>' + lbEsc(sub) + '</small></span>' + logo + '</div>';
+      }).join('');
+    }
+  };
+
+  function openBreakSheet(view, opener) {
+    var sheet = document.getElementById('brk-sheet');
+    var body = document.getElementById('brk-sheet-body');
+    var search = document.getElementById('brk-sheet-search');
+    if (!sheet || !BRK_RENDER[view]) return;
+    var ticket = ++_brkRequest;
+    _brkView = view;
+    _brkOpener = opener;
+    document.getElementById('brk-sheet-title').textContent = BRK_TITLES[view];
+    search.value = '';
+    search.hidden = true;
+    body.innerHTML = brkEmpty('Loading…');
+    sheet.hidden = false;
+    paintBreakClock();
+    document.getElementById('brk-sheet-close').focus();
+    var url = document.documentElement.dataset.liveDataUrl.replace(/\/data$/, '/break-info');
+    fetch(url, { cache: 'no-store', credentials: 'same-origin' })
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(data) {
+        if (ticket !== _brkRequest) return;
+        body.innerHTML = BRK_RENDER[view](data);
+        body.scrollTop = 0;
+        search.hidden = !(view === 'sold' && data.sold.length);
+      })
+      .catch(function() {
+        if (ticket === _brkRequest) body.innerHTML = brkEmpty('Could not load this. Close and try again.');
+      });
+  }
+  function closeBreakSheet() {
+    var sheet = document.getElementById('brk-sheet');
+    if (!sheet || sheet.hidden) return;
+    _brkRequest++;
+    _brkView = '';
+    sheet.hidden = true;
+    if (_brkOpener) _brkOpener.focus();
+  }
+  // Delegated: the overlay markup comes after this script.
+  document.addEventListener('click', function(ev) {
+    var tile = ev.target.closest && ev.target.closest('[data-brk-view]');
+    if (tile) { openBreakSheet(tile.getAttribute('data-brk-view'), tile); return; }
+    if (ev.target.id === 'brk-sheet' || ev.target.id === 'brk-sheet-close') closeBreakSheet();
+  });
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') closeBreakSheet();
+  });
+  document.addEventListener('input', function(ev) {
+    if (ev.target.id !== 'brk-sheet-search' || _brkView !== 'sold') return;
+    var q = ev.target.value.trim().toLowerCase();
+    document.querySelectorAll('#brk-sheet-body .brk-row').forEach(function(row) {
+      row.hidden = !!q && row.getAttribute('data-find').indexOf(q) === -1;
+    });
+  });
+
   function startBreakClock() {
-    if (_breakClockId) return;
-    _breakClockId = setInterval(function() {
-      if (!_breakStartTs) return;
-      var e = Math.floor((Date.now() - _breakStartTs) / 1000);
-      var m = Math.floor(e / 60), s = e % 60;
-      var el = document.getElementById('lb-brk-timer');
-      if (el) el.textContent = '\u25cf Break in progress \u2014 ' + (m > 0 ? m + 'm ' : '') + String(s).padStart(2,'0') + 's';
-    }, 1000);
+    if (!_breakClockId) _breakClockId = setInterval(paintBreakClock, 250);
   }
   function stopBreakClock() {
     if (_breakClockId) { clearInterval(_breakClockId); _breakClockId = null; }
@@ -3807,12 +3947,13 @@ html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*1
 
     if (changed) {
       var cards = _adList.map(lbxAdCardHtml).join('');
-      // Break screen: sponsor logos scroll right to left (CSS transform only)
+      // Break screen: up to five logos sit still, more scroll right to left
       var brkAds = document.getElementById('lb-brk-ads');
       var brkTrack = document.getElementById('lb-brk-ads-track');
       if (brkTrack) {
-        var half = new Array(Math.max(1, Math.ceil(8 / Math.max(1, _adList.length))) + 1).join(cards);
-        brkTrack.innerHTML = hasAds ? half + half : '';
+        var still = _adList.length <= 5;
+        brkTrack.classList.toggle('is-static', still);
+        brkTrack.innerHTML = still ? cards : cards + cards;
       }
       if (brkAds) brkAds.style.display = hasAds ? '' : 'none';
       // Footer sponsor strip
@@ -3937,37 +4078,33 @@ html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*1
     _lbTyPhase = phase;
   }
 
-  function handleBreakTime(isBreak, tournamentData) {
+  function handleBreakTime(isBreak, tournamentData, endsAt) {
     var overlay = document.getElementById('lb-break-overlay');
+    if (!overlay) return;
     if (document.body.classList.contains('lb-thankyou-active')) {
       // Thank You ceremony takes priority over break overlay
-      if (overlay) overlay.classList.remove('active');
+      overlay.classList.remove('active');
+      _breakActive = false;
+      stopBreakClock();
+      closeBreakSheet();
       return;
     }
     if (isBreak) {
+      _breakEndsAt = Number(endsAt) || 0;
+      var brkName = document.getElementById('lbx-brk-name');
+      if (brkName && tournamentData && tournamentData.name) brkName.textContent = tournamentData.name;
+      paintBreakClock();
       if (!_breakActive) {
-        _breakActive  = true;
-        _breakStartTs = Date.now();
-        // Set tournament logo once
-        var logoEl = document.getElementById('lb-brk-logo');
-        if (logoEl && tournamentData && tournamentData.logo_url && !logoEl.dataset.set) {
-          logoEl.innerHTML = '<img src="' + tournamentData.logo_url + '" alt="" onerror="this.innerHTML=\'<span class=lb-brk-logo-ph>&#127942;</span>\'">';
-          logoEl.dataset.set = '1';
-        }
-        var brkName = document.getElementById('lbx-brk-name');
-        if (brkName && tournamentData && tournamentData.name) brkName.textContent = tournamentData.name;
+        _breakActive = true;
         overlay.classList.add('active');
         startBreakClock();
       }
-    } else {
-      if (_breakActive) {
-        _breakActive  = false;
-        _breakStartTs = null;
-        overlay.classList.remove('active');
-        stopBreakClock();
-        var timerEl = document.getElementById('lb-brk-timer');
-        if (timerEl) timerEl.textContent = '\u25cf Break in progress';
-      }
+    } else if (_breakActive) {
+      _breakActive = false;
+      _breakEndsAt = 0;
+      overlay.classList.remove('active');
+      stopBreakClock();
+      closeBreakSheet();
     }
   }
 
@@ -4668,6 +4805,12 @@ html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*1
   // ── Polling ────────────────────────────────────────────────────
   function applyLiveBoardData(data) {
         if (!data) return;
+        // Declare Complete / Stop Live returns a short payload. Reload so this
+        // page leaves the live feed instead of painting an empty board.
+        if (data.live_board_active === false) {
+          window.location.reload();
+          return;
+        }
         // Apply theme + sport
         if (data.theme) {
           document.documentElement.setAttribute('data-theme', data.theme);
@@ -4727,7 +4870,7 @@ html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*1
         renderTeams(data.teams);
         renderStats(data.stats);
         handleThankYou(data.wait_phase || {}, data.tournament || {}, p);
-        handleBreakTime(!!data.break_time, data.tournament || {});
+        handleBreakTime(!!data.break_time, data.tournament || {}, data.break_ends_at);
         updateAds(data.advertisers || []);
   }
 
@@ -4812,24 +4955,83 @@ html[data-theme] body.lbx #lb-brk-logo .lb-brk-logo-ph{font-size:calc(var(--u)*1
 })();
 ]]></script>
 
-<!-- BREAK TIME — stand-by screen (logo, name, message, scrolling sponsors) -->
-<div id="lb-break-overlay">
-  <div class="lbx-brk-glow"></div>
-  <div class="lbx-brk-bar lbx-brk-bar--top"></div>
-  <div class="lbx-brk-bar lbx-brk-bar--bot"></div>
-  <div class="lbx-brk-content">
-    <div id="lb-brk-logo" t-att-data-set="'1' if (tournament and tournament.logo) else None">
-      <t t-if="tournament and tournament.logo"><img t-att-src="'/%s/auction/public/image/auction.tournament/%d/logo' % (db_name, tournament.id)" alt=""/></t>
-      <t t-else=""><span class="lb-brk-logo-ph">&#127942;</span></t>
+<!-- BREAK TIME — countdown screen shown while the organiser has the auction paused -->
+<div id="lb-break-overlay" t-att-data-server-now="server_now_ms">
+  <div class="brk-bg"></div>
+  <div class="brk-stage">
+    <header class="brk-head">
+      <img class="brk-hlogo" t-if="tournament and tournament.logo" t-att-src="'/%s/auction/public/image/auction.tournament/%d/logo' % (db_name, tournament.id)" alt="" onerror="this.style.display='none'"/>
+      <div class="brk-htext">
+        <div class="brk-hname" id="lbx-brk-name"><t t-if="tournament"><t t-esc="tournament.name"/></t></div>
+        <div class="brk-hdesc" t-if="tournament and tournament.description"><t t-esc="tournament.description"/></div>
+      </div>
+    </header>
+
+    <div class="brk-title">
+      <svg class="brk-watch" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <path d="M4 52h16M0 70h20M8 88h16" stroke="#2fe4ff" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="72" cy="68" r="42" stroke="#fff" stroke-width="8"/>
+        <path d="M60 8h24M72 9v16M104 32l8-8" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+        <path d="M72 43v25l18-12" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M72 34v4M72 98v4M38 68h4M102 68h4" stroke="#2fe4ff" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <h1><span class="brk-t1">Auction</span><span class="brk-t2">Break Time</span></h1>
+      <svg class="brk-spark" viewBox="0 0 40 60" aria-hidden="true">
+        <path d="M6 22L18 4M14 34l24-12M16 46l20 4" stroke="#2fe4ff" stroke-width="6" stroke-linecap="round" fill="none"/>
+      </svg>
     </div>
-    <div class="lbx-brk-name" id="lbx-brk-name"><t t-if="tournament"><t t-esc="tournament.name"/></t></div>
-    <div class="lbx-brk-badge"><span class="lbx-brk-dot"></span>Break Time</div>
-    <div class="lbx-brk-msg">After a short break we will start the auction</div>
-    <div class="lbx-brk-timer" id="lb-brk-timer">&#9679; Break in progress</div>
+
+    <div class="brk-resume no-clock" id="lb-brk-resume">
+      <div class="brk-pill" id="lb-brk-pill">The Auction Will Resume Shortly</div>
+      <div class="brk-clock" id="lb-brk-clock" role="timer" hidden="hidden">
+        <div class="brk-unit"><b id="lb-brk-h">00</b><span>Hours</span></div><i>:</i>
+        <div class="brk-unit"><b id="lb-brk-m">00</b><span>Minutes</span></div><i>:</i>
+        <div class="brk-unit"><b id="lb-brk-s">00</b><span>Seconds</span></div>
+      </div>
+    </div>
+
+    <div class="brk-art" aria-hidden="true">
+      <img class="brk-gavel" src="/auction_module/static/src/img/lb_break/gavel.webp?v=2" alt=""/>
+      <img class="brk-helmet" t-if="not tournament or (tournament.tournament_type or 'cricket') == 'cricket'" src="/auction_module/static/src/img/lb_break/helmet.webp?v=2" alt=""/>
+    </div>
+
+    <ul class="brk-info">
+      <li><button type="button" data-brk-view="sold" aria-haspopup="dialog"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i><span>Review Sold Players</span></button></li>
+      <li><button type="button" data-brk-view="squads" aria-haspopup="dialog"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Check Team Squads</span></button></li>
+      <li><button type="button" data-brk-view="mvp" aria-haspopup="dialog"><i class="fa-solid fa-trophy" aria-hidden="true"></i><span>Top 10 MVP</span></button></li>
+      <li><button type="button" data-brk-view="tx" aria-haspopup="dialog"><i class="fa-solid fa-right-left" aria-hidden="true"></i><span>Last 10 Transactions</span></button></li>
+    </ul>
   </div>
-  <div class="lbx-brk-ads" id="lb-brk-ads" style="display:none;">
-    <div class="lbx-brk-ads-lab">Our Sponsors</div>
-    <div class="lbx-brk-spon-view"><div class="lbx-brk-spon-track" id="lb-brk-ads-track"></div></div>
+
+  <footer class="brk-foot">
+    <div class="brk-spon" id="lb-brk-ads" style="display:none;">
+      <div class="brk-spon-tab">Our <br/>Sponsors</div>
+      <div class="brk-spon-view"><div class="brk-spon-track" id="lb-brk-ads-track"></div></div>
+    </div>
+    <div class="brk-side">
+      <div class="brk-social" t-if="social_links">
+        <span>Stay Connected</span>
+        <div>
+          <a t-if="social_links.get('instagram')" class="is-instagram" t-att-href="social_links['instagram']" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+          <a t-if="social_links.get('youtube')" class="is-youtube" t-att-href="social_links['youtube']" target="_blank" rel="noopener" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+          <a t-if="social_links.get('whatsapp')" class="is-whatsapp" t-att-href="social_links['whatsapp']" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
+          <a t-if="social_links.get('facebook')" class="is-facebook" t-att-href="social_links['facebook']" target="_blank" rel="noopener" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+        </div>
+      </div>
+      <div class="brk-power"><span>Powered by</span><i role="img" aria-label="AuctionChamp"></i></div>
+    </div>
+  </footer>
+
+  <div class="brk-sheet" id="brk-sheet" hidden="hidden">
+    <div class="brk-card" role="dialog" aria-modal="true" aria-labelledby="brk-sheet-title">
+      <div class="brk-card-head">
+        <h2 id="brk-sheet-title"></h2>
+        <span class="brk-card-left" id="brk-sheet-left"></span>
+        <button type="button" class="brk-card-close" id="brk-sheet-close" aria-label="Close">&#215;</button>
+      </div>
+      <input type="search" class="brk-card-search" id="brk-sheet-search" placeholder="Search player or team" aria-label="Search player or team" hidden="hidden"/>
+      <div class="brk-card-body" id="brk-sheet-body"></div>
+    </div>
   </div>
 </div>
 

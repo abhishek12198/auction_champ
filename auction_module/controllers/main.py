@@ -51,6 +51,7 @@ import os
 import subprocess
 import json
 import hashlib
+import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from odoo import http, fields, api, SUPERUSER_ID
@@ -2390,6 +2391,67 @@ class Auction(http.Controller):
             'squads_full': bool(squads_full),
         }, lazy=False)
 
+    def _display_auction_thank_you_response(self, tournament, db_name):
+        """Thank You screen after Declare Auction Complete, or when nothing is left to call."""
+        auction_ids = request.env['auction.auction'].sudo().search(
+            [('tournament_id', '=', tournament.id)] if tournament else []
+        )
+        theme = tournament.player_display_template if tournament else 'vanilla'
+        Player = request.env['auction.team.player'].sudo().with_context(active_test=False)
+        t_domain = [('tournament_id', '=', tournament.id)] if tournament else [('id', '=', False)]
+        sold_count = Player.search_count(t_domain + [('state', '=', 'sold')])
+        draft_count = Player.search_count(t_domain + [('state', '=', 'draft')])
+        unsold_count = Player.search_count(t_domain + [('state', '=', 'unsold')])
+        teams_payload = []
+        for auc in auction_ids:
+            team = auc.team_id
+            logo_url = ''
+            if team and team.logo and db_name:
+                logo_url = '/%s/auction/public/image/auction.team/%d/logo' % (db_name, team.id)
+            players_payload = []
+            for line in auc.player_ids:
+                p = line.player_id
+                if not p:
+                    continue
+                photo_url = ''
+                if p.photo and db_name:
+                    photo_url = '/%s/auction/public/image/auction.team.player/%d/photo' % (db_name, p.id)
+                role = p.role or ''
+                if tournament and tournament.tournament_type == 'football' and p.dominant_position_id:
+                    role = p.dominant_position_id.name or role
+                players_payload.append({
+                    'name': p.name or '',
+                    'role': role,
+                    'points': line.points or 0,
+                    'photo_url': photo_url,
+                    'tier': p.tier_id.name if p.tier_id else '',
+                    'icon': bool(p.icon_player),
+                })
+            teams_payload.append({
+                'id': auc.id,
+                'name': team.name if team else 'Team',
+                'logo_url': logo_url,
+                'manager': (team.manager if team else '') or '',
+                'player_count': len(players_payload),
+                'spent': (auc.total_point or 0) - (auc.remaining_points or 0),
+                'remaining': auc.remaining_points or 0,
+                'total_point': auc.total_point or 0,
+                'players': players_payload,
+            })
+        html = request.render("auction_module.thank_you_template", {
+            'tournament': tournament,
+            'theme': theme,
+            'auction_ids': auction_ids,
+            'sold_count': sold_count,
+            'draft_count': draft_count,
+            'unsold_count': unsold_count,
+            'db_name': db_name,
+            'teams_payload': teams_payload,
+            'teams_json': json.dumps(teams_payload),
+            'can_reopen': bool(draft_count or unsold_count),
+        }, lazy=False)
+        return request.make_response(html, [('Content-Type', 'text/html; charset=utf-8')])
+
     def _resume_mark_auction_unsold(self, tournament, players=None):
         """Mark In-Auction players as unsold (squads-full or stalled exit path)."""
         Player = request.env['auction.team.player'].sudo()
@@ -2461,6 +2523,15 @@ class Auction(http.Controller):
                 return self._auction_rules_required_page(tournament_id, db_name=db_name)
             exclude_id = kwargs.get('exclude', 0)
             preview = str(kwargs.get('preview', '') or '') in ('1', 'true', 'True')
+            # Declare Complete must win over leftover In-Auction players.
+            # Otherwise display_auction stages the next card and Live stays on.
+            if tournament_id and tournament_id.auction_declared_complete:
+                if preview:
+                    return request.make_response(
+                        self._display_auction_queue_empty_preview(),
+                        [('Content-Type', 'text/html; charset=utf-8')],
+                    )
+                return self._display_auction_thank_you_response(tournament_id, db_name)
             # Opening Player Showcase / display_auction must take the projector
             # back to the live player — do not leave a prior pool/fixture board up.
             # Skip for preview=1 prefetch so we do not flicker the board mid-countdown.
@@ -2645,7 +2716,7 @@ class Auction(http.Controller):
                 # - Any Draft or Unsold left → Resume (operator can open them)
                 # - Sold only (nothing left to open) → Thank You
                 # - No players at all → Welcome
-                if declared_done and not auction_count:
+                if declared_done:
                     html = _thank_you_html()
                 elif draft_count > 0 or unsold_count > 0:
                     draft_players = Player.search(
@@ -5059,6 +5130,24 @@ class Auction(http.Controller):
                 url += '&v=%s' % _SQ_CROP_VERSION
         return url
 
+    def _live_board_social_links(self):
+        """"Stay Connected" links for the break screen, from Website Settings."""
+        if 'auction.website.config' not in request.env:
+            return {}
+        config = request.env['auction.website.config'].sudo().search([], limit=1)
+        if not config:
+            return {}
+        links = {}
+        for key in ('instagram', 'youtube', 'facebook'):
+            url = (config['social_%s' % key] or '').strip()
+            if url.lower().startswith(('http://', 'https://')):
+                links[key] = url
+        # The stored default is a "+91 XXXXX XXXXX" placeholder.
+        phone = re.sub(r'\D', '', config.contact_phone or '')
+        if len(phone) >= 10:
+            links['whatsapp'] = 'https://wa.me/%s' % phone
+        return links
+
     def _live_board_squad_teams(self, tournament, db_name):
         """Sold and icon players grouped by team for the public squad page."""
         Team = request.env['auction.team'].sudo().with_context(active_test=False)
@@ -5120,6 +5209,8 @@ class Auction(http.Controller):
                     db_name, 'auction.team.player', player.id, 'photo', sz='sq',
                 )
             by_team[team_id].append({
+                'id': player.id,
+                'points': int(points),
                 'name': player.name or '',
                 'role': role,
                 'points_label': points_label,
@@ -5197,8 +5288,81 @@ class Auction(http.Controller):
                 'max_players': max_players,
                 'total_label': _points_label(total_points),
                 'spent_label': _points_label(spent_points),
+                'remaining_label': _points_label(remaining),
             })
         return blocks
+
+    def _live_board_break_info(self, tournament, db_name):
+        """Data behind the four buttons on the Break Time screen."""
+        hidden = set(request.env['auction.team.player'].sudo().with_context(
+            active_test=False,
+        ).search([
+            ('tournament_id', '=', tournament.id),
+            ('tier_id.mystery', '=', True),
+            ('mystery_revealed', '=', False),
+        ]).ids)
+
+        teams, sold, ranked = [], [], []
+        for block in self._live_board_squad_teams(tournament, db_name):
+            players = []
+            for row in block['players']:
+                player = {
+                    'name': row['name'],
+                    'role': row['role'],
+                    'photo_url': row['photo_url'],
+                    'price': row['points_label'],
+                    'tag': '' if row['status'] == 'Sold' else row['status'],
+                }
+                if row['id'] in hidden:
+                    player.update(name='???', role='', photo_url='')
+                players.append(player)
+                if row['points'] > 0:
+                    ranked.append(dict(
+                        player, team=block['name'], points=row['points'],
+                        price=tournament.format_points(row['points'])))
+                if not row['is_icon']:
+                    sold.append(dict(player, team=block['name'], points=row['points']))
+            teams.append({
+                'name': block['name'],
+                'logo_url': block['logo_url'],
+                'count': block['squad_count'],
+                'max': block['max_players'],
+                'remaining': block['remaining_label'] if block['max_players'] else '',
+                'players': players,
+            })
+        sold.sort(key=lambda p: (-p['points'], p['name'].lower()))
+        ranked.sort(key=lambda p: (-p['points'], p['name'].lower()))
+
+        # Last 10 sold / unsold calls. The board feed only keeps five.
+        results = _pj_recent_results(tournament, db_name, env=request.env, limit=10)
+        times = {
+            rec.id: pytz.utc.localize(rec.create_date).astimezone(
+                pytz.timezone('Asia/Kolkata')).strftime('%I:%M %p')
+            for rec in request.env['auction.history'].sudo().browse(
+                [r['id'] for r in results])
+        }
+        # Also catches old history rows that carry no player link.
+        hidden_names = set(request.env['auction.team.player'].sudo().browse(
+            list(hidden)).mapped('name'))
+        transactions = []
+        for row in results:
+            masked = row['player_name'] in hidden_names
+            transactions.append({
+                'player': '???' if masked else row['player_name'],
+                'photo_url': '' if masked else row['player_photo_url'],
+                'team': row['team_name'],
+                'logo_url': row['team_logo_url'],
+                'sold': row['kind'] == 'sold',
+                'price': tournament.format_points(row['points']) if row['points'] else '',
+                'time': times.get(row['id'], ''),
+            })
+
+        return {
+            'teams': teams,
+            'sold': sold,
+            'mvp': ranked[:10],
+            'transactions': transactions,
+        }
 
     def _live_board_auction_complete(self, tournament):
         """True when the auction is finished and the public page should show squads.
@@ -5208,6 +5372,8 @@ class Auction(http.Controller):
         """
         if not tournament:
             return False
+        if tournament.auction_declared_complete:
+            return True
         try:
             phase = _pj_wait_phase(tournament, audience='viewers').get('phase')
             return phase == 'completed'
@@ -5839,6 +6005,9 @@ class Auction(http.Controller):
                     'sse_enabled': request.env['ir.config_parameter'].sudo().get_param(
                         'auction.sse.enabled', 'False'
                     ) in ('True', 'true', '1'),
+                    'social_links': self._live_board_social_links(),
+                    # Lets the break countdown ignore a wrong viewer clock.
+                    'server_now_ms': int(time.time() * 1000),
                 }, lazy=False)
         return request.make_response(html, [('Content-Type', 'text/html; charset=utf-8')])
 
@@ -5962,6 +6131,26 @@ class Auction(http.Controller):
             body,
             headers=[('Content-Type', 'application/json'), ('Cache-Control', 'no-store')]
         )
+
+    @http.route('/<string:db_name>/<string:tournament_slug>/auction/live-board/break-info',
+                type='http', auth='none', website=False, csrf=False)
+    def auction_live_board_break_info(self, db_name, tournament_slug, **kw):
+        headers = [('Content-Type', 'application/json'), ('Cache-Control', 'no-store')]
+        with self._with_db(db_name) as ok:
+            tournament = ok and request.env['auction.tournament'].sudo().search(
+                [('slug', '=', tournament_slug)], limit=1
+            )
+            if not tournament or not tournament.live_board_active:
+                return _http_response(
+                    json.dumps({'error': 'not found'}), headers=headers, status=404,
+                )
+            # Same Tournament Code gate as the board itself.
+            if not self._live_board_access_granted(tournament):
+                return _http_response(
+                    json.dumps({'error': 'locked'}), headers=headers, status=403,
+                )
+            body = json.dumps(self._live_board_break_info(tournament, db_name))
+        return request.make_response(body, headers)
 
     # ── Auction Dashboard ─────────────────────────────────────────────────────
 
@@ -9790,8 +9979,9 @@ def _pj_wait_phase(tournament, audience='projector', env=None):
         }
 
     counts = _pj_player_state_counts(tournament, env=env)
-    # Players already back In Auction: do not keep Thank You (stale complete flag).
-    if tournament.auction_declared_complete and not counts.get('auction'):
+    # Declare Complete is explicit. Open / reopen clears the flag before
+    # players go back In Auction, so leftover queue must not hide Thank You.
+    if tournament.auction_declared_complete:
         return _completed_payload()
     draft = counts['draft']
     auction = counts['auction']

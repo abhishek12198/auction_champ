@@ -17,6 +17,11 @@ from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFo
 
 W = 1080
 _RES = Image.LANCZOS
+# Reserved / icon photos stay a little larger than the rest of the squad:
+# other tier = 10, reserved tier = 12.
+_SQUAD_PHOTO = 10.0
+_RESERVED_PHOTO = 12.0
+_ICON_CARD_REF_W = 306.0
 
 _MOD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _IMG = os.path.join(_MOD, 'static', 'src', 'img', 'squad')
@@ -759,27 +764,37 @@ def section_banner(canvas, label, cy, pal, kind='gold'):
     slashes(canvas, int(cx + w / 2 + 26), cy, pal, mirror=False)
 
 
-def icon_badge(canvas, x, y, pal):
-    w, h = 96, 84
-    pts = [(x, y + 8), (x + 8, y), (x + w - 8, y), (x + w, y + 8), (x + w, y + h - 22),
-           (x + w / 2.0, y + h), (x, y + h - 22)]
-    panel(canvas, pts, fill=((16, 16, 20), (4, 4, 6)), edge=(pal.gold_hi, pal.gold_lo), edge_w=3,
-          glow=pal.gold, glow_r=8, glow_a=0.6)
-    t1 = text_img('ICON', font(BOLD, 24), grad=(pal.gold_hi, pal.gold_mid), spacing=1, shear=0.14, bold=0)
-    t2 = text_img('PLAYER', font(BOLD, 15), fill=(250, 250, 255), spacing=1, shear=0.14)
-    put(canvas, t1, cx=x + w / 2.0, cy=y + 32)
-    put(canvas, t2, cx=x + w / 2.0, cy=y + 56)
-    cr = crown(52, pal)
-    put(canvas, cr, cx=x + w / 2.0, y=y - cr.height + 8, glow=pal.gold, glow_r=6, glow_a=0.4)
+def icon_badge(canvas, x, y, pal, scale=1.0):
+    scale = max(0.45, float(scale or 1.0))
+    w, h = max(52, int(round(96 * scale))), max(46, int(round(84 * scale)))
+    inset = max(4, int(round(8 * scale)))
+    tip = max(12, int(round(22 * scale)))
+    pts = [(x, y + inset), (x + inset, y), (x + w - inset, y), (x + w, y + inset),
+           (x + w, y + h - tip), (x + w / 2.0, y + h), (x, y + h - tip)]
+    panel(canvas, pts, fill=((16, 16, 20), (4, 4, 6)), edge=(pal.gold_hi, pal.gold_lo),
+          edge_w=max(2, int(round(3 * scale))), glow=pal.gold, glow_r=max(4, int(round(8 * scale))), glow_a=0.6)
+    t1 = text_img('ICON', font(BOLD, max(12, int(round(24 * scale)))),
+                  grad=(pal.gold_hi, pal.gold_mid), spacing=1, shear=0.14, bold=0)
+    t2 = text_img('PLAYER', font(BOLD, max(9, int(round(15 * scale)))),
+                  fill=(250, 250, 255), spacing=1, shear=0.14)
+    put(canvas, t1, cx=x + w / 2.0, cy=y + int(round(32 * scale)))
+    put(canvas, t2, cx=x + w / 2.0, cy=y + int(round(56 * scale)))
+    cr = crown(max(28, int(round(52 * scale))), pal)
+    put(canvas, cr, cx=x + w / 2.0, y=y - cr.height + max(4, int(round(8 * scale))),
+        glow=pal.gold, glow_r=6, glow_a=0.4)
 
 
 def icon_card(canvas, p, x, y, cw, ch, pal, finder):
-    pts = rr_pts(x, y, x + cw, y + ch, 26)
+    scale = max(0.45, cw / _ICON_CARD_REF_W)
+    radius = max(12, int(round(26 * scale)))
+    inner_r = max(10, int(round(22 * scale)))
+    pts = rr_pts(x, y, x + cw, y + ch, radius)
     photo = prepared_photo(p.get('photo_raw'), finder, cw - 8, ch - 8, pal,
                            face_h=0.34, cy_frac=0.36, cx_frac=0.58)
     # card body then photo
-    panel(canvas, pts, fill=(pal.navy_top, pal.navy_deep), glow=pal.gold, glow_r=16, glow_a=0.55)
-    inner = rr_pts(x + 4, y + 4, x + cw - 4, y + ch - 4, 22)
+    panel(canvas, pts, fill=(pal.navy_top, pal.navy_deep), glow=pal.gold,
+          glow_r=max(8, int(round(16 * scale))), glow_a=0.55)
+    inner = rr_pts(x + 4, y + 4, x + cw - 4, y + ch - 4, inner_r)
     paste_in_shape(canvas, photo, inner)
     # darken the lower third so the plate reads
     shade = Image.new('RGBA', (cw - 8, ch - 8), (0, 0, 0, 0))
@@ -794,21 +809,30 @@ def icon_card(canvas, p, x, y, cw, ch, pal, finder):
     # name plate + role bar
     name = (p.get('name') or '').upper()
     role = (p.get('role') or '').upper()
-    plate_y = y + ch - 92
-    plate = [(x + 22, plate_y), (x + cw - 22, plate_y), (x + cw - 30, plate_y + 46), (x + 30, plate_y + 46)]
+    plate_h = max(28, int(round(46 * scale)))
+    role_h = max(18, int(round(30 * scale))) if role else 0
+    plate_block = plate_h + role_h + max(8, int(round(16 * scale)))
+    plate_y = y + ch - plate_block
+    inset = max(10, int(round(22 * scale)))
+    plate = [(x + inset, plate_y), (x + cw - inset, plate_y),
+             (x + cw - inset - max(4, int(round(8 * scale))), plate_y + plate_h),
+             (x + inset + max(4, int(round(8 * scale))), plate_y + plate_h)]
     panel(canvas, plate, fill=((20, 32, 66, ), pal.navy_deep, 0.92), edge=(pal.gold_hi, pal.gold_lo), edge_w=1)
-    nf = fit_font(name, cw - 90, 30, 14, BOLD, 0, 0.16)
+    nf = fit_font(name, max(24, cw - int(round(90 * scale))), max(14, int(round(30 * scale))), 11, BOLD, 0, 0.16)
     nt = text_img(name, nf, fill=(255, 255, 255), shear=0.16)
-    put(canvas, nt, cx=x + cw / 2.0, cy=plate_y + 23)
+    put(canvas, nt, cx=x + cw / 2.0, cy=plate_y + plate_h / 2.0)
     if role:
-        bar = [(x + 40, plate_y + 46), (x + cw - 40, plate_y + 46), (x + cw - 52, plate_y + 76), (x + 52, plate_y + 76)]
+        bar_inset = max(16, int(round(40 * scale)))
+        bar = [(x + bar_inset, plate_y + plate_h), (x + cw - bar_inset, plate_y + plate_h),
+               (x + cw - bar_inset - max(6, int(round(12 * scale))), plate_y + plate_h + role_h),
+               (x + bar_inset + max(6, int(round(12 * scale))), plate_y + plate_h + role_h)]
         panel(canvas, bar, fill=(pal.gold_hi, pal.gold_lo), edge=(pal.gold_hi, pal.gold_mid), edge_w=1,
               glow=pal.gold, glow_r=6, glow_a=0.4, sheen=0.4)
-        rf = fit_font(role, cw - 150, 21, 11, BOLD, 1, 0.12)
+        rf = fit_font(role, max(20, cw - int(round(80 * scale))), max(11, int(round(21 * scale))), 9, BOLD, 1, 0.12)
         rt = text_img(role, rf, fill=(24, 14, 0), spacing=1, shear=0.12)
-        put(canvas, rt, cx=x + cw / 2.0, cy=plate_y + 61)
-    panel(canvas, pts, fill=None, edge=(pal.gold_hi, pal.gold_lo), edge_w=4)
-    icon_badge(canvas, x + 14, y + 40, pal)
+        put(canvas, rt, cx=x + cw / 2.0, cy=plate_y + plate_h + role_h / 2.0)
+    panel(canvas, pts, fill=None, edge=(pal.gold_hi, pal.gold_lo), edge_w=max(2, int(round(4 * scale))))
+    icon_badge(canvas, x + max(8, int(round(14 * scale))), y + max(18, int(round(40 * scale))), pal, scale=scale)
 
 
 def squad_card(canvas, p, x, y, cw, ch, pal, finder):
@@ -867,15 +891,43 @@ def squad_rows(players, force_two_rows=False):
     return [r for r in rows if r], per
 
 
+def _squad_photo_size(cw, ch):
+    """Photo box inside a regular squad card."""
+    return max(40, cw - 8), max(40, int(ch * 0.74))
+
+
+def _reserved_card_size(sq_cw, sq_ch):
+    """Reserved / icon card sized so its photo is 12/10 of a squad photo."""
+    photo_w, photo_h = _squad_photo_size(sq_cw, sq_ch)
+    ratio = _RESERVED_PHOTO / _SQUAD_PHOTO
+    return int(round(photo_w * ratio)) + 8, int(round(photo_h * ratio)) + 8
+
+
 def plan(d):
     """Geometry that fixes the poster height before anything is drawn."""
     icons = d.get('icons') or []
     players = d.get('players') or []
     sponsors = d.get('sponsors') or []
-    g = {'icon_cw': 306, 'icon_ch': 286, 'gap': 22}
+    g = {'gap': 22}
     y = 560
+    squad = None
+    if players:
+        # No icons + only one default row → two larger rows so cards aren't tiny.
+        force_two = (not icons) and 2 <= len(players) <= 9
+        rows, per = squad_rows(players, force_two_rows=force_two)
+        cw_cap = 190 if force_two else 150
+        cw = min(cw_cap, int((W - 2 * 34 - (per - 1) * 9) / float(max(1, per))))
+        ch = int(cw * 1.34)
+        gap = 14 if force_two else 12
+        squad = {
+            'rows': rows, 'per': per, 'sq_cw': cw, 'sq_ch': ch, 'sq_gap': gap,
+        }
     g['icons_banner'] = None
     if icons:
+        if squad:
+            g['icon_cw'], g['icon_ch'] = _reserved_card_size(squad['sq_cw'], squad['sq_ch'])
+        else:
+            g['icon_cw'], g['icon_ch'] = _reserved_card_size(150, int(150 * 1.34))
         g['icons_banner'] = y + 16
         y += 76
         g['icon_y0'] = y + 28           # room for the crown above the badge
@@ -884,21 +936,12 @@ def plan(d):
         y = g['icon_y0'] + irows * g['icon_ch'] + (irows - 1) * g['gap'] + 30
     g['squad_banner'] = None
     g['rows'] = []
-    if players:
+    if squad:
         g['squad_banner'] = y + 22
         y += 72
-        # No icons + only one default row → two larger rows so cards aren't tiny.
-        force_two = (not icons) and 2 <= len(players) <= 9
-        rows, per = squad_rows(players, force_two_rows=force_two)
-        cw_cap = 190 if force_two else 150
-        cw = min(cw_cap, int((W - 2 * 34 - (per - 1) * 9) / float(max(1, per))))
-        ch = int(cw * 1.34)
-        gap = 14 if force_two else 12
-        g.update({
-            'rows': rows, 'per': per, 'sq_cw': cw, 'sq_ch': ch,
-            'sq_y0': y + 6, 'sq_gap': gap,
-        })
-        y = g['sq_y0'] + len(rows) * ch + (len(rows) - 1) * g['sq_gap'] + 26
+        g.update(squad)
+        g['sq_y0'] = y + 6
+        y = g['sq_y0'] + len(squad['rows']) * squad['sq_ch'] + (len(squad['rows']) - 1) * squad['sq_gap'] + 26
     if sponsors:
         g['spons_y'] = y + 4
         cols = min(len(sponsors), 5)

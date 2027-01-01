@@ -8,6 +8,9 @@
             <form position="attributes">
                 <attribute name="js_class">auction_tournament_setup_form</attribute>
             </form>
+            <xpath expr="//field[@name='active']" position="after">
+                <field name="ac_setup_pending" invisible="1"/>
+            </xpath>
             <xpath expr="//form/sheet/div[hasclass('d-flex') and hasclass('align-items-start')]" position="attributes">
                 <attribute name="class" add="o_ac_title_block" separator=" "/>
             </xpath>

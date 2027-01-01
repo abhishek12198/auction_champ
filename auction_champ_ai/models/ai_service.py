@@ -32,7 +32,8 @@ class AuctionAiService(models.AbstractModel):
     _description = 'Auction AI service'
 
     @api.model
-    def run(self, code, payload=None, tournament=None, min_timeout=None, min_max_tokens=None):
+    def run(self, code, payload=None, tournament=None, min_timeout=None, min_max_tokens=None,
+            timeout=None):
         return self._call(
             code,
             payload=payload,
@@ -40,6 +41,7 @@ class AuctionAiService(models.AbstractModel):
             allow_when_off=False,
             min_timeout=min_timeout,
             min_max_tokens=min_max_tokens,
+            timeout=timeout,
         )
 
     @api.model
@@ -49,7 +51,7 @@ class AuctionAiService(models.AbstractModel):
 
     @api.model
     def _call(self, code, payload=None, tournament=None, allow_when_off=False,
-              min_timeout=None, min_max_tokens=None):
+              min_timeout=None, min_max_tokens=None, timeout=None):
         if payload is None:
             payload = {}
         if not isinstance(payload, dict):
@@ -70,10 +72,13 @@ class AuctionAiService(models.AbstractModel):
         if not settings['model']:
             raise UserError(_('Enter the model name under Auction Settings → Configuration → AI.'))
         base_url = validate_base_url(settings['base_url'])
-        timeout = settings['timeout']
         max_tokens = settings['max_tokens']
-        if min_timeout:
-            timeout = max(timeout, min(int(min_timeout), 90))
+        if timeout:
+            timeout = max(1, min(int(timeout), 90))
+        else:
+            timeout = settings['timeout']
+            if min_timeout:
+                timeout = max(timeout, min(int(min_timeout), 90))
         if min_max_tokens:
             max_tokens = max(max_tokens, min(int(min_max_tokens), 4096))
         tournament = self._tournament(tournament)

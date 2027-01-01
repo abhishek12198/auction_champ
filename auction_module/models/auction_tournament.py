@@ -44,6 +44,8 @@ import time
 import logging
 import unicodedata
 import base64
+import calendar
+from datetime import timedelta
 
 from psycopg2 import OperationalError
 
@@ -436,6 +438,11 @@ class AuctionTournament(models.Model):
         compute='_compute_tournament_date_display',
         help='Formatted multi-day label used on registration forms, cards, and shares.',
     )
+    tournament_date_kanban = fields.Char(
+        string='Tournament Dates (Kanban)',
+        compute='_compute_tournament_date_kanban',
+        help='Kanban date label: one day, or earliest date - latest date.',
+    )
     expose_player_contact = fields.Boolean(
         string="Unmask Player Contact?",
         default=False,
@@ -750,6 +757,16 @@ class AuctionTournament(models.Model):
         default=False,
         help='When enabled, the live board shows a "Break Time" screen to viewers. '
              'The auction can continue in the background. Disable to resume the live display.',
+    )
+    break_duration_minutes = fields.Integer(
+        string='Break Duration (minutes)',
+        default=2,
+        help='Length of the countdown shown on the live board Break Time screen. '
+             'The Pause button on the auction console asks for this each time, '
+             'starting at 2 minutes. Set to 0 to show the screen without a countdown.',
+    )
+    break_started_at = fields.Datetime(
+        string='Break Started At', copy=False, readonly=True,
     )
     auction_declared_complete = fields.Boolean(
         string='Auction Declared Complete',
@@ -1284,6 +1301,11 @@ class AuctionTournament(models.Model):
         for rec in self:
             rec.tournament_date_display = rec.format_tournament_dates()
 
+    @api.depends('tournament_date_ids.date', 'tournament_date', 'tournament_dates')
+    def _compute_tournament_date_kanban(self):
+        for rec in self:
+            rec.tournament_date_kanban = rec.format_tournament_date_range()
+
     def _parse_tournament_dates_char(self, value=None):
         """Parse comma-separated ISO dates from tournament_dates Char field."""
         self.ensure_one()
@@ -1330,6 +1352,16 @@ class AuctionTournament(models.Model):
                 return '{} – {}'.format(first.strftime('%d'), last.strftime(fmt))
             return '{} – {}'.format(first.strftime(fmt), last.strftime(fmt))
         return joiner.join(d.strftime(fmt) for d in dates)
+
+    def format_tournament_date_range(self, fmt='%d %b %Y'):
+        """Kanban label: one date, or smallest date - largest date."""
+        self.ensure_one()
+        dates = self._iter_tournament_dates()
+        if not dates:
+            return ''
+        if len(dates) == 1:
+            return dates[0].strftime(fmt)
+        return '{} - {}'.format(dates[0].strftime(fmt), dates[-1].strftime(fmt))
 
     def format_player_card_dates(self):
         """Compact date line for player-card footers (fits 5–10 dates)."""
@@ -2013,6 +2045,7 @@ class AuctionTournament(models.Model):
                 'stamp_player_id', 'stamp_state', 'stamp_expires_at', 'celebration_until',
                 # live-board controls
                 'live_board_active', 'break_time_active', 'live_board_code_protected',
+                'break_duration_minutes',
                 'live_bid_sound', 'sold_coin_sound',
                 # dashboard / public tournament mark
                 'logo',
@@ -2048,9 +2081,15 @@ class AuctionTournament(models.Model):
         old_slugs = {}
         if 'name' in vals or 'slug' in vals:
             old_slugs = {rec.id: rec.slug for rec in self}
+        # A repeated "break on" must not restart a countdown already running.
+        starting_break = self.browse()
+        if vals.get('break_time_active'):
+            starting_break = self.filtered(lambda t: not t.break_time_active)
         # Live-board flags also refresh gateway meta on next snapshot write;
         # still keep slug map fresh if only slug/name changed.
         res = super().write(vals)
+        if starting_break:
+            starting_break.sudo().write({'break_started_at': fields.Datetime.now()})
         if old_slugs or 'live_board_active' in vals or 'live_board_code_protected' in vals:
             self._ac_sync_redis_slug_map(old_slugs=old_slugs)
             # If only board flags changed, bump dirty so meta is rewritten.
@@ -3601,18 +3640,55 @@ class AuctionTournament(models.Model):
                     rec.id, on_stage.id, break_active,
                 )
 
-    def action_toggle_break_time(self):
-        """Toggle break time on the live board and hold/resume the bid timer."""
+    def _break_ends_at_ms(self):
+        """Epoch milliseconds when the break countdown reaches zero.
+
+        0 means there is no countdown to show (not on a break, or no duration).
+        """
+        self.ensure_one()
+        minutes = self.break_duration_minutes
+        if not self.break_time_active or not self.break_started_at or minutes <= 0:
+            return 0
+        ends = self.break_started_at + timedelta(minutes=minutes)
+        return calendar.timegm(ends.utctimetuple()) * 1000
+
+    def _break_minutes(self, duration_minutes):
+        """Minutes for one pause. Missing or invalid values fall back to 2."""
+        if duration_minutes in (None, False, ''):
+            return None
+        try:
+            minutes = int(duration_minutes)
+        except (TypeError, ValueError):
+            return 2
+        return max(1, min(minutes, 120))
+
+    def action_toggle_break_time(self, duration_minutes=None):
+        """Toggle break time on the live board and hold/resume the bid timer.
+
+        ``duration_minutes`` is the countdown chosen in the Pause modal.
+        """
+        minutes = self._break_minutes(duration_minutes)
         for rec in self:
-            rec.break_time_active = not rec.break_time_active
-            rec._sync_owner_bid_timer_with_break(rec.break_time_active)
+            turning_on = not rec.break_time_active
+            vals = {'break_time_active': turning_on}
+            if turning_on and minutes and not rec.break_time_active:
+                vals['break_duration_minutes'] = minutes
+            rec.write(vals)
+            rec._sync_owner_bid_timer_with_break(turning_on)
         return True
 
-    def action_set_break_time(self, active=True):
-        """Explicitly enable/disable break time (projector + live board + bid timer)."""
+    def action_set_break_time(self, active=True, duration_minutes=None):
+        """Explicitly enable/disable break time (projector + live board + bid timer).
+
+        ``duration_minutes`` sets the live countdown when the break starts.
+        """
         active = bool(active)
+        minutes = self._break_minutes(duration_minutes)
         for rec in self:
-            rec.break_time_active = active
+            vals = {'break_time_active': active}
+            if active and minutes and not rec.break_time_active:
+                vals['break_duration_minutes'] = minutes
+            rec.write(vals)
             rec._sync_owner_bid_timer_with_break(active)
         return active
 

@@ -8,6 +8,8 @@
 .o_form_view.o_ac_setup .o_form_sheet_bg {
     container-type: inline-size;
     container-name: ac-setup;
+    /* Room for sticky mobile action bar */
+    padding-bottom: 0;
 }
 
 .o_form_view.o_ac_setup .o_form_sheet {
@@ -30,39 +32,46 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     overflow: visible;
     padding-bottom: 4px;
     min-width: 0;
 }
 
 .o_ac_step_actions {
-    display: inline-flex;
-    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    padding-left: 8px;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 4px 0 8px;
 }
 
-.o_form_view.o_ac_setup .o_ac_steps button.o_ac_nav_btn {
-    flex: 0 0 auto;
-    min-height: 36px;
+.o_form_view.o_ac_setup .o_ac_steps button.o_ac_nav_btn,
+.o_form_view.o_ac_setup .o_ac_step_actions button.o_ac_nav_btn {
+    flex: 0 1 auto;
+    min-height: 44px;
+    min-width: 108px;
     white-space: nowrap;
     margin: 0;
-    padding: 4px 10px;
-    font-size: 0.8125rem;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 700 !important;
+    border-radius: 10px !important;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
     flex: 0 0 auto;
-    min-height: 36px;
+    min-height: 44px;
+    min-width: 44px;
     white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
-    border-radius: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
     background: #ffffff !important;
     color: #0d1b3e !important;
     border: 1px solid #5c6b8a !important;
@@ -72,6 +81,8 @@
     font-weight: 600 !important;
     box-shadow: none !important;
     height: auto !important;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_label,
@@ -113,64 +124,16 @@
 }
 
 .o_ac_step_no {
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border-radius: 999px;
     display: inline-grid;
     place-items: center;
     background: #e8eef8 !important;
     color: #0d1b3e !important;
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     font-weight: 700;
     flex: 0 0 auto;
-}
-
-/* Narrow setup chrome: number-only step pills, no sideways scroll */
-@container ac-setup (max-width: 959px) {
-    .o_ac_steps {
-        gap: 4px;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
-        min-width: 1.75rem;
-        min-height: 1.75rem;
-        width: 1.75rem;
-        height: 1.75rem !important;
-        padding: 0 !important;
-        gap: 0;
-        justify-content: center;
-        border-radius: 999px;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_label {
-        display: none !important;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
-        width: 100%;
-        height: 100%;
-        background: transparent !important;
-        font-size: 0.7rem;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_no {
-        background: transparent !important;
-        color: #0d1b3e !important;
-    }
-
-    .o_ac_step_actions {
-        flex: 1 0 100%;
-        margin-left: 0;
-        padding-left: 0;
-        padding-top: 4px;
-        justify-content: flex-end;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_nav_btn {
-        min-height: 32px;
-        padding: 3px 8px;
-        font-size: 0.75rem;
-    }
 }
 
 .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_no {
@@ -180,10 +143,12 @@
 
 .o_ac_step_title {
     color: #0d1b3e !important;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
 }
 
-.o_ac_poster h2,
-.o_ac_step_title {
+.o_ac_poster h2 {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 600;
@@ -224,12 +189,23 @@
     display: none !important;
 }
 
+/* Smart buttons clash with the step title on narrow screens — hide for all steps. */
+.o_form_view.o_ac_setup .oe_button_box {
+    display: none !important;
+}
+
 .o_form_view.o_ac_setup[data-ac-current="poster"] .o_form_sheet,
-.o_form_view.o_ac_setup[data-ac-current="poster"] .oe_button_box,
-.o_form_view.o_ac_setup[data-ac-current="header"] .oe_button_box,
 .o_form_view.o_ac_setup[data-ac-current="header"] .o_notebook,
 .o_form_view.o_ac_setup[data-ac-current="poster"] .o_notebook {
     display: none;
+}
+
+.o_form_view.o_ac_setup .o_ac_step_title {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    line-height: 1.3;
+    max-width: 100%;
+    margin: 0 0 4px;
 }
 
 .o_form_view.o_ac_setup:not([data-ac-current="header"]) .o_ac_title_block,
@@ -275,7 +251,95 @@
     cursor: progress;
 }
 
-@container ac-setup (max-width: 720px) {
+.o_form_view.o_ac_setup .o_ac_drop .btn,
+.o_form_view.o_ac_setup .o_ac_poster .btn {
+    min-height: 44px;
+    padding: 10px 16px;
+    font-weight: 700;
+    border-radius: 10px;
+    touch-action: manipulation;
+}
+
+/* Narrow: keep step numbers tappable, actions sticky & full-width */
+@media (max-width: 991px) {
+    .o_form_view.o_ac_setup .o_form_sheet_bg {
+        padding-bottom: 88px !important;
+    }
+
+    .o_ac_chrome {
+        padding-left: 10px;
+        padding-right: 10px;
+        gap: 10px;
+    }
+
+    .o_ac_steps {
+        gap: 8px;
+        justify-content: flex-start;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
+        min-width: 44px;
+        min-height: 44px;
+        width: 44px;
+        height: 44px !important;
+        padding: 0 !important;
+        gap: 0;
+        justify-content: center;
+        border-radius: 12px;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_label {
+        display: none !important;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
+        width: 100%;
+        height: 100%;
+        background: transparent !important;
+        font-size: 0.95rem;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_no {
+        background: transparent !important;
+        color: #0d1b3e !important;
+    }
+
+    .o_ac_step_title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        padding: 0 2px;
+        margin-bottom: 8px;
+    }
+
+    .o_form_view.o_ac_setup .o_form_sheet {
+        clear: both;
+        padding-top: 12px !important;
+    }
+
+    /* Sticky bottom action bar — large tap targets */
+    .o_form_view.o_ac_setup .o_ac_step_actions {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1050;
+        margin: 0;
+        padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+        background: #fff;
+        border-top: 1px solid #dbe3f0;
+        box-shadow: 0 -8px 24px rgba(18, 32, 64, 0.12);
+        justify-content: stretch;
+        gap: 10px;
+    }
+
+    .o_form_view.o_ac_setup .o_ac_step_actions button.o_ac_nav_btn {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 52px;
+        padding: 14px 12px;
+        font-size: 1.05rem;
+    }
+
     .o_form_view.o_ac_setup .o_form_sheet {
         padding: 12px;
     }
@@ -306,119 +370,17 @@
     }
 }
 
-@container ac-setup (min-width: 960px) {
+@media (min-width: 992px) {
     .o_ac_steps {
         flex-wrap: wrap;
         overflow: visible;
     }
 }
 
-@container ac-setup (min-width: 1280px) {
+@media (min-width: 1280px) {
     .o_form_view.o_ac_setup .o_form_sheet {
         max-width: 1200px;
         margin-left: auto;
         margin-right: auto;
-    }
-}
-
-/* Fallback when container queries are unavailable */
-@media (max-width: 991px) {
-    .o_ac_steps {
-        gap: 4px;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
-        min-width: 1.75rem;
-        min-height: 1.75rem;
-        width: 1.75rem;
-        height: 1.75rem !important;
-        padding: 0 !important;
-        gap: 0;
-        justify-content: center;
-        border-radius: 999px;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_label {
-        display: none !important;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
-        width: 100%;
-        height: 100%;
-        background: transparent !important;
-        font-size: 0.7rem;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step_current .o_ac_step_no {
-        background: transparent !important;
-        color: #0d1b3e !important;
-    }
-
-    .o_ac_step_actions {
-        flex: 1 0 100%;
-        margin-left: 0;
-        padding-left: 0;
-        padding-top: 4px;
-        justify-content: flex-end;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_nav_btn {
-        min-height: 32px;
-        padding: 3px 8px;
-        font-size: 0.75rem;
-    }
-}
-
-@media (max-width: 575px) {
-    .o_ac_chrome {
-        padding-left: 8px;
-        padding-right: 8px;
-        gap: 8px;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step {
-        min-width: 1.55rem;
-        min-height: 1.55rem;
-        width: 1.55rem;
-        height: 1.55rem !important;
-    }
-
-    .o_form_view.o_ac_setup .o_ac_steps button.o_ac_step .o_ac_step_no {
-        font-size: 0.65rem;
-    }
-}
-
-@media (min-width: 1200px) {
-    .o_ac_steps {
-        flex-wrap: wrap;
-        overflow: visible;
-    }
-}
-
-@media (max-width: 991px) {
-    .o_form_view.o_ac_setup .o_form_sheet {
-        padding: 12px;
-    }
-
-    .o_form_view.o_ac_setup .o_group .o_inner_group {
-        display: block;
-        width: 100% !important;
-    }
-
-    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody,
-    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody > tr {
-        display: flex;
-        flex-flow: row wrap;
-    }
-
-    .o_form_view.o_ac_setup .o_group .o_inner_group > tbody > tr > td {
-        display: block;
-        flex: 1 0 100%;
-        width: 100% !important;
-        max-width: 100%;
-    }
-
-    .o_form_view.o_ac_setup .o_at_tournament_title_main h1 {
-        flex-wrap: wrap;
     }
 }

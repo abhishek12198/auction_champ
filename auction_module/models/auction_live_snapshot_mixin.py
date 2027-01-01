@@ -70,6 +70,8 @@ WATCHED_FIELDS = {
         'dice_state': frozenset(('pj',)),
         'dice_result': frozenset(('pj',)),
         'break_time_active': frozenset(('lb', 'pj')),
+        'break_started_at': frozenset(('lb',)),
+        'break_duration_minutes': frozenset(('lb',)),
         # Bid Summary "Now bidding" strip also shows the sold/unsold stamp.
         'stamp_player_id': frozenset(('lb', 'pj', 'bal')),
         'stamp_state': frozenset(('lb', 'pj', 'bal')),

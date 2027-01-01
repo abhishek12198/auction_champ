@@ -82,7 +82,8 @@ def _request_body(url, model, messages, max_tokens):
         'max_tokens': max_tokens,
     }
     if host == _GEMINI_HOST:
-        body['reasoning_effort'] = 'low'
+        # Flash-Lite defaults to minimal thinking. `low` adds latency.
+        body['reasoning_effort'] = 'minimal'
     else:
         body['temperature'] = 0.2
     return body

@@ -99,6 +99,7 @@ def build_live_board_payload(env, tournament, db_name):
         'theme': 'vanilla',
         'no_auction': True,
         'break_time': False,
+        'break_ends_at': 0,
         'advertisers': [],
         'stats': {},
         'wait_phase': {},
@@ -106,6 +107,7 @@ def build_live_board_payload(env, tournament, db_name):
     if tournament:
         result['theme'] = tournament.player_display_template or 'vanilla'
         result['break_time'] = tournament.break_time_active
+        result['break_ends_at'] = tournament._break_ends_at_ms()
         result['advertisers'] = [
             {
                 'id': ad.id,

@@ -804,6 +804,7 @@
                                                    widget="boolean_toggle"/>
                                             <field name="sold_coin_sound"
                                                    widget="boolean_toggle"/>
+                                            <field name="break_duration_minutes"/>
                                         </group>
                                         <group string="Code gate">
                                             <div class="o_at_presentation_help" colspan="2">
@@ -1263,6 +1264,7 @@
                     <field name="tournament_date"/>
                     <field name="tournament_dates"/>
                     <field name="tournament_date_display"/>
+                    <field name="tournament_date_kanban"/>
                     <field name="venue"/>
                     <field name="active"/>
                     <field name="live_board_active"/>
@@ -1319,8 +1321,8 @@
                                 <div class="o_atk_stats">
                                     <div class="o_atk_stat">
                                         <i class="fa fa-calendar o_atk_stat_icon" title="Date"/>
-                                        <span t-if="record.tournament_date_display.raw_value"
-                                              t-esc="record.tournament_date_display.value"/>
+                                        <span t-if="record.tournament_date_kanban.raw_value"
+                                              t-esc="record.tournament_date_kanban.value"/>
                                         <span t-else="" class="text-muted">No date set</span>
                                     </div>
                                     <div class="o_atk_stat">

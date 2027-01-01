@@ -3393,6 +3393,9 @@ class AuctionTeamPlayer(models.Model):
                 and tournament.stamp_expires_at > now_dt
             )
             vals = {'auction_declared_complete': False}
+            if tournament.auction_declared_complete:
+                # Opening players after Declare Complete puts the Live Board back on.
+                vals['live_board_active'] = True
             if on_stage or stamp_live:
                 # Live showcase or SOLD/UNSOLD stamp is in progress — leave it.
                 tournament.sudo().write(vals)

@@ -8,6 +8,13 @@ from odoo.exceptions import AccessError, UserError
 class AuctionTournament(models.Model):
     _inherit = 'auction.tournament'
 
+    ac_setup_pending = fields.Boolean(
+        string='Setup in progress',
+        default=False,
+        copy=False,
+        help='When set, the tournament form opens in the guided step-by-step '
+             'setup UI until the user finishes. Cleared by Finish.',
+    )
     ai_from_poster = fields.Boolean(
         string='Created from poster',
         default=False,
@@ -45,6 +52,9 @@ class AuctionTournament(models.Model):
     @api.model
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
+        # New tournament forms always start in guided setup.
+        if 'ac_setup_pending' in fields_list:
+            res['ac_setup_pending'] = True
         user = self.env.user
         if user.has_group('auction_module.group_auction_group_admin'):
             return res
@@ -134,13 +144,35 @@ class AuctionTournament(models.Model):
         if isinstance(logo, str) and 200 < len(logo) < 16000000:
             clean['logo'] = logo
         clean = self._ac_organizer_vals(clean)
+        clean['ac_setup_pending'] = True
         tournament = self.sudo().create(clean)
         self.env['auction.ai.poster.wizard']._give_user_the_tournament(tournament)
         return self._ac_setup_action(tournament, step)
 
+    def action_finish_setup(self):
+        """Leave guided setup and keep the normal tournament form open."""
+        self.ensure_one()
+        self.write({'ac_setup_pending': False})
+        view = self.env.ref('auction_module.view_auction_tournament_form')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.name,
+            'res_model': 'auction.tournament',
+            'res_id': self.id,
+            'view_mode': 'form',
+            'views': [(view.id, 'form')],
+            'target': 'current',
+            'context': {
+                'form_view_initial_mode': 'edit',
+                'ac_setup_wizard': False,
+            },
+        }
+
     def action_open_full_tournament(self):
         """Leave the short poster form and open the normal tournament form."""
         self.ensure_one()
+        if self.ac_setup_pending:
+            self.write({'ac_setup_pending': False})
         view = self.env.ref('auction_module.view_auction_tournament_form')
         return {
             'type': 'ir.actions.act_window',

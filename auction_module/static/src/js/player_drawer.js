@@ -133,9 +133,24 @@
         }
     }
 
+    /* One Sold / Unsold screen per player in each window. The bid clock reports
+       a sale again a moment after this window's own Sell / Unsold click; a
+       second run restarted the countdown, loaded the next player twice and
+       pushed other open windows ahead. */
+    var resultShownFor = '';
+    w.acResultShown = function (playerId) {
+        return !!resultShownFor && resultShownFor === String(playerId || '');
+    };
+    w.acClaimResult = function (playerId) {
+        if (w.acResultShown(playerId)) return false;
+        resultShownFor = String(playerId || '');
+        return true;
+    };
+
     function wrapUnsoldStamp() {
         if (typeof w.showUnsoldStamp !== 'function' || w.showUnsoldStamp._drawerSeal) return;
         w.showUnsoldStamp = function (displaySeconds) {
+            if (!w.acClaimResult(d.body && d.body.getAttribute('data-player-id'))) return;
             acShowResultStampOnPhoto('unsold');
             if (typeof w.acPaintBidHeroResult === 'function') {
                 w.acPaintBidHeroResult('unsold');
@@ -198,6 +213,7 @@
         if (result.player_id && bodyPid && String(result.player_id) !== String(bodyPid)) {
             return;
         }
+        if (w.acResultShown(result.player_id || bodyPid)) return;
         var key = String(result.player_id || bodyPid || '') + ':' + kind;
         if (key && key === autoHandledKey) return;
         autoHandledKey = key;
@@ -307,6 +323,7 @@
         if (typeof _origCommit !== 'function' || _origCommit._autoSoldWrap) return;
         w.acCommitPlayerOnStage = function (playerId) {
             autoHandledKey = '';
+            resultShownFor = '';
             return _origCommit.apply(this, arguments);
         };
         w.acCommitPlayerOnStage._autoSoldWrap = true;

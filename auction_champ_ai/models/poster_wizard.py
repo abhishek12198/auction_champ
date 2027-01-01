@@ -81,6 +81,7 @@ class AuctionAiPosterWizard(models.TransientModel):
             'name': data.get('name'),
             'description': description or data.get('name'),
             'poster_image': base64.b64encode(raw),
+            'ac_setup_pending': True,
             'ai_from_poster': True,
             'ai_gap_description': not description,
             'ai_gap_dates': not dates,

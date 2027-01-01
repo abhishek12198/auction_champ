@@ -306,7 +306,9 @@ def build_poster(auction):
         if player.id in seen:
             continue
         seen.add(player.id)
-        if player.icon_player or player.id in icon_ids:
+        reserved = bool(player.icon_player) or player.id in icon_ids or bool(
+            player.tier_id and player.tier_id.is_an_icon_tier)
+        if reserved:
             icon_players.append(player)
         else:
             regular_players.append(player)

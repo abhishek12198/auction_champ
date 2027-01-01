@@ -433,6 +433,69 @@
       .pt-player-role,.bb-player-role,
       body.ac-has-mobile-ctrl .player-possition{font-size:.65rem !important;}
     }
+    .ac-pause-ask{
+      position:fixed;inset:0;z-index:13000;
+      display:flex;align-items:center;justify-content:center;
+      padding:16px;background:rgba(7,11,20,.55);
+    }
+    .ac-pause-ask[hidden]{display:none}
+    .ac-pause-card{
+      width:min(22rem,100%);padding:18px 18px 16px;
+      border-radius:14px;
+      background:var(--navy-card, #0C1120);
+      color:var(--white, #fff);
+      border:1px solid var(--border-hot, rgba(var(--accent-rgb, 245,200,66), .55));
+      box-shadow:0 18px 48px rgba(0,0,0,.35);
+      font-family:var(--hud-font-ui, inherit);
+    }
+    .ac-pause-card h2{
+      margin:0 0 6px;font-size:1.05rem;font-weight:800;letter-spacing:.02em;
+      color:var(--white, #fff);
+    }
+    .ac-pause-card p{
+      margin:0 0 14px;font-size:.82rem;line-height:1.4;color:var(--dim, rgba(255,255,255,.48));
+    }
+    .ac-pause-mins{
+      display:flex;align-items:center;gap:8px;margin-bottom:12px;
+    }
+    .ac-pause-mins button{
+      width:40px;height:40px;border-radius:10px;cursor:pointer;
+      border:1px solid var(--border-hot, rgba(var(--accent-rgb, 245,200,66), .55));
+      background:rgba(var(--accent-rgb, 245,200,66), .14);
+      color:var(--gold, #F5C842);font-size:1.3rem;font-weight:800;line-height:1;
+    }
+    .ac-pause-mins input{
+      flex:1;height:40px;border-radius:10px;text-align:center;
+      border:1px solid var(--border, rgba(var(--accent-rgb, 245,200,66), .22));
+      background:var(--navy, #070B14);
+      color:var(--white, #fff);font-size:1.35rem;font-weight:800;
+    }
+    .ac-pause-mins span{font-size:.78rem;font-weight:700;color:var(--dim, rgba(255,255,255,.48))}
+    .ac-pause-presets{display:flex;gap:6px;margin-bottom:14px}
+    .ac-pause-presets button{
+      flex:1;height:32px;border-radius:8px;cursor:pointer;
+      border:1px solid var(--ghost-border, rgba(255,255,255,.18));
+      background:var(--ghost-bg, rgba(255,255,255,.06));
+      color:var(--white, #fff);font-size:.75rem;font-weight:800;
+    }
+    .ac-pause-presets button.is-on{
+      background:var(--gold, #F5C842);
+      border-color:var(--gold, #F5C842);
+      color:var(--ink-on-accent, #070B14);
+    }
+    .ac-pause-actions{display:flex;gap:8px}
+    .ac-pause-actions button{
+      flex:1;height:40px;border-radius:10px;cursor:pointer;
+      font-size:.82rem;font-weight:800;
+    }
+    .ac-pause-cancel{
+      border:1px solid var(--ghost-border, rgba(255,255,255,.18));
+      background:transparent;color:var(--white, #fff);
+    }
+    .ac-pause-go{
+      border:0;background:var(--gold, #F5C842);color:var(--ink-on-accent, #070B14);
+    }
+
   </style>
   <script>//<![CDATA[
 (function () {
@@ -501,30 +564,115 @@
       })
       .catch(function () { return null; });
   }
+  /* Pause asks how long the live break countdown should run. Default 2 minutes. */
+  var _pauseAskDone = null;
+  function acPauseAskEl() {
+    var box = document.getElementById('ac-pause-ask');
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = 'ac-pause-ask';
+    box.className = 'ac-pause-ask';
+    box.hidden = true;
+    box.innerHTML =
+      '<div class="ac-pause-card" role="dialog" aria-modal="true" aria-labelledby="ac-pause-title">' +
+        '<h2 id="ac-pause-title">Pause the auction</h2>' +
+        '<p>The live screen shows this countdown. You can change the minutes.</p>' +
+        '<div class="ac-pause-mins">' +
+          '<button type="button" data-step="-1" aria-label="Fewer minutes">−</button>' +
+          '<input id="ac-pause-minutes" type="number" min="1" max="120" step="1" value="2" inputmode="numeric"/>' +
+          '<button type="button" data-step="1" aria-label="More minutes">+</button>' +
+          '<span>min</span>' +
+        '</div>' +
+        '<div class="ac-pause-presets">' +
+          '<button type="button" data-mins="1">1</button>' +
+          '<button type="button" data-mins="2">2</button>' +
+          '<button type="button" data-mins="5">5</button>' +
+          '<button type="button" data-mins="10">10</button>' +
+        '</div>' +
+        '<div class="ac-pause-actions">' +
+          '<button type="button" class="ac-pause-cancel">Cancel</button>' +
+          '<button type="button" class="ac-pause-go">Start break</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(box);
+    function minutes() {
+      var n = parseInt(document.getElementById('ac-pause-minutes').value, 10);
+      if (!isFinite(n)) n = 2;
+      return Math.max(1, Math.min(120, n));
+    }
+    function paint(n) {
+      document.getElementById('ac-pause-minutes').value = String(n);
+      box.querySelectorAll('.ac-pause-presets button').forEach(function (btn) {
+        btn.classList.toggle('is-on', parseInt(btn.getAttribute('data-mins'), 10) === n);
+      });
+    }
+    function finish(value) {
+      box.hidden = true;
+      var done = _pauseAskDone;
+      _pauseAskDone = null;
+      if (done) done(value);
+    }
+    box.addEventListener('click', function (ev) {
+      if (ev.target === box || (ev.target.closest && ev.target.closest('.ac-pause-cancel'))) {
+        finish(null);
+        return;
+      }
+      var step = ev.target.closest && ev.target.closest('[data-step]');
+      if (step) { paint(minutes() + parseInt(step.getAttribute('data-step'), 10)); return; }
+      var preset = ev.target.closest && ev.target.closest('[data-mins]');
+      if (preset) { paint(parseInt(preset.getAttribute('data-mins'), 10)); return; }
+      if (ev.target.closest && ev.target.closest('.ac-pause-go')) finish(minutes());
+    });
+    box.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); finish(null); }
+      if (ev.key === 'Enter') { ev.preventDefault(); finish(minutes()); }
+    });
+    document.getElementById('ac-pause-minutes').addEventListener('change', function () {
+      paint(minutes());
+    });
+    box._paint = paint;
+    return box;
+  }
+  window.acAskBreakMinutes = function () {
+    return new Promise(function (resolve) {
+      var box = acPauseAskEl();
+      _pauseAskDone = resolve;
+      box._paint(2);
+      box.hidden = false;
+      document.getElementById('ac-pause-minutes').focus();
+      document.getElementById('ac-pause-minutes').select();
+    });
+  };
+
   window.acToggleBreakTime = function () {
     var tid = acTournamentId();
     if (!tid || _busy) return;
-    _busy = true;
-    var btn = document.getElementById('ac-break-btn');
-    if (btn) btn.disabled = true;
     var turningOn = !acBreakOn();
-    acConsoleCall('auction.tournament', 'action_toggle_break_time', [[tid]])
-      .then(function (res) {
-        var err = res && (res.error || (res.result && res.result.error));
-        if (err) {
-          console.error('[Break Time]', err);
-          return null;
-        }
-        document.body.setAttribute('data-break-time', turningOn ? '1' : '0');
-        acSyncBreakBtn();
-        return acBidTimerAction(turningOn ? 'hold' : 'resume');
-      })
-      .then(function () { acRefreshBidClock(); })
-      .catch(function (e) { console.error('[Break Time]', e); })
-      .then(function () {
-        _busy = false;
-        if (btn) btn.disabled = false;
-      });
+    var start = turningOn ? window.acAskBreakMinutes() : Promise.resolve(null);
+    start.then(function (minutes) {
+      if (turningOn && !minutes) return;
+      _busy = true;
+      var btn = document.getElementById('ac-break-btn');
+      if (btn) btn.disabled = true;
+      var args = turningOn ? [[tid], minutes] : [[tid]];
+      acConsoleCall('auction.tournament', 'action_toggle_break_time', args)
+        .then(function (res) {
+          var err = res && (res.error || (res.result && res.result.error));
+          if (err) {
+            console.error('[Break Time]', err);
+            return null;
+          }
+          document.body.setAttribute('data-break-time', turningOn ? '1' : '0');
+          acSyncBreakBtn();
+          return acBidTimerAction(turningOn ? 'hold' : 'resume');
+        })
+        .then(function () { acRefreshBidClock(); })
+        .catch(function (e) { console.error('[Break Time]', e); })
+        .then(function () {
+          _busy = false;
+          if (btn) btn.disabled = false;
+        });
+    });
   };
   /* Goto Dashboard: leave only — Pause is a separate control. */
   window.acGotoDashboard = function (ev) {

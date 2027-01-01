@@ -258,18 +258,54 @@
         if (team.remaining_players != null) return Number(team.remaining_players);
         return null;
     }
+    /* Phone scrolling must win over bid-pad refreshes. A poll that calls
+       scrollTo mid-swipe pulls the page back up before a team can be tapped. */
+    var touchActive = false;
+    var userScrollAt = 0;
+    var pendingRender = null;
+    var pendingRenderTimer = null;
+    function noteUserScroll() {
+        userScrollAt = Date.now();
+    }
+    function userIsScrolling(since) {
+        return touchActive || (userScrollAt >= since);
+    }
+    document.addEventListener('touchstart', function () {
+        touchActive = true;
+        noteUserScroll();
+    }, true);
+    document.addEventListener('touchmove', noteUserScroll, true);
+    document.addEventListener('touchend', function () {
+        touchActive = false;
+        noteUserScroll();
+        schedulePendingRender();
+    }, true);
+    document.addEventListener('touchcancel', function () {
+        touchActive = false;
+        noteUserScroll();
+        schedulePendingRender();
+    }, true);
+    document.addEventListener('wheel', noteUserScroll, true);
+
     function scrollPos() {
         var sc = document.getElementById('pcScroll');
+        var se = document.scrollingElement;
         return {
             x: window.scrollX || window.pageXOffset || 0,
-            y: window.scrollY || window.pageYOffset || 0,
+            y: window.scrollY || window.pageYOffset
+                || (se && se.scrollTop)
+                || document.documentElement.scrollTop
+                || document.body.scrollTop
+                || 0,
             sx: sc ? sc.scrollLeft : 0,
             sy: sc ? sc.scrollTop : 0,
         };
     }
-    function restoreScroll(pos) {
+    function restoreScroll(pos, since) {
         if (!pos) return;
+        if (since != null && userIsScrolling(since)) return;
         var apply = function () {
+            if (since != null && userIsScrolling(since)) return;
             try { window.scrollTo(pos.x, pos.y); } catch (e) { /* ignore */ }
             var sc = document.getElementById('pcScroll');
             if (sc && pos.sy != null) {
@@ -287,6 +323,7 @@
     }
     function withPreservedScroll(fn) {
         var pos = scrollPos();
+        var since = Date.now();
         var active = document.activeElement;
         var teamId = active && active.getAttribute
             ? active.getAttribute('data-team-id')
@@ -294,7 +331,7 @@
         try {
             fn();
         } finally {
-            restoreScroll(pos);
+            restoreScroll(pos, since);
             if (teamId) {
                 var btn = document.querySelector(
                     '#acLiveBidGrid .ac-livebid-tile[data-team-id="' + teamId + '"]'
@@ -304,8 +341,18 @@
                     catch (e) { /* ignore */ }
                 }
             }
-            restoreScroll(pos);
+            restoreScroll(pos, since);
         }
+    }
+    function schedulePendingRender() {
+        clearTimeout(pendingRenderTimer);
+        pendingRenderTimer = setTimeout(function () {
+            pendingRenderTimer = null;
+            if (!pendingRender || touchActive) return;
+            var data = pendingRender;
+            pendingRender = null;
+            render(data);
+        }, 280);
     }
     function ensureHeroBadge(hero) {
         var head = hero && hero.querySelector('.ac-bid-hero-head');
@@ -531,6 +578,7 @@
         if (!hero) return;
         ensureHeroBadge(hero);
         var pos = scrollPos();
+        pos.since = Date.now();
         var state = playerCache && playerCache.state;
         var stageId = stagePlayerId();
         if (stageId && playerCache && Number(playerCache.id) !== stageId
@@ -572,7 +620,7 @@
             hero.classList.add('is-flash');
         }
         lastHeroKey = key;
-        restoreScroll(pos);
+        restoreScroll(pos, pos.since);
     }
     window.acPaintBidHeroResult = function (kind, info) {
         info = info || {};
@@ -612,6 +660,11 @@
         var grid = gridEl();
         var meta = metaEl();
         if (!pad || !grid) return;
+        if (touchActive || (Date.now() - userScrollAt < 280)) {
+            pendingRender = data;
+            schedulePendingRender();
+            return;
+        }
         var player = data.current_player || null;
         var stageId = stagePlayerId();
         if (player && stageId && Number(player.id) !== stageId

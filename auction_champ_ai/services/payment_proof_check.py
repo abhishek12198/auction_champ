@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """Validate a registration payment screenshot with Auction AI."""
 import base64
+import hashlib
 import logging
+import time
 
 from odoo import _
 from odoo.exceptions import UserError
@@ -9,6 +11,9 @@ from odoo.exceptions import UserError
 from .payment_proof_image import prepare_payment_image
 
 _logger = logging.getLogger(__name__)
+_PROOF_OK_SESSION_KEY = 'ac_payment_proof_ok'
+_PROOF_OK_TTL = 15 * 60
+_PROOF_AI_TIMEOUT = 8
 
 INVALID_MESSAGE = _(
     'The screenshot is not valid. You need to upload a valid payment screenshot.'
@@ -26,7 +31,64 @@ def ai_enabled(env):
     return bool(service._settings().get('enabled'))
 
 
-def validate_payment_proof_bytes(env, tournament, raw, mimetype=None, filename=None):
+def payment_proof_digest(raw):
+    if isinstance(raw, str):
+        raw = raw.encode('ascii', errors='ignore')
+    return hashlib.sha256(raw or b'').hexdigest()
+
+
+def remember_payment_proof_ok(session, raw):
+    """Keep a short-lived pass so registration does not call the model twice."""
+    remember_payment_proof_result(session, raw, {
+        'ok': True, 'error': False, 'skipped': False,
+    })
+
+
+def remember_payment_proof_result(session, raw, outcome):
+    if session is None or not raw or not outcome or outcome.get('skipped'):
+        return
+    session[_PROOF_OK_SESSION_KEY] = {
+        'digest': payment_proof_digest(raw),
+        'ts': time.time(),
+        'ok': bool(outcome.get('ok')),
+        'error': outcome.get('error') or False,
+        'skipped': False,
+    }
+
+
+def cached_payment_proof_result(session, raw):
+    if session is None or not raw:
+        return None
+    try:
+        rec = session.get(_PROOF_OK_SESSION_KEY)
+    except Exception:
+        return None
+    if not isinstance(rec, dict):
+        return None
+    if rec.get('digest') != payment_proof_digest(raw):
+        return None
+    try:
+        age = time.time() - float(rec.get('ts') or 0)
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= age <= _PROOF_OK_TTL):
+        return None
+    if 'ok' not in rec:
+        return {'ok': True, 'error': False, 'skipped': False}
+    return {
+        'ok': bool(rec.get('ok')),
+        'error': rec.get('error') or False,
+        'skipped': bool(rec.get('skipped')),
+    }
+
+
+def payment_proof_already_ok(session, raw):
+    cached = cached_payment_proof_result(session, raw)
+    return bool(cached and cached.get('ok') and not cached.get('skipped'))
+
+
+def validate_payment_proof_bytes(env, tournament, raw, mimetype=None, filename=None,
+                                timeout=None):
     """Return {'ok': True/False, 'error': str|False, 'skipped': bool}.
 
     When AI is off, skips with ok=True. Explicit invalid screenshots return ok=False.
@@ -60,7 +122,7 @@ def validate_payment_proof_bytes(env, tournament, raw, mimetype=None, filename=N
             'payment_proof',
             payload={'image_base64': image_b64},
             tournament=tournament,
-            min_timeout=12,
+            timeout=timeout or _PROOF_AI_TIMEOUT,
             min_max_tokens=120,
         )
     except UserError as exc:
@@ -80,17 +142,29 @@ def validate_payment_proof_bytes(env, tournament, raw, mimetype=None, filename=N
     return {'ok': False, 'error': message, 'skipped': False}
 
 
-def assert_payment_proof_or_raise(env, tournament, payment_proof_b64):
-    """Raise ValueError when the uploaded proof is explicitly invalid."""
-    if not payment_proof_b64:
-        return
+def decode_payment_proof_b64(payment_proof_b64):
     raw = payment_proof_b64
     if isinstance(raw, str):
         raw = raw.encode('ascii')
     try:
-        decoded = base64.b64decode(raw)
+        return base64.b64decode(raw)
     except Exception:
         raise ValueError(str(GENERIC_FAIL))
-    outcome = validate_payment_proof_bytes(env, tournament, decoded)
+
+
+def assert_payment_proof_or_raise(env, tournament, payment_proof_b64, session=None):
+    """Raise ValueError when the uploaded proof is explicitly invalid."""
+    if not payment_proof_b64:
+        return
+    decoded = decode_payment_proof_b64(payment_proof_b64)
+    cached = cached_payment_proof_result(session, decoded)
+    if cached:
+        if cached.get('ok'):
+            return
+        raise ValueError(cached.get('error') or str(GENERIC_FAIL))
+    outcome = validate_payment_proof_bytes(
+        env, tournament, decoded, timeout=_PROOF_AI_TIMEOUT,
+    )
     if not outcome.get('ok'):
         raise ValueError(outcome.get('error') or str(GENERIC_FAIL))
+    remember_payment_proof_result(session, decoded, outcome)

@@ -7,6 +7,7 @@ from PIL import Image
 from odoo.tests.common import TransactionCase, tagged
 
 from odoo.addons.auction_champ_ai.services.squad_poster import face_crop_uri, role_line
+from odoo.addons.auction_champ_ai.services.squad_poster_pil import plan
 
 
 def _png():
@@ -27,6 +28,17 @@ class TestAiSquadPoster(TransactionCase):
     def test_face_crop_is_a_portrait(self):
         uri = face_crop_uri(_png(), 40, 48)
         self.assertTrue(uri.startswith('data:image/jpeg;base64,'))
+
+    def test_reserved_photos_are_twelve_to_ten_against_squad_photos(self):
+        geometry = plan({'icons': [{}], 'players': [{}] * 12, 'sponsors': []})
+        squad_w = geometry['sq_cw'] - 8
+        squad_h = int(geometry['sq_ch'] * 0.74)
+        reserved_w = geometry['icon_cw'] - 8
+        reserved_h = geometry['icon_ch'] - 8
+        self.assertAlmostEqual(reserved_w / float(squad_w), 1.2, places=2)
+        self.assertAlmostEqual(reserved_h / float(squad_h), 1.2, places=2)
+        self.assertLess(geometry['icon_cw'], 306)
+        self.assertLess(geometry['icon_ch'], 286)
 
     def test_action_opens_the_selected_rule(self):
         tournament = self.env['auction.tournament'].create({

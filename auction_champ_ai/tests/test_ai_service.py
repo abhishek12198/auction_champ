@@ -87,7 +87,7 @@ class TestAuctionAiService(TransactionCase):
         with patch('urllib.request.urlopen', fake_open):
             self.env['auction.ai.service'].probe()
         self.assertEqual(seen['body']['model'], 'gemini-3.5-flash-lite')
-        self.assertEqual(seen['body']['reasoning_effort'], 'low')
+        self.assertEqual(seen['body']['reasoning_effort'], 'minimal')
         self.assertNotIn('temperature', seen['body'])
 
     def test_localhost_http_is_accepted(self):

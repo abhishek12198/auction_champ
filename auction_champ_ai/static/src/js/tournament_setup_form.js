@@ -92,17 +92,22 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
             var context = this.state.context || {};
             var resId = this.state.res_id || false;
             var isNew = !resId;
-            var fromContext = !!context.ac_setup_wizard;
-            /* Reload drops action context — remember setup until Finish. */
-            var fromStorage = readSetupFlag(resId) || (isNew && readSetupFlag('new'));
-            this.acSetup = isNew || fromContext || fromStorage;
+            var pending = !!(this.state.data && this.state.data.ac_setup_pending);
+            /* Only the tournament flag controls guided setup. Action context
+               ``ac_setup_wizard`` used to flip steps back on after Finish + reload. */
+            this.acSetup = !!(isNew || pending);
             if (this.acSetup) {
                 writeSetupFlag(resId || 'new', true);
+            } else {
+                writeSetupFlag(resId || 'new', false);
+                writeSetupStep(resId || 'new', '');
             }
-            var storedStep = readSetupStep(resId) || (isNew ? readSetupStep('new') : '');
+            var storedStep = this.acSetup
+                ? (readSetupStep(resId) || (isNew ? readSetupStep('new') : ''))
+                : '';
             this.acStepKey = isNew
                 ? (context.ac_setup_step || storedStep || 'poster')
-                : (context.ac_setup_step || storedStep || 'header');
+                : (this.acSetup ? (context.ac_setup_step || storedStep || 'header') : 'header');
             this.acPendingStep = null;
             this._posterB64 = '';
             this._posterName = '';
@@ -136,6 +141,12 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
             if (this.acPendingStep) {
                 this.acStepKey = this.acPendingStep;
                 this.acPendingStep = null;
+            }
+            /* After create/save, re-sync from the record flag only. */
+            if (this.state.res_id) {
+                this.acSetup = !!(this.state.data && this.state.data.ac_setup_pending);
+            } else {
+                this.acSetup = true;
             }
             this._super.apply(this, arguments);
             this._mountSetup();
@@ -179,6 +190,12 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
         },
 
         _stepDefs: function () {
+            /* Short titles for the setup chrome — long notebook labels
+               (e.g. "Presentation & Theme") overflow and cover the sheet on phones. */
+            var shortLabels = {
+                presentation: _t('Theme'),
+                registration: _t('Registration'),
+            };
             var steps = [];
             if (!this.state.res_id) {
                 steps.push({key: 'poster', label: _t('Poster')});
@@ -197,9 +214,11 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
                 if (!key) {
                     return;
                 }
+                var fullLabel = page.getAttribute('data-ac-label') || key;
                 steps.push({
                     key: key,
-                    label: page.getAttribute('data-ac-label') || key,
+                    label: shortLabels[key] || fullLabel,
+                    fullLabel: fullLabel,
                 });
             });
             return steps;
@@ -209,8 +228,9 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
             var $chrome = $('<div>', {class: 'o_ac_chrome'});
             var $nav = $('<nav>', {class: 'o_ac_steps', 'aria-label': _t('Setup steps')});
             var $title = $('<h2>', {class: 'o_ac_step_title'});
+            var $actions = $('<div>', {class: 'o_ac_step_actions', role: 'group'});
             var $poster = this._renderPoster();
-            $chrome.append($nav, $title, $poster);
+            $chrome.append($nav, $title, $poster, $actions);
             return $chrome;
         },
 
@@ -296,12 +316,13 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
                 } else {
                     $btn.addClass('o_ac_step_todo');
                 }
+                var tip = locked
+                    ? _t('Create the tournament on Header to use this step.')
+                    : (step.fullLabel || step.label);
                 $btn.append($('<span>', {class: 'o_ac_step_no', 'aria-hidden': 'true'}).text(String(stepIndex + 1)));
                 $btn.append($('<span>', {class: 'o_ac_step_label'}).text(step.label));
-                $btn.attr('title', locked
-                    ? _t('Create the tournament on Header to use this step.')
-                    : step.label);
-                $btn.attr('aria-label', step.label);
+                $btn.attr('title', tip);
+                $btn.attr('aria-label', tip);
                 $nav.append($btn);
             });
             this.$('.o_ac_step_title').text(current.key === 'poster' ? '' : current.label);
@@ -309,19 +330,21 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
             if (current.key !== 'poster' && current.key !== 'header') {
                 this.$('.tab-pane[data-ac-step="' + current.key + '"]').addClass('o_ac_on active show');
             }
-            this._fillNavActions(steps, index, $nav);
+            this._fillNavActions(steps, index);
         },
 
-        _fillNavActions: function (steps, index, $nav) {
+        _fillNavActions: function (steps, index) {
             var current = steps[index];
             var last = index === steps.length - 1;
-            var $actions = $('<div>', {class: 'o_ac_step_actions'});
+            var $actions = this.$('.o_ac_step_actions').empty();
+            if (!$actions.length) {
+                return;
+            }
             if (current.key === 'poster') {
                 $actions.append(this._navButton('skip', _t('Skip poster'), false));
                 if (this._posterB64) {
                     $actions.append(this._navButton('ai', _t('Create using AI'), true));
                 }
-                $nav.append($actions);
                 return;
             }
             if (index > 0) {
@@ -334,7 +357,6 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
             } else {
                 $actions.append(this._navButton('next', _t('Next'), true));
             }
-            $nav.append($actions);
         },
 
         _navButton: function (action, label, primary) {
@@ -452,7 +474,7 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
         _setBusy: function (busy, message) {
             this._acBusy = !!busy;
             this.$el.toggleClass('o_ac_setup_busy', !!busy);
-            this.$('.o_ac_steps .btn').prop('disabled', !!busy);
+            this.$('.o_ac_steps button, .o_ac_step_actions button').prop('disabled', !!busy);
             var $status = this.$('.o_ac_status');
             $status.text(message || '');
         },
@@ -547,16 +569,44 @@ odoo.define('auction_champ_ai.tournament_setup_form', function (require) {
         _onSetupFinish: function (ev) {
             ev.stopPropagation();
             var self = this;
-            var closeWizard = function () {
+            var applyNormalForm = function () {
+                writeSetupFlag(self.renderer.state.res_id || 'new', false);
+                writeSetupStep(self.renderer.state.res_id || 'new', '');
                 self.renderer.acSetup = false;
+                if (self.renderer.state.data) {
+                    self.renderer.state.data.ac_setup_pending = false;
+                }
+                if (self.renderer.state.context) {
+                    self.renderer.state.context.ac_setup_wizard = false;
+                    delete self.renderer.state.context.ac_setup_step;
+                }
                 self.renderer._mountSetup();
                 self._syncSetupButtons();
             };
+            var leaveSetup = function () {
+                if (!self.model.isNew(self.handle) && self.renderer.state.res_id) {
+                    return self._rpc({
+                        model: 'auction.tournament',
+                        method: 'action_finish_setup',
+                        args: [[self.renderer.state.res_id]],
+                    }).then(function (action) {
+                        applyNormalForm();
+                        if (action) {
+                            return self.do_action(action);
+                        }
+                    }).guardedCatch(function () {
+                        /* Still leave the stepped UI if the write failed visibly. */
+                        applyNormalForm();
+                    });
+                }
+                applyNormalForm();
+                return Promise.resolve();
+            };
             if (this.model.isNew(this.handle) || this.model.isDirty(this.handle)) {
-                this._saveThen(null).then(closeWizard);
+                this._saveThen(null).then(leaveSetup);
                 return;
             }
-            closeWizard();
+            leaveSetup();
         },
 
         _saveThen: function (nextKey) {

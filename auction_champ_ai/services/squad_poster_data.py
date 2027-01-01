@@ -52,7 +52,9 @@ def build_data(auction, finder=None):
         if player.id in seen:
             continue
         seen.add(player.id)
-        (icons if (player.icon_player or player.id in icon_ids) else regulars).append(player)
+        reserved = bool(player.icon_player) or player.id in icon_ids or bool(
+            player.tier_id and player.tier_id.is_an_icon_tier)
+        (icons if reserved else regulars).append(player)
 
     def card(player):
         role, _kind = display_role(player, sport)

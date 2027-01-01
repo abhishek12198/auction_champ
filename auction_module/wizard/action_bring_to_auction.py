@@ -77,6 +77,9 @@ class BringUnsoldPlayers(models.TransientModel):
                 players_sold._clear_live_bid()
             players_sold.with_context({'mass_update' : True}).action_recall_auction_sold()
         tournaments = self.player_ids.mapped('tournament_id') | self.tournament_id
-        if tournaments:
-            tournaments.sudo().write({'auction_declared_complete': False})
+        for tournament in tournaments:
+            vals = {'auction_declared_complete': False}
+            if tournament.auction_declared_complete:
+                vals['live_board_active'] = True
+            tournament.sudo().write(vals)
 
