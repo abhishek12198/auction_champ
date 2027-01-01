@@ -138,15 +138,26 @@
     }
 
     function submitForm() {
-        bypass = true;
         hideValidateOverlay();
         busy = false;
-        if (form.requestSubmit) {
-            form.requestSubmit();
-        } else {
-            if (window.acLockRegistrationSubmit) window.acLockRegistrationSubmit();
-            form.submit();
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute('aria-busy');
         }
+        // requestSubmit() does nothing while the click's own submit event is
+        // still running. The check is often already finished by then, so the
+        // real submit has to wait until that event ends.
+        window.setTimeout(function () {
+            bypass = true;
+            if (form.requestSubmit) {
+                form.requestSubmit();
+            } else {
+                if (window.acLockRegistrationSubmit) window.acLockRegistrationSubmit();
+                form.submit();
+            }
+            bypass = false;
+            if (!document.getElementById('regSubmitLock')) unlockValidateUi();
+        }, 0);
     }
 
     function applyCheckResult(result) {

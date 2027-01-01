@@ -27,7 +27,7 @@
             <t t-if="ai_payment_proof_check">
                 <link rel="stylesheet" type="text/css"
                       href="/auction_champ_ai/static/src/css/payment_proof_validate.css"/>
-                <script src="/auction_champ_ai/static/src/js/payment_proof_validate.js?v=1.7.36"/>
+                <script src="/auction_champ_ai/static/src/js/payment_proof_validate.js?v=1.7.37"/>
             </t>
         </xpath>
     </template>
