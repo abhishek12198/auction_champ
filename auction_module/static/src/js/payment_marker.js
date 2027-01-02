@@ -177,7 +177,6 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '    <div class="o_pm_progress"><div class="o_pm_progress_bar" id="o_pm_bar"></div></div>',
                 '    <div class="o_pm_stat o_pm_paid"><span class="o_pm_stat_num" id="o_pm_paid">0</span><span class="o_pm_stat_lbl">Paid</span></div>',
                 '    <div class="o_pm_stat o_pm_unpaid"><span class="o_pm_stat_num" id="o_pm_unpaid">0</span><span class="o_pm_stat_lbl">Unpaid</span></div>',
-                '    <div class="o_pm_state_chips" id="o_pm_state_chips"></div>',
                 '  </section>',
 
                 '  <section class="o_pm_filters_panel">',
@@ -203,7 +202,6 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '        <label>Group</label>',
                 '        <select class="o_pm_group_by">',
                 '          <option value="none">None</option>',
-                '          <option value="state">State</option>',
                 '          <option value="team">Team</option>',
                 '          <option value="payment">Payment</option>',
                 '          <option value="tier">Tier</option>',
@@ -219,7 +217,6 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '            <option value="amount_paid">Payment</option>',
                 '            <option value="team">Team</option>',
                 '            <option value="manager">Manager</option>',
-                '            <option value="state">State</option>',
                 '            <option value="tier">Tier</option>',
                 '          </select>',
                 '          <button type="button" class="o_pm_dir_btn" title="Direction">↑</button>',
@@ -227,13 +224,6 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '      </div>',
                 '    </div>',
                 '    <div class="o_pm_filter_row o_pm_filter_secondary">',
-                '      <div class="o_pm_tabs">',
-                '        <button type="button" class="o_pm_tab active" data-state="all">All</button>',
-                '        <button type="button" class="o_pm_tab" data-state="draft">Draft</button>',
-                '        <button type="button" class="o_pm_tab" data-state="auction">In Auction</button>',
-                '        <button type="button" class="o_pm_tab" data-state="sold">Sold</button>',
-                '        <button type="button" class="o_pm_tab" data-state="unsold">Unsold</button>',
-                '      </div>',
                 '      <div class="o_pm_team_chips" id="o_pm_team_chips" style="display:none"></div>',
                 '    </div>',
                 '    <div class="o_pm_fake_bar" id="o_pm_fake_bar" style="display:none">',
@@ -256,9 +246,6 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '          <th>Player</th>',
                 '          <th class="sortable" data-sort="contact">Contact</th>',
                 '          <th class="sortable" data-sort="amount_paid">Payment</th>',
-                '          <th class="sortable" data-sort="team">Team</th>',
-                '          <th class="sortable" data-sort="manager">Manager</th>',
-                '          <th class="sortable" data-sort="state">State</th>',
                 '          <th>Proof</th>',
                 '        </tr></thead>',
                 '        <tbody id="o_pm_tbody"></tbody>',
@@ -468,18 +455,6 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             this.$('#o_pm_unpaid').text(total - paid);
             var pct = total ? Math.round((paid / total) * 100) : 0;
             this.$('#o_pm_bar').css('width', pct + '%');
-            var by = {draft: [0, 0], auction: [0, 0], sold: [0, 0], unsold: [0, 0]};
-            this.players.forEach(function (p) {
-                if (!by[p.state]) return;
-                by[p.state][0] += 1;
-                if (p.amount_paid) by[p.state][1] += 1;
-            });
-            this.$('#o_pm_state_chips').html([
-                '<span class="o_pm_ss draft">Draft ' + by.draft[1] + '/' + by.draft[0] + '</span>',
-                '<span class="o_pm_ss auction">Auction ' + by.auction[1] + '/' + by.auction[0] + '</span>',
-                '<span class="o_pm_ss sold">Sold ' + by.sold[1] + '/' + by.sold[0] + '</span>',
-                '<span class="o_pm_ss unsold">Unsold ' + by.unsold[1] + '/' + by.unsold[0] + '</span>',
-            ].join(''));
             this.$('#o_pm_count').text(rows.length + ' match' + (rows.length === 1 ? '' : 'es') +
                 ' · ' + total + ' total');
         },
@@ -529,9 +504,6 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '<td><button type="button" class="o_pm_pay_btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') +
                     '" data-id="' + p.id + '" data-paid="' + paid + '">' +
                     (p.amount_paid ? '✓ Paid' : '✗ Unpaid') + '</button>' + fakeBtn + '</td>',
-                '<td>' + dash(p.team) + '</td>',
-                '<td>' + dash(p.manager) + '</td>',
-                '<td>' + this._badge(p.state) + '</td>',
                 '<td class="o_pm_proof_cell">' + proofBtns + '</td>',
                 '</tr>',
             ].join('');
@@ -542,9 +514,11 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             var masked = p.masked_contact || contact || '—';
             if (!contact) {
                 return [
-                    '<div class="o_pm_card_field o_pm_card_contact">',
-                    '  <span class="o_pm_card_lbl">Contact</span>',
-                    '  <span class="o_pm_card_val o_pm_muted">—</span>',
+                    '<div class="o_pm_card_contact">',
+                    '  <div class="o_pm_contact_copy">',
+                    '    <span class="o_pm_card_lbl"><span class="o_pm_contact_ico" aria-hidden="true">☎</span> Contact</span>',
+                    '    <span class="o_pm_card_val o_pm_muted">—</span>',
+                    '  </div>',
                     '</div>',
                 ].join('');
             }
@@ -558,12 +532,12 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 ].join('')
                 : '<button type="button" class="o_pm_reveal_btn" data-id="' + p.id + '" title="Show number" aria-label="Show number">👁</button>';
             return [
-                '<div class="o_pm_card_field o_pm_card_contact' + (revealed ? ' is-revealed' : '') + '">',
-                '  <span class="o_pm_card_lbl">Contact</span>',
-                '  <div class="o_pm_contact_row">',
+                '<div class="o_pm_card_contact' + (revealed ? ' is-revealed' : '') + '">',
+                '  <div class="o_pm_contact_copy">',
+                '    <span class="o_pm_card_lbl"><span class="o_pm_contact_ico" aria-hidden="true">☎</span> Contact</span>',
                 '    <span class="o_pm_card_val o_pm_contact_val">' + esc(display) + '</span>',
-                '    <div class="o_pm_contact_acts">' + actions + '</div>',
                 '  </div>',
+                '  <div class="o_pm_contact_acts">' + actions + '</div>',
                 '</div>',
             ].join('');
         },
@@ -592,23 +566,13 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 fakeNote,
                 '      </div>',
                 '    </div>',
-                '    ' + this._badge(p.state),
                 '  </div>',
-                '  <div class="o_pm_card_grid">',
-                '    ' + this._cardContactHtml(p),
-                '    <div class="o_pm_card_field"><span class="o_pm_card_lbl">Team</span>' +
-                    '<span class="o_pm_card_val">' + (p.team ? esc(p.team) : '—') + '</span></div>',
-                '    <div class="o_pm_card_field"><span class="o_pm_card_lbl">Manager</span>' +
-                    '<span class="o_pm_card_val">' + (p.manager ? esc(p.manager) : '—') + '</span></div>',
-                (p.tier ?
-                    '    <div class="o_pm_card_field"><span class="o_pm_card_lbl">Tier</span>' +
-                    '<span class="o_pm_card_val">' + esc(p.tier) + '</span></div>' : ''),
-                '  </div>',
+                '  ' + this._cardContactHtml(p),
+                '  <div class="o_pm_card_proof">' + this._proofBtns(p, false) + '</div>',
                 '  <div class="o_pm_card_actions">',
                 '    <button type="button" class="o_pm_pay_btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') +
                     '" data-id="' + p.id + '" data-paid="' + paid + '">' +
                     (p.amount_paid ? '✓ Paid' : '✗ Unpaid') + '</button>' + fakeBtn,
-                '    <div class="o_pm_card_proof">' + this._proofBtns(p, true) + '</div>',
                 '  </div>',
                 '</article>',
             ].join('');
@@ -676,7 +640,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 order.forEach(function (k) {
                     var label = self.S.groupBy === 'state' ? (labels[k] || k) : k;
                     html.push(
-                        '<tr class="o_pm_group"><td colspan="8"><strong>' + esc(label) +
+                        '<tr class="o_pm_group"><td colspan="5"><strong>' + esc(label) +
                         '</strong> <span class="o_pm_muted">(' + groups[k].length + ')</span></td></tr>'
                     );
                     cards.push(

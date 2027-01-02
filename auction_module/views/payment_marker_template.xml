@@ -188,6 +188,7 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
 .pm-fl { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--tx3); margin-bottom: 2px; }
 .pm-fv { font-size: .9rem; color: var(--tx); font-weight: 500; }
 .pm-card-pay { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--surf2); }
+.pm-card-pay-acts { display: flex; align-items: center; gap: 4px; }
 .pm-card-pay-lbl { font-size: .82rem; font-weight: 600; color: var(--tx2); }
 
 /* Group header */
@@ -282,8 +283,146 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
 
 /* Responsive */
 @media (max-width: 767px) {
+  html, body {
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  .pm-nav, .pm-banner, .pm-sticky-header { flex-shrink: 0; }
+  .pm-nav { position: relative; top: auto; padding: 6px 10px; }
+  .pm-nav-logo, .pm-nav-logo-fb { width: 28px; height: 28px; font-size: .9rem; }
+  .pm-nav-title { font-size: .78rem; }
+  .pm-nav-sub { font-size: .64rem; }
+  .pm-banner { padding: 0 10px 6px; }
+  .pm-stats-row { padding-bottom: 0; gap: 8px; }
+  .pm-stat-num { font-size: 1.05rem; }
+  .pm-sticky-header { position: relative; top: auto; }
+  .pm-toolbar-search { padding: 6px 10px 0; }
+  .pm-search { padding: 6px 10px 6px 30px; font-size: 16px; }
+  .pm-filters { padding: 6px 10px; gap: 4px; }
+  .pm-select { min-width: 0; padding: 5px 6px; font-size: .78rem; }
+  .pm-pagination-bar { padding: 4px 10px 6px; }
+  .pm-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 8px 8px;
+  }
   .pm-table-wrap { display: none !important; }
-  .pm-cards-wrap { display: flex !important; }
+  .pm-cards-wrap {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pm-gh { margin-top: 2px; grid-column: 1 / -1; }
+  .pm-card {
+    box-sizing: border-box;
+    min-width: 0;
+    height: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 0;
+    border-radius: 16px;
+    overflow: visible;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+  }
+  .pm-card-head { align-items: center; gap: 8px; padding: 0; border-bottom: 0; }
+  .pm-card-photo { width: 44px; height: 44px; border: 2px solid var(--bdr); }
+  .pm-card-info { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .pm-card-sl { margin: 0; font-size: .78rem; font-weight: 800; color: var(--tx2); }
+  .pm-card-name {
+    margin-top: 1px;
+    font-size: .86rem;
+    line-height: 1.15;
+    font-weight: 800;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .pm-card-role {
+    display: inline-flex;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: #dbeafe;
+    color: #0f172a;
+    font-size: .72rem;
+    font-weight: 700;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pm-card-contact { display: block; }
+  .pm-contact { display: flex; align-items: center; gap: 6px; width: 100%; }
+  .pm-contact-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .pm-card-contact .pm-fl {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: .62rem;
+    color: var(--tx2);
+  }
+  .pm-contact-num {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: .74rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+    color: var(--tx);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pm-contact-empty { font-size: .74rem; font-weight: 800; color: var(--tx3); }
+  .pm-contact-eye, .pm-contact-call {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 1rem;
+    flex: 0 0 auto;
+  }
+  .pm-card-pay {
+    margin-top: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 0 0;
+    background: transparent;
+    border-top: 1px solid var(--bdr);
+  }
+  .pm-card-pay-lbl { display: none; }
+  .pm-card-pay-acts { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+  .pm-proof-btn, .pm-unlink-btn, .pm-upload-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+  .pm-card-pay .pm-pay-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 12px;
+    font-size: .86rem;
+    font-weight: 800;
+    white-space: nowrap;
+  }
   .pm-count-lbl  { display: none; }
   .pm-select     { max-width: none; }
 }
@@ -295,15 +434,15 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
 
 /* Mobile nav — wrap to 2 rows, hide logo SVG */
 @media (max-width: 640px) {
-  .pm-nav { flex-wrap: wrap; padding: 8px 12px; row-gap: 6px; }
+  .pm-nav { flex-wrap: nowrap; padding: 6px 10px; row-gap: 0; }
   .pm-app-logo-img, .pm-nav-divider { display: none !important; }
-  .pm-nav-brand { flex: 1 1 100%; min-width: 0; }
-  .pm-nav-title { font-size: .82rem; }
-  .pm-nav-sub   { font-size: .68rem; }
-  .pm-nav-actions { gap: 5px; margin-left: auto; }
-  .pm-back-btn  { padding: 5px 8px; font-size: .75rem; }
-  .pm-theme-btn { padding: 5px 7px; font-size: .78rem; }
-  .pm-export-btn { padding: 5px 8px; font-size: .72rem; }
+  .pm-nav-brand { flex: 1 1 auto; min-width: 0; }
+  .pm-nav-title { font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pm-nav-sub   { font-size: .64rem; }
+  .pm-nav-actions { gap: 4px; margin-left: auto; }
+  .pm-back-btn  { padding: 4px 7px; font-size: .72rem; }
+  .pm-theme-btn { padding: 4px 6px; font-size: .74rem; }
+  .pm-export-btn { padding: 4px 7px; font-size: .7rem; }
 }
 
 /* Pagination bar (top-right above table) */
@@ -373,12 +512,6 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
       <div class="pm-stat-lbl">&#10007; Unpaid</div>
     </div>
   </div>
-  <div class="pm-state-chips">
-    <span class="pm-ss pm-ss-draft"   id="ss-draft">&#9899; Draft 0/0</span>
-    <span class="pm-ss pm-ss-auction" id="ss-auction">&#128992; Auction 0/0</span>
-    <span class="pm-ss pm-ss-sold"    id="ss-sold">&#128994; Sold 0/0</span>
-    <span class="pm-ss pm-ss-unsold"  id="ss-unsold">&#128308; Unsold 0/0</span>
-  </div>
 </div>
 
 <!-- ── TOOLBAR + PAGINATION (sticky header) ──────────── -->
@@ -392,13 +525,6 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
              autocomplete="off" autocorrect="off"/>
     </div>
   </div>
-  <div class="pm-tabs">
-    <button class="pm-tab active"    data-state="all">All</button>
-    <button class="pm-tab t-draft"   data-state="draft">Draft</button>
-    <button class="pm-tab t-auction" data-state="auction">In Auction</button>
-    <button class="pm-tab t-sold"    data-state="sold">Sold</button>
-    <button class="pm-tab t-unsold"  data-state="unsold">Unsold</button>
-  </div>
   <!-- Team quick-filter chips — rendered by JS from PM_TEAMS -->
   <div class="pm-team-chips-wrap" id="pm-team-chips-wrap">
     <div class="pm-team-chips" id="pm-team-chips"></div>
@@ -411,7 +537,6 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
     </select>
     <select id="pm-group-by" class="pm-select">
       <option value="none">&#8862; No Grouping</option>
-      <option value="state">Group by State</option>
       <option value="team">Group by Team</option>
       <option value="payment">Group by Payment</option>
       <option value="tier">Group by Tier</option>
@@ -423,7 +548,6 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
       <option value="amount_paid">Sort: Payment</option>
       <option value="team">Sort: Team</option>
       <option value="manager">Sort: Manager</option>
-      <option value="state">Sort: State</option>
       <option value="tier">Sort: Tier</option>
     </select>
     <button id="pm-dir-btn" class="pm-dir-btn" title="Toggle sort direction">&#8593;</button>
@@ -467,9 +591,6 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
           <th>Player</th>
           <th class="sortable" data-sort="contact">Contact<span class="si">&#8597;</span></th>
           <th class="sortable" data-sort="amount_paid">Payment<span class="si">&#8597;</span></th>
-          <th class="sortable" data-sort="team">Team<span class="si">&#8597;</span></th>
-          <th class="sortable" data-sort="manager">Manager<span class="si">&#8597;</span></th>
-          <th class="sortable" data-sort="state">State<span class="si">&#8597;</span></th>
           <th title="Payment Proof">&#129534;</th>
         </tr>
       </thead>
@@ -741,9 +862,6 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
           (p.amount_paid ? '&#10003; Paid' : '&#10007; Unpaid') +
         '</button>' + fakeBtn +
       '</td>' +
-      '<td>' + dash(p.team) + '</td>' +
-      '<td>' + dash(p.manager) + '</td>' +
-      '<td>' + badge(p.state) + '</td>' +
       '<td style="text-align:center;white-space:nowrap">' +
         (p.proof_att_id ? '<button class="pm-proof-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" title="View payment proof" style="margin-right:3px">&#129534;</button>' : '') +
         (p.proof_att_id ? '<button class="pm-unlink-btn" data-unlink-id="' + p.id + '" title="Remove payment proof" style="margin-right:3px">&#128465;</button>' : '') +
@@ -763,42 +881,57 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
     var fakeNote = fake
       ? '<div class="pm-fake-reason">⚠ Fake proof</div>'
       : '';
-    return '<div class="pm-card pm-card-' + p.state + (fake ? ' pm-card-fake' : '') + '">' +
+    var cardContact = p.contact
+      ? (function () {
+          var full = esc(p.contact);
+          var masked = esc(maskContact(p.contact));
+          var tel = 'tel:' + esc(String(p.contact).replace(/[^0-9+]/g, ''));
+          return '<div class="pm-contact">' +
+            '<div class="pm-contact-copy">' +
+              '<div class="pm-fl"><span class="pm-contact-ico" aria-hidden="true">&#9742;</span> Contact</div>' +
+              '<span class="pm-contact-num" data-full="' + full + '" data-masked="' + masked + '">' + masked + '</span>' +
+            '</div>' +
+            '<button type="button" class="pm-contact-eye" title="Show number">&#128065;</button>' +
+            '<a class="pm-contact-call" href="' + tel + '" title="Call this number">&#128222;</a>' +
+          '</div>';
+        })()
+      : '<div class="pm-contact">' +
+          '<div class="pm-contact-copy">' +
+            '<div class="pm-fl"><span class="pm-contact-ico" aria-hidden="true">&#9742;</span> Contact</div>' +
+            '<span class="pm-contact-empty">—</span>' +
+          '</div>' +
+        '</div>';
+    return '<div class="pm-card' + (fake ? ' pm-card-fake' : '') + '">' +
       '<div class="pm-card-head">' +
         '<img class="pm-card-photo" ' +
              'src="/web/image/auction.team.player/' + p.id + '/photo" ' +
              'onerror="this.onerror=null;this.src=\'/auction_module/static/img/default_icon.png\'" ' +
              'loading="lazy" alt="">' +
         '<div class="pm-card-info">' +
+          '<div class="pm-card-sl">#' + (p.sl_no || idx + 1) + '</div>' +
           '<div class="pm-card-name">' + esc(p.name) + '</div>' +
-          '<div class="pm-card-meta">' + badge(p.state) +
-            (p.role ? '<span style="font-size:.6rem;color:#64748b">' + esc(p.role) + '</span>' : '') +
-          '</div>' +
+          (p.role ? '<div class="pm-card-role">' + esc(p.role) + '</div>' : '') +
           fakeNote +
         '</div>' +
-        '<span class="pm-card-sl">#' + (p.sl_no || idx + 1) + '</span>' +
       '</div>' +
-      '<div class="pm-card-body">' +
-        '<div class="pm-card-field"><div class="pm-fl">Contact</div><div class="pm-fv">' + contactCell(p) + '</div></div>' +
-        '<div class="pm-card-field"><div class="pm-fl">Team</div><div class="pm-fv">' + dash(p.team) + '</div></div>' +
-        '<div class="pm-card-field"><div class="pm-fl">Manager</div><div class="pm-fv">' + dash(p.manager) + '</div></div>' +
-        '<div class="pm-card-field"><div class="pm-fl">Tier</div><div class="pm-fv">' + dash(p.tier) + '</div></div>' +
+      '<div class="pm-card-contact">' +
+        cardContact +
       '</div>' +
       '<div class="pm-card-pay">' +
         '<span class="pm-card-pay-lbl">Payment Status</span>' +
-        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+        '<div class="pm-card-pay-acts">' +
           (p.proof_att_id
-            ? '<button class="pm-proof-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" title="View payment proof" style="margin-right:3px">&#129534;</button>'
+            ? '<button class="pm-proof-btn" data-id="' + p.id + '" data-name="' + esc(p.name) + '" title="View payment proof">&#129534;</button>'
             : '') +
           (p.proof_att_id
-            ? '<button class="pm-unlink-btn" data-unlink-id="' + p.id + '" title="Remove payment proof" style="margin-right:3px">&#128465;</button>'
+            ? '<button class="pm-unlink-btn" data-unlink-id="' + p.id + '" title="Remove payment proof">&#128465;</button>'
             : '') +
           '<button class="pm-upload-btn" data-upload-id="' + p.id + '" title="Upload payment screenshot">&#128228;</button>' +
-          '<button class="pm-pay-btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') + '" ' +
-                  'data-pay-id="' + p.id + '" data-paid="' + paid + '">' +
-            (p.amount_paid ? '&#10003; Paid' : '&#10007; Unpaid') +
-          '</button>' + fakeBtn +
         '</div>' +
+        '<button class="pm-pay-btn ' + (p.amount_paid ? 'is-paid' : 'is-unpaid') + '" ' +
+                'data-pay-id="' + p.id + '" data-paid="' + paid + '">' +
+          (p.amount_paid ? '&#10003; Paid' : '&#10007; Unpaid') +
+        '</button>' + fakeBtn +
       '</div>' +
     '</div>';
   }
@@ -846,7 +979,7 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
       /* groups: show all, hide pagination */
       updatePagination(0);
       groupData(data).forEach(function (g) {
-        tbHtml  += '<tr class="pm-group-row"><td colspan="8">' +
+        tbHtml  += '<tr class="pm-group-row"><td colspan="5">' +
                    '<span class="pm-group-row-label">' + esc(g.label) + '</span>' +
                    '<span class="pm-group-row-count">' + g.players.length + ' players</span>' +
                    '</td></tr>';

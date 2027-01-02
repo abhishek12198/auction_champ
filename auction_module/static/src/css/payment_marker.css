@@ -678,26 +678,43 @@ body.o_pm_sidebar_collapsed .o_action_manager {
 
 @media (max-width: 960px) {
     .o_pm_app .o_pm_header {
-        flex-wrap: wrap;
-        align-items: flex-start;
-        padding: 10px 12px;
+        flex-wrap: nowrap;
+        align-items: center;
+        padding: 8px 10px;
         min-height: 0;
+        gap: 8px;
     }
-    .o_pm_app .o_pm_header_left { width: 100%; }
+    .o_pm_app .o_pm_header_left { width: auto; flex: 1 1 auto; }
+    .o_pm_app .o_pm_nav_logo,
+    .o_pm_app .o_pm_nav_logo_fb {
+        width: 32px !important;
+        height: 32px !important;
+        max-width: 32px !important;
+        max-height: 32px !important;
+    }
+    .o_pm_app .o_pm_kicker { font-size: 0.62rem; }
     .o_pm_app .o_pm_title {
-        max-width: calc(100vw - 80px);
-        white-space: normal;
+        max-width: calc(100vw - 168px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 0.92rem;
     }
     .o_pm_app .o_pm_header_actions {
-        width: 100%;
-        justify-content: flex-start;
-        flex-wrap: wrap;
+        width: auto;
+        justify-content: flex-end;
+        flex-wrap: nowrap;
+        gap: 4px;
     }
     .o_pm_app .o_pm_header .o_pm_expand_lbl,
     .o_pm_app .o_pm_header .o_pm_refresh_lbl,
     .o_pm_app .o_pm_header .o_pm_export_lbl,
+    .o_pm_app .o_pm_header .o_pm_theme_lbl,
     .o_pm_app .o_pm_header .o_pm_btn_caret {
         display: none;
+    }
+    .o_pm_app .o_pm_header .o_pm_theme::before {
+        content: "◐";
     }
     .o_pm_app .o_pm_header .o_pm_btn {
         padding: 8px 10px;
@@ -705,16 +722,20 @@ body.o_pm_sidebar_collapsed .o_action_manager {
     }
 
     .o_pm_app .o_pm_stats {
-        gap: 8px 10px;
-        padding: 10px 12px;
+        gap: 6px 8px;
+        padding: 6px 10px;
+        flex-wrap: nowrap;
     }
-    .o_pm_app .o_pm_progress { min-width: 100%; order: 5; }
+    .o_pm_app .o_pm_stat_num { font-size: 1.05rem; }
+    .o_pm_app .o_pm_progress { min-width: 48px; order: 0; }
 
     .o_pm_app .o_pm_filters_panel {
-        padding: 10px 12px;
+        padding: 6px 10px;
         position: relative;
         z-index: 5;
     }
+    .o_pm_app .o_pm_field label { display: none; }
+    .o_pm_app .o_pm_filter_primary { margin-bottom: 0; gap: 6px; }
     .o_pm_app .o_pm_field,
     .o_pm_app .o_pm_field_tourn {
         flex: 1 1 calc(33.33% - 8px);
@@ -732,7 +753,7 @@ body.o_pm_sidebar_collapsed .o_action_manager {
     .o_pm_app .o_pm_field select,
     .o_pm_app .o_pm_search {
         width: 100%;
-        min-height: 44px;
+        min-height: 36px;
         box-sizing: border-box;
         font-size: 16px !important;
         -webkit-appearance: none;
@@ -749,34 +770,174 @@ body.o_pm_sidebar_collapsed .o_action_manager {
     .o_pm_app .o_pm_filter_secondary {
         flex-direction: column;
         align-items: stretch;
+        margin-top: 0;
     }
-    .o_pm_app .o_pm_tabs {
-        width: 100%;
-        overflow-x: auto;
-        flex-wrap: nowrap;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: 4px;
+    .o_pm_app .o_pm_team_chips[style*="display:none"],
+    .o_pm_app .o_pm_team_chips[style*="display: none"] { display: none !important; }
+    .o_pm_app .o_pm_filter_secondary:has(.o_pm_team_chips:not([style*="display:none"]):not([style*="display: none"])) {
+        margin-top: 6px;
     }
-    .o_pm_app .o_pm_tab { flex-shrink: 0; }
 
     .o_pm_app .o_pm_table_wrap { display: none !important; }
     .o_pm_app .o_pm_cards {
-        display: flex !important;
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .o_pm_app .o_pm_card_group {
+        grid-column: 1 / -1;
+        padding: 6px 2px 0;
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: var(--pm-tx);
+    }
+    .o_pm_app .o_pm_card {
+        box-sizing: border-box;
+        min-width: 0;
+        height: auto;
+        padding: 10px;
+        display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
+        border-radius: 16px;
+        overflow: visible;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    .o_pm_app .o_pm_card_top {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 0;
+    }
+    .o_pm_app .o_pm_card .o_pm_player { align-items: center; gap: 8px; min-width: 0; width: 100%; }
+    .o_pm_app .o_pm_card .o_pm_player > div { min-width: 0; }
+    .o_pm_app .o_pm_card .o_pm_player img {
+        width: 44px !important;
+        height: 44px !important;
+        border: 2px solid var(--pm-bdr);
+    }
+    .o_pm_app .o_pm_card .o_pm_card_sl {
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: var(--pm-tx2);
+        letter-spacing: 0;
+    }
+    .o_pm_app .o_pm_card .o_pm_pname {
+        margin-top: 1px;
+        font-size: 0.86rem;
+        line-height: 1.15;
+        font-weight: 800;
+        color: var(--pm-tx);
+        overflow-wrap: anywhere;
+    }
+    .o_pm_app .o_pm_card .o_pm_prole {
+        display: inline-flex;
+        margin-top: 4px;
+        padding: 2px 8px;
+        border-radius: 8px;
+        background: #dbeafe;
+        color: #0f172a;
+        font-size: 0.72rem;
+        font-weight: 700;
+        white-space: nowrap;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .o_pm_app .o_pm_card_contact {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .o_pm_app .o_pm_contact_copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    .o_pm_app .o_pm_card_lbl {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.62rem;
+        letter-spacing: 0.06em;
+        color: var(--pm-tx2);
+    }
+    .o_pm_app .o_pm_contact_ico { font-size: 0.72rem; }
+    .o_pm_app .o_pm_contact_val {
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: var(--pm-tx);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .o_pm_app .o_pm_contact_acts {
+        flex: 0 0 auto;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 74px;
+    }
+    .o_pm_app .o_pm_reveal_btn,
+    .o_pm_app .o_pm_hide_btn,
+    .o_pm_app .o_pm_call_btn {
+        width: 34px;
+        min-width: 34px;
+        min-height: 34px;
+        border-radius: 10px;
+        font-size: 1rem;
+    }
+    .o_pm_app .o_pm_card_proof {
+        display: flex;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding-top: 8px;
+        border-top: 1px solid var(--pm-bdr);
+    }
+    .o_pm_app .o_pm_card_proof .o_pm_icon_act {
+        width: 34px;
+        min-width: 34px;
+        min-height: 34px;
+        margin: 0;
+        padding: 0;
+        border-radius: 10px;
+        font-size: 1rem;
+        background: var(--pm-surf2);
+    }
+    .o_pm_app .o_pm_card_actions {
+        margin-top: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding-top: 0;
+        border-top: 0;
+    }
+    .o_pm_app .o_pm_card_actions .o_pm_pay_btn {
+        width: 100%;
+        min-height: 40px;
+        padding: 6px 4px;
+        border-radius: 12px;
+        font-size: 0.86rem;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+    .o_pm_app .o_pm_card .o_pm_mark_unpaid_one {
+        margin-left: 0;
+        width: 100%;
     }
 
-    .o_pm_app .o_pm_filters_panel { padding: 8px 12px; }
-    .o_pm_app .o_pm_filter_primary { margin-bottom: 8px; }
-    .o_pm_app .o_pm_field label { font-size: 0.64rem; }
-    .o_pm_app .o_pm_content { padding: 8px 12px 12px; }
+    .o_pm_app .o_pm_content { padding: 6px 8px 8px; }
 
     .o_pm_app .o_pm_footer {
         flex-direction: row;
         flex-wrap: nowrap;
         align-items: center;
         gap: 8px;
-        padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+        padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
     }
     .o_pm_app .o_pm_count { display: none; }
     .o_pm_app .o_pm_page_info {
@@ -792,8 +953,8 @@ body.o_pm_sidebar_collapsed .o_action_manager {
         justify-content: flex-end;
     }
     .o_pm_app .o_pm_footer .o_pm_btn {
-        min-height: 44px;
-        min-width: 72px;
+        min-height: 36px;
+        min-width: 64px;
         flex: 0 0 auto;
         padding: 8px 12px;
         touch-action: manipulation;
