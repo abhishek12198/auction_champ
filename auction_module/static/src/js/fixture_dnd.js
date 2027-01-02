@@ -68,6 +68,7 @@
     function makeCard(match, idx) {
         var card = document.createElement('div');
         card.className = 'fmc';
+        card.setAttribute('data-idx', String(idx));
         card.draggable = true;
         card.style.cssText = [
             'display:grid',
@@ -98,7 +99,7 @@
         if (match.time_label || match.time) {
             var timeEl = document.createElement('span');
             timeEl.textContent = match.time_label || match.time;
-            timeEl.style.cssText = 'color:' + GOLD + ';font-size:.58rem;font-weight:700;white-space:nowrap;';
+            timeEl.style.cssText = 'color:' + GOLD + ';font-size:.58rem;font-weight:700;white-space:nowrap;max-width:92px;overflow:hidden;text-overflow:ellipsis;';
             numWrap.appendChild(timeEl);
         }
 
@@ -261,6 +262,140 @@
         setupDnD(container);
     }
 
+    function posterEsc(s) {
+        return esc(s == null ? '' : s);
+    }
+    function posterDateLabel(iso) {
+        var raw = String(iso || '').slice(0, 10);
+        var m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return '';
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return String(parseInt(m[3], 10)) + ' ' + (months[(parseInt(m[2], 10) || 1) - 1] || m[2]);
+    }
+    function posterWhen(match) {
+        var date = posterDateLabel(match.match_date);
+        var time = '';
+        if (match.time_minutes != null || match.time) {
+            var minutes = match.time_minutes != null ? parseInt(match.time_minutes, 10) : 0;
+            if (match.time_minutes == null && match.time) {
+                var tm = String(match.time).match(/^(\d{1,2}):(\d{2})/);
+                minutes = tm ? ((parseInt(tm[1], 10) || 0) * 60 + (parseInt(tm[2], 10) || 0)) : 0;
+            }
+            var h24 = Math.floor((minutes || 0) / 60) % 24;
+            var mi = (minutes || 0) % 60;
+            time = (h24 % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (h24 < 12 ? 'AM' : 'PM');
+        }
+        if ((!date || !time) && match.time_label) {
+            var bits = String(match.time_label).split('·');
+            if (bits.length > 1) {
+                if (!date) date = bits[0].trim();
+                if (!time) time = bits[bits.length - 1].trim();
+            } else if (!time) {
+                time = String(match.time_label).trim();
+            }
+        }
+        return {date: date, time: time};
+    }
+    function posterTeam(team) {
+        team = team || {};
+        var logo = team.logo
+            ? '<img class="pg-fx-poster-logo" src="data:image/png;base64,' + team.logo + '" alt=""/>'
+            : '<span class="pg-fx-poster-logo-ph">' + posterEsc(team.initials || '?') + '</span>';
+        return '<span class="pg-fx-poster-team">' + logo +
+            '<span class="pg-fx-poster-name">' + posterEsc(team.name || 'TBD') + '</span></span>';
+    }
+    function posterMatch(match, idx) {
+        var when = posterWhen(match || {});
+        var whenHtml = '';
+        if (when.date || when.time) {
+            whenHtml = '<span class="pg-fx-poster-when"><span class="pg-fx-poster-cal" aria-hidden="true"></span><span>' +
+                (when.date ? '<b>' + posterEsc(when.date) + '</b>' : '') +
+                (when.time ? '<i>' + posterEsc(when.time) + '</i>' : '') +
+                '</span></span>';
+        }
+        return '<div class="pg-fx-poster-match">' +
+            '<span class="pg-fx-poster-n">M' + (idx + 1) + '</span>' +
+            posterTeam(match.team_a) +
+            '<span class="pg-fx-poster-vs">VS</span>' +
+            posterTeam(match.team_b) +
+            whenHtml +
+            '</div>';
+    }
+    function currentMatches(container, payload) {
+        var cards = container ? container.querySelectorAll('.fmc') : [];
+        var source = (payload && payload.matches) || [];
+        if (!cards.length) return source;
+        var ordered = [];
+        Array.prototype.forEach.call(cards, function (card, i) {
+            var idx = parseInt(card.getAttribute('data-idx'), 10);
+            ordered.push(source[isNaN(idx) ? i : idx] || source[i]);
+        });
+        return ordered.filter(Boolean);
+    }
+    function buildLandscapePoster(payload, container) {
+        payload = payload || {};
+        var matches = currentMatches(container, payload);
+        var league = [];
+        var leagueMap = {};
+        var knockouts = [];
+        var koMap = {};
+        matches.forEach(function (match, idx) {
+            var stage = match.stage || 'league';
+            var item = {match: match, idx: idx};
+            if (stage && stage !== 'league') {
+                var koKey = match.section || match.stage_label || stage;
+                if (!koMap[koKey]) {
+                    koMap[koKey] = {stage: stage, label: match.stage_label || match.section || 'Knockouts', matches: []};
+                    knockouts.push(koMap[koKey]);
+                }
+                koMap[koKey].matches.push(item);
+                return;
+            }
+            var key = match.section || match.group || 'Matches';
+            if (!leagueMap[key]) {
+                leagueMap[key] = {label: key, matches: []};
+                league.push(leagueMap[key]);
+            }
+            leagueMap[key].matches.push(item);
+        });
+        var cols = league.length <= 1 ? 1 : (league.length <= 4 ? league.length : 4);
+        var html = [
+            '<div class="pg-stage-banner">',
+            '<div class="pg-stage-banner-text">',
+            '<div class="pg-stage-kicker">Match Schedule</div>',
+            '<div class="pg-stage-title">' + posterEsc(payload.tournament || 'Fixture') + '</div>',
+            payload.subtitle ? '<div class="pg-stage-sub">' + posterEsc(payload.subtitle) + '</div>' : '',
+            '<div class="pg-stage-rule"></div>',
+            '</div></div>',
+            '<div class="pg-fixture-board pg-fx-poster">',
+        ];
+        if (league.length) {
+            html.push('<div class="pg-fx-poster-pools pg-fx-poster-cols-' + cols + '">');
+            league.forEach(function (pool) {
+                html.push('<section class="pg-fx-poster-pool"><header class="pg-fx-poster-pool-hd">' +
+                    posterEsc(pool.label) + '</header><div class="pg-fx-poster-pool-body">' +
+                    pool.matches.map(function (item) { return posterMatch(item.match, item.idx); }).join('') +
+                    '</div></section>');
+            });
+            html.push('</div>');
+        }
+        if (knockouts.length) {
+            html.push('<div class="pg-fx-poster-ko"><div class="pg-fx-poster-ko-title"><span>Knockouts</span></div>');
+            knockouts.forEach(function (stage) {
+                html.push('<section class="pg-fx-poster-ko-stage is-' + posterEsc(stage.stage || 'knockout') + '">' +
+                    '<div class="pg-fx-poster-ko-label"><span class="pg-fx-poster-trophy" aria-hidden="true"></span><span>' +
+                    posterEsc(stage.label) + '</span></div><div class="pg-fx-poster-ko-matches">' +
+                    stage.matches.map(function (item) { return posterMatch(item.match, item.idx); }).join('') +
+                    '</div></section>');
+            });
+            html.push('</div>');
+        }
+        html.push('</div>');
+        html.push('<div class="pg-stage-foot"><span class="pg-stage-foot-lbl">Powered by</span>' +
+            '<img class="pg-stage-foot-logo" src="/auction_module/static/src/assets/images/logo.svg" alt="AuctionChamp"/></div>');
+        return html.join('');
+    }
+
     // ── Snapshot / download ───────────────────────────────────────────────────
     document.addEventListener('click', function (e) {
         var btn = e.target.closest('.o_take_fixture_snapshot');
@@ -273,10 +408,11 @@
             return;
         }
 
+        var payload = getPayload() || {};
         var clone = document.createElement('div');
-        clone.style.cssText = 'position:fixed;top:0;left:-99999px;width:980px;padding:28px;background:' + DARK + ';display:block;z-index:-9999;box-sizing:border-box;font-family:Segoe UI,Arial,sans-serif;';
-        clone.innerHTML = container.outerHTML;
-        clone.querySelectorAll('[draggable]').forEach(function (el) { el.removeAttribute('draggable'); });
+        clone.className = 'pg-stage pg-stage-fixture-landscape';
+        clone.style.cssText = 'position:fixed;top:0;left:-99999px;z-index:-9999;';
+        clone.innerHTML = buildLandscapePoster(payload, container);
         document.body.appendChild(clone);
         void clone.offsetHeight;
 
@@ -286,7 +422,7 @@
 
         var run = function (html2canvas) {
             return html2canvas(clone, {
-                scale: 2, backgroundColor: DARK,
+                scale: 2, backgroundColor: '#06101f',
                 useCORS: true, allowTaint: true,
                 logging: false, imageTimeout: 0,
             }).then(function (canvas) {

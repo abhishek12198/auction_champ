@@ -132,10 +132,13 @@
                         <field name="knockout_break_minutes"/>
                         <field name="qualifiers_per_pool"/>
                         <field name="match_date"/>
+                        <field name="matches_per_day"/>
                     </group>
                     <p class="text-muted" style="font-size:.8rem;margin:-6px 0 10px;">
                         Default league N is <b>(teams in pool) − 1</b>.
                         Start time + match duration stamp every fixture (M1, M2…).
+                        When the tournament has several dates, set <b>Matches per Day</b>.
+                        Those tournament dates are used in order, and each match date and time can still be edited after generate.
                         Knockouts append as placeholders after league matches.
                         Existing saved fixtures on the tournament are not changed until you generate and save again.
                         <br/>

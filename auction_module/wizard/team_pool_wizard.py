@@ -118,6 +118,12 @@ class TeamPoolWizard(models.TransientModel):
         string='Match Day',
         help='Optional first calendar day for the schedule. Times past midnight roll to the next day.',
     )
+    matches_per_day = fields.Integer(
+        string='Matches per Day',
+        default=0,
+        help='How many matches to place on each tournament date. '
+             'Required when the tournament has more than one date.',
+    )
     enable_quarter_final = fields.Boolean(string='Quarter Finals', default=False)
     enable_semi_final = fields.Boolean(string='Semi Finals', default=False)
     enable_final = fields.Boolean(string='Final', default=False)
@@ -175,6 +181,7 @@ class TeamPoolWizard(models.TransientModel):
                 ('match_gap_minutes', 'int4'),
                 ('knockout_break_minutes', 'int4'),
                 ('match_date', 'date'),
+                ('matches_per_day', 'int4'),
                 ('enable_quarter_final', 'bool'),
                 ('enable_semi_final', 'bool'),
                 ('enable_final', 'bool'),
@@ -950,17 +957,79 @@ class TeamPoolWizard(models.TransientModel):
         minutes = int(minutes or 0) % (24 * 60)
         return '%02d:%02d' % (minutes // 60, minutes % 60)
 
-    def _format_time_label(self, minutes, day_offset=0):
+    def _format_time_label(self, minutes, day_offset=0, match_date=False):
         minutes = int(minutes or 0) % (24 * 60)
         hour24 = minutes // 60
         minute = minutes % 60
         suffix = 'AM' if hour24 < 12 else 'PM'
         hour12 = hour24 % 12 or 12
         label = '%d:%02d %s' % (hour12, minute, suffix)
+        date_label = self._format_match_date_label(match_date)
+        if date_label:
+            return '%s · %s' % (date_label, label)
         day_offset = int(day_offset or 0)
         if day_offset > 0:
             label = 'Day %d · %s' % (day_offset + 1, label)
         return label
+
+    def _format_match_date_label(self, match_date):
+        iso = self._normalize_schedule_date(match_date)
+        if not iso:
+            return ''
+        try:
+            return fields.Date.from_string(iso).strftime('%d %b')
+        except Exception:
+            return iso
+
+    def _normalize_schedule_date(self, value):
+        if not value:
+            return False
+        if not isinstance(value, str):
+            try:
+                value = fields.Date.to_string(value)
+            except Exception:
+                return False
+        raw = str(value).strip()[:10]
+        try:
+            fields.Date.from_string(raw)
+        except Exception:
+            return False
+        return raw
+
+    def _parse_schedule_dates(self, raw):
+        dates = []
+        seen = set()
+        if isinstance(raw, str):
+            raw = [part.strip() for part in raw.replace(';', ',').split(',')]
+        for item in raw or []:
+            iso = self._normalize_schedule_date(item)
+            if iso and iso not in seen:
+                seen.add(iso)
+                dates.append(iso)
+        return sorted(dates)
+
+    def _schedule_tournament(self):
+        if not self:
+            return self.env['auction.tournament']
+        self.ensure_one()
+        tournament = self.team_ids[:1].tournament_id
+        if tournament:
+            return tournament
+        try:
+            return self._client_current_tournament()
+        except Exception:
+            return self.env['auction.tournament']
+
+    def _date_plus_days(self, iso, days):
+        iso = self._normalize_schedule_date(iso)
+        if not iso:
+            return False
+        try:
+            base = fields.Date.from_string(iso)
+        except Exception:
+            return False
+        from datetime import timedelta
+        return fields.Date.to_string(base + timedelta(days=int(days or 0)))
 
     def _placeholder_team(self, name):
         name = (name or 'TBD').strip() or 'TBD'
@@ -983,6 +1052,7 @@ class TeamPoolWizard(models.TransientModel):
                 'gap_minutes': getattr(self, 'match_gap_minutes', None) or 0,
                 'knockout_break_minutes': getattr(self, 'knockout_break_minutes', None) or 0,
                 'match_date': getattr(self, 'match_date', None) or False,
+                'matches_per_day': getattr(self, 'matches_per_day', None) or 0,
                 'enable_quarter_final': getattr(self, 'enable_quarter_final', False),
                 'enable_semi_final': getattr(self, 'enable_semi_final', False),
                 'enable_final': getattr(self, 'enable_final', False),
@@ -992,18 +1062,34 @@ class TeamPoolWizard(models.TransientModel):
         gap = max(0, int(src.get('gap_minutes') or 0))
         ko_break = max(0, int(src.get('knockout_break_minutes') or 0))
         qualifiers = max(1, int(src.get('qualifiers_per_pool') or 2))
-        match_date = src.get('match_date') or False
-        if match_date and not isinstance(match_date, str):
-            try:
-                match_date = fields.Date.to_string(match_date)
-            except Exception:
-                match_date = False
+        match_date = self._normalize_schedule_date(src.get('match_date'))
+        if 'dates' in src:
+            dates = self._parse_schedule_dates(src.get('dates'))
+        else:
+            dates = []
+            tournament = self[:1]._schedule_tournament() if self else False
+            if tournament:
+                dates = [
+                    fields.Date.to_string(d)
+                    for d in tournament._iter_tournament_dates()
+                    if d
+                ]
+        if not dates and match_date:
+            dates = [match_date]
+        if dates and not match_date:
+            match_date = dates[0]
+        try:
+            matches_per_day = max(0, int(src.get('matches_per_day') or 0))
+        except (TypeError, ValueError):
+            matches_per_day = 0
         return {
             'start_time': self._format_hhmm(self._parse_hhmm(src.get('start_time') or '08:00')),
             'duration_minutes': duration,
             'gap_minutes': gap,
             'knockout_break_minutes': ko_break,
             'match_date': match_date or False,
+            'dates': dates,
+            'matches_per_day': matches_per_day,
             'enable_quarter_final': bool(src.get('enable_quarter_final')),
             'enable_semi_final': bool(src.get('enable_semi_final')),
             'enable_final': bool(src.get('enable_final')),
@@ -1108,14 +1194,81 @@ class TeamPoolWizard(models.TransientModel):
 
         return out
 
+    def _stamp_scheduled_match(self, match, minutes, day_offset, match_date=False):
+        stage = match.get('stage') or 'league'
+        match['stage'] = stage
+        match['stage_label'] = match.get('stage_label') or _FX_STAGE_LABELS.get(
+            stage, 'League'
+        )
+        match['time_minutes'] = int(minutes)
+        match['day_offset'] = int(day_offset or 0)
+        match['time'] = self._format_hhmm(minutes)
+        if match_date:
+            match['match_date'] = match_date
+        elif 'match_date' in match and not match_date:
+            match.pop('match_date', None)
+        match['time_label'] = self._format_time_label(
+            minutes, day_offset, match.get('match_date')
+        )
+        return match
+
+    def _assign_match_times_by_dates(self, matches, schedule):
+        """Place up to matches_per_day fixtures on each configured date."""
+        dates = schedule.get('dates') or []
+        per_day = int(schedule.get('matches_per_day') or 0)
+        if per_day < 1:
+            raise UserError(
+                'Enter matches per day so the fixture can be placed on each tournament date.'
+            )
+        if not dates:
+            raise UserError('Add at least one match date before generating the fixture.')
+        needed = len(matches or [])
+        capacity = len(dates) * per_day
+        if needed > capacity:
+            raise UserError(
+                '%d matches need more room than %d date(s) × %d matches per day. '
+                'Add a date or increase matches per day.'
+                % (needed, len(dates), per_day)
+            )
+        step = schedule['duration_minutes'] + schedule['gap_minutes']
+        ko_break = schedule['knockout_break_minutes']
+        start = self._parse_hhmm(schedule['start_time'])
+        idx = 0
+        for day_i, match_date in enumerate(dates):
+            t = start
+            prev_stage = None
+            placed = 0
+            while idx < needed and placed < per_day:
+                match = matches[idx]
+                stage = match.get('stage') or 'league'
+                if prev_stage == 'league' and stage != 'league' and ko_break:
+                    t += ko_break
+                if t >= 24 * 60:
+                    raise UserError(
+                        'Matches on %s run past midnight. '
+                        'Reduce matches per day, shorten the match time, or start earlier.'
+                        % match_date
+                    )
+                self._stamp_scheduled_match(match, t, day_i, match_date)
+                t += step
+                prev_stage = stage
+                idx += 1
+                placed += 1
+        return matches
+
     def _assign_match_times(self, matches, schedule):
         """Stamp sequential times onto matches. Safe no-op on empty list."""
         schedule = self._normalize_schedule(schedule)
+        dates = schedule.get('dates') or []
+        per_day = int(schedule.get('matches_per_day') or 0)
+        if dates and (per_day > 0 or len(dates) > 1):
+            return self._assign_match_times_by_dates(matches, schedule)
         step = schedule['duration_minutes'] + schedule['gap_minutes']
         t = self._parse_hhmm(schedule['start_time'])
         day = 0
         prev_stage = None
         ko_break = schedule['knockout_break_minutes']
+        base_date = schedule.get('match_date') or (dates[0] if dates else False)
         for match in matches or []:
             stage = match.get('stage') or 'league'
             if (
@@ -1127,14 +1280,8 @@ class TeamPoolWizard(models.TransientModel):
             while t >= 24 * 60:
                 t -= 24 * 60
                 day += 1
-            match['stage'] = stage
-            match['stage_label'] = match.get('stage_label') or _FX_STAGE_LABELS.get(
-                stage, 'League'
-            )
-            match['time_minutes'] = int(t)
-            match['day_offset'] = int(day)
-            match['time'] = self._format_hhmm(t)
-            match['time_label'] = self._format_time_label(t, day)
+            match_date = self._date_plus_days(base_date, day) if base_date else False
+            self._stamp_scheduled_match(match, t, day, match_date)
             t += step
             prev_stage = stage
         return matches
@@ -1164,7 +1311,7 @@ class TeamPoolWizard(models.TransientModel):
         # Optional newer fields — only stored when present so old readers stay fine
         for key in (
             'stage', 'stage_label', 'time', 'time_label',
-            'time_minutes', 'day_offset',
+            'time_minutes', 'day_offset', 'match_date',
         ):
             if match.get(key) not in (None, False, ''):
                 row[key] = match.get(key)
@@ -1383,7 +1530,7 @@ class TeamPoolWizard(models.TransientModel):
                     m.get('stage_label')
                     or _FX_STAGE_LABELS.get(stage, 'League')
                 )
-            for key in ('time', 'time_label', 'time_minutes', 'day_offset'):
+            for key in ('time', 'time_label', 'time_minutes', 'day_offset', 'match_date'):
                 if m.get(key) not in (None, False, ''):
                     row[key] = m.get(key)
             matches.append(row)
@@ -1473,6 +1620,11 @@ class TeamPoolWizard(models.TransientModel):
                     '/web/image/auction.tournament/%s/logo' % tournament.id
                     if tournament and tournament.logo else False
                 ),
+                'dates': [
+                    fields.Date.to_string(d)
+                    for d in (tournament._iter_tournament_dates() if tournament else [])
+                    if d
+                ],
             },
             'teams': [self._client_team_payload(t) for t in teams],
             'default_pool_count': default_pool_count,
@@ -1917,6 +2069,7 @@ class TeamPoolWizard(models.TransientModel):
             'match_duration_minutes': int(sched.get('duration_minutes') or 30),
             'match_gap_minutes': int(sched.get('gap_minutes') or 0),
             'knockout_break_minutes': int(sched.get('knockout_break_minutes') or 0),
+            'matches_per_day': int(sched.get('matches_per_day') or 0),
             'enable_quarter_final': bool(sched.get('enable_quarter_final')),
             'enable_semi_final': bool(sched.get('enable_semi_final')),
             'enable_final': bool(sched.get('enable_final')),

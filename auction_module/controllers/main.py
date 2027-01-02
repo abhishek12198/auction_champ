@@ -5708,7 +5708,7 @@ class Auction(http.Controller):
                 # Optional schedule fields — legacy fixtures simply omit these
                 for key in (
                     'stage', 'stage_label', 'time', 'time_label',
-                    'time_minutes', 'day_offset',
+                    'time_minutes', 'day_offset', 'match_date',
                 ):
                     if match.get(key) not in (None, False, ''):
                         row[key] = match.get(key)

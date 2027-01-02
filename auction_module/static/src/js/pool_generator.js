@@ -53,11 +53,16 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             'change .pg-sched-gap': '_onScheduleField',
             'change .pg-sched-ko-break': '_onScheduleField',
             'change .pg-sched-date': '_onScheduleField',
+            'change .pg-sched-per-day': '_onScheduleField',
             'change .pg-sched-qualifiers': '_onScheduleField',
+            'click .pg-date-add': '_onAddFixtureDate',
+            'click .pg-date-remove': '_onRemoveFixtureDate',
+            'click .pg-date-reset': '_onResetFixtureDates',
             'change .pg-ko-qf': '_onKnockoutToggle',
             'change .pg-ko-sf': '_onKnockoutToggle',
             'change .pg-ko-final': '_onKnockoutToggle',
             'change .pg-fx-time': '_onMatchTimeChange',
+            'change .pg-fx-date': '_onMatchDateChange',
         },
 
         init: function (parent, action) {
@@ -90,6 +95,8 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                 matchGap: 0,
                 knockoutBreak: 0,
                 matchDate: '',
+                fixtureDates: [],
+                matchesPerDay: 0,
                 enableQF: false,
                 enableSF: false,
                 enableFinal: false,
@@ -141,6 +148,9 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             this.state.reserveSearch = '';
             this.state.poolSizes = [];
             this.state._poolSizeKey = '';
+            this.state.fixtureDates = this._tournamentDates();
+            this.state.matchesPerDay = 0;
+            this.state.matchDate = this.state.fixtureDates[0] || '';
             this._applySavedState(data);
             if (!this.state.fixtureType) {
                 this.state.fixtureType = 'pool_rr';
@@ -281,25 +291,85 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                 this.state.knockoutBreak = Math.max(0, parseInt(sched.knockout_break_minutes, 10) || 0);
             }
             if (sched.match_date) this.state.matchDate = String(sched.match_date);
+            if (Array.isArray(sched.dates) && sched.dates.length) {
+                this.state.fixtureDates = this._normalizeDates(sched.dates);
+            }
+            if (sched.matches_per_day != null) {
+                this.state.matchesPerDay = Math.max(0, parseInt(sched.matches_per_day, 10) || 0);
+            }
             this.state.enableQF = !!sched.enable_quarter_final;
             this.state.enableSF = !!sched.enable_semi_final;
             this.state.enableFinal = !!sched.enable_final;
             if (sched.qualifiers_per_pool) {
                 this.state.qualifiersPerPool = Math.max(1, parseInt(sched.qualifiers_per_pool, 10) || 2);
             }
-            if (this.state.matchGap || this.state.knockoutBreak || this.state.matchDate ||
+            if (this.state.matchGap || this.state.knockoutBreak ||
                 this.state.enableQF || this.state.enableSF || this.state.enableFinal) {
                 this.state.showMoreOptions = true;
             }
         },
 
+        _normalizeDates: function (raw) {
+            var seen = {};
+            var out = [];
+            (raw || []).forEach(function (item) {
+                var iso = String(item || '').slice(0, 10);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || seen[iso]) return;
+                seen[iso] = true;
+                out.push(iso);
+            });
+            out.sort();
+            return out;
+        },
+        _tournamentDates: function () {
+            return this._normalizeDates((this.state.tournament && this.state.tournament.dates) || []);
+        },
+        _formatMatchDateLabel: function (iso) {
+            var raw = String(iso || '').slice(0, 10);
+            var m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!m) return '';
+            var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            var month = months[(parseInt(m[2], 10) || 1) - 1] || m[2];
+            return String(parseInt(m[3], 10)) + ' ' + month;
+        },
+        _datePlusDays: function (iso, days) {
+            var raw = String(iso || '').slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return '';
+            var d = new Date(raw + 'T00:00:00');
+            if (isNaN(d.getTime())) return '';
+            d.setDate(d.getDate() + (parseInt(days, 10) || 0));
+            var y = d.getFullYear();
+            var mo = d.getMonth() + 1;
+            var day = d.getDate();
+            return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (day < 10 ? '0' : '') + day;
+        },
+        _usesDatePlan: function () {
+            var dates = this._normalizeDates(this.state.fixtureDates);
+            var per = Math.max(0, parseInt(this.state.matchesPerDay, 10) || 0);
+            return dates.length > 0 && per > 0;
+        },
+        _scheduleReadyError: function () {
+            var dates = this._normalizeDates(this.state.fixtureDates);
+            var per = Math.max(0, parseInt(this.state.matchesPerDay, 10) || 0);
+            if (dates.length > 1 && per < 1) {
+                return 'Enter matches per day so the fixture can be placed on each tournament date.';
+            }
+            if (per > 0 && !dates.length) {
+                return 'Add at least one match date before generating the fixture.';
+            }
+            return '';
+        },
+
         _schedulePayload: function () {
+            var dates = this._normalizeDates(this.state.fixtureDates);
             return {
                 start_time: this.state.matchStartTime || '08:00',
                 duration_minutes: Math.max(1, parseInt(this.state.matchDuration, 10) || 30),
                 gap_minutes: Math.max(0, parseInt(this.state.matchGap, 10) || 0),
                 knockout_break_minutes: Math.max(0, parseInt(this.state.knockoutBreak, 10) || 0),
-                match_date: this.state.matchDate || false,
+                match_date: dates[0] || this.state.matchDate || false,
+                dates: dates,
+                matches_per_day: Math.max(0, parseInt(this.state.matchesPerDay, 10) || 0),
                 enable_quarter_final: !!this.state.enableQF,
                 enable_semi_final: !!this.state.enableSF,
                 enable_final: !!this.state.enableFinal,
@@ -323,13 +393,15 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi;
         },
 
-        _formatTimeLabel: function (minutes, dayOffset) {
+        _formatTimeLabel: function (minutes, dayOffset, matchDate) {
             var t = ((parseInt(minutes, 10) || 0) % (24 * 60) + (24 * 60)) % (24 * 60);
             var h24 = Math.floor(t / 60);
             var mi = t % 60;
             var suffix = h24 < 12 ? 'AM' : 'PM';
             var h12 = h24 % 12 || 12;
             var label = h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + suffix;
+            var dateLabel = this._formatMatchDateLabel(matchDate);
+            if (dateLabel) return dateLabel + ' · ' + label;
             dayOffset = parseInt(dayOffset, 10) || 0;
             if (dayOffset > 0) label = 'Day ' + (dayOffset + 1) + ' · ' + label;
             return label;
@@ -347,11 +419,44 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             });
         },
 
-        _stampMatchTime: function (match, minutes, dayOffset) {
+        _stampMatchTime: function (match, minutes, dayOffset, matchDate) {
             match.time_minutes = minutes;
             match.day_offset = dayOffset || 0;
             match.time = this._formatHHMM(minutes);
-            match.time_label = this._formatTimeLabel(minutes, dayOffset);
+            if (matchDate) match.match_date = matchDate;
+            match.time_label = this._formatTimeLabel(minutes, dayOffset, match.match_date);
+        },
+
+        _repackFixtureByDates: function () {
+            var matches = (this.state.fixture && this.state.fixture.matches) || [];
+            if (!matches.length || !this._fixtureHasTimes()) return;
+            var dates = this._normalizeDates(this.state.fixtureDates);
+            var per = Math.max(0, parseInt(this.state.matchesPerDay, 10) || 0);
+            if (!dates.length) return;
+            if (per < 1) per = Math.max(1, matches.length);
+            var step = this._matchStepMinutes();
+            var koBreak = Math.max(0, parseInt(this.state.knockoutBreak, 10) || 0);
+            var start = this._parseTimeToMinutes(this.state.matchStartTime || '08:00');
+            var idx = 0;
+            for (var dayI = 0; dayI < dates.length && idx < matches.length; dayI++) {
+                var t = start;
+                var prevStage = null;
+                var placed = 0;
+                var lastDate = dayI === dates.length - 1;
+                while (idx < matches.length && (placed < per || lastDate)) {
+                    var match = matches[idx];
+                    var stage = match.stage || 'league';
+                    if (prevStage === 'league' && stage !== 'league' && koBreak) {
+                        t += koBreak;
+                    }
+                    while (t >= 24 * 60) t -= 24 * 60;
+                    this._stampMatchTime(match, t, dayI, dates[dayI]);
+                    t += step;
+                    prevStage = stage;
+                    idx += 1;
+                    placed += 1;
+                }
+            }
         },
 
         _cascadeTimesFrom: function (fromIdx) {
@@ -366,20 +471,28 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             if (cur.time_minutes == null) return;
             var t = parseInt(cur.time_minutes, 10) || 0;
             var day = parseInt(cur.day_offset, 10) || 0;
-            this._stampMatchTime(cur, t, day);
+            var sameDate = cur.match_date || '';
+            var datePlan = this._usesDatePlan() && !!sameDate;
+            var startDay = day;
+            this._stampMatchTime(cur, t, day, sameDate || undefined);
             t += step;
             var prevStage = cur.stage || 'league';
+            var baseDate = sameDate || this.state.matchDate || (this.state.fixtureDates && this.state.fixtureDates[0]) || '';
             for (var i = fromIdx + 1; i < matches.length; i++) {
                 var m = matches[i];
+                if (datePlan && (m.match_date || '') !== sameDate) continue;
                 var stage = m.stage || 'league';
                 if (prevStage === 'league' && stage !== 'league' && koBreak) {
                     t += koBreak;
                 }
                 while (t >= 24 * 60) {
                     t -= 24 * 60;
-                    day += 1;
+                    if (!datePlan) day += 1;
                 }
-                this._stampMatchTime(m, t, day);
+                var matchDate = datePlan
+                    ? sameDate
+                    : (baseDate ? this._datePlusDays(baseDate, day - startDay) : (m.match_date || ''));
+                this._stampMatchTime(m, t, day, matchDate || undefined);
                 t += step;
                 prevStage = stage;
             }
@@ -389,12 +502,17 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             var matches = (this.state.fixture && this.state.fixture.matches) || [];
             if (!matches.length) return;
             if (!this._fixtureHasTimes()) return;
+            if (this._usesDatePlan()) {
+                this._repackFixtureByDates();
+                return;
+            }
             var first = matches[0];
             var start = first.time_minutes != null
                 ? parseInt(first.time_minutes, 10)
                 : this._parseTimeToMinutes(first.time || this.state.matchStartTime || '08:00');
             first.day_offset = parseInt(first.day_offset, 10) || 0;
-            this._stampMatchTime(first, start, first.day_offset);
+            var baseDate = first.match_date || this.state.matchDate || '';
+            this._stampMatchTime(first, start, first.day_offset, baseDate || undefined);
             this._cascadeTimesFrom(0);
         },
 
@@ -1219,6 +1337,56 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             ].join('');
         },
 
+        _dateConfigurerHtml: function () {
+            var dates = this._normalizeDates(this.state.fixtureDates);
+            var tournamentDates = this._tournamentDates();
+            var perDay = Math.max(0, parseInt(this.state.matchesPerDay, 10) || 0);
+            var chips = dates.map(function (iso) {
+                return '<span class="pg-date-chip">' +
+                    '<span>' + esc(iso) + '</span>' +
+                    '<button type="button" class="pg-date-remove" data-date="' + esc(iso) +
+                    '" title="Remove date" aria-label="Remove ' + esc(iso) + '">×</button>' +
+                    '</span>';
+            }).join('');
+            if (!chips) {
+                chips = '<span class="pg-date-empty">No match dates yet. Add the tournament dates below.</span>';
+            }
+            var hint = dates.length > 1
+                ? 'Matches are placed on these dates in order. Set matches per day, then generate.'
+                : 'These dates come from the tournament. Add more dates or set matches per day if the event spans several days.';
+            if (perDay > 0 && dates.length) {
+                hint += ' Capacity: ' + (dates.length * perDay) + ' matches.';
+            }
+            var sameAsTournament = dates.join(',') === tournamentDates.join(',');
+            return [
+                '<div class="pg-date-config">',
+                '<div class="pg-date-config-hd">',
+                '<div class="pg-field-label">Match dates</div>',
+                sameAsTournament ? '' : '<button type="button" class="pg-date-reset">Use tournament dates</button>',
+                '</div>',
+                '<div class="pg-date-list">' + chips + '</div>',
+                '<div class="pg-schedule-row pg-date-config-row">',
+                '<div class="pg-outside-field">',
+                '<label class="pg-field-label">Add a date</label>',
+                '<div class="pg-date-add-row">',
+                '<input class="pg-input pg-date-new" type="date"/>',
+                '<button type="button" class="pg-btn pg-btn-ghost pg-date-add">Add</button>',
+                '</div>',
+                '</div>',
+                '<div class="pg-outside-field">',
+                '<label class="pg-field-label">Matches per day' +
+                    (dates.length > 1 ? ' <span class="pg-date-req">required</span>' : '') +
+                    '</label>',
+                '<input class="pg-input pg-sched-per-day" type="number" min="0" inputmode="numeric" value="' +
+                    esc(perDay || '') + '" placeholder="e.g. 6"/>',
+                '</div>',
+                '</div>',
+                '<p class="pg-panel-hint">' + hint +
+                    ' After generate, each match date and time can still be edited.</p>',
+                '</div>',
+            ].join('');
+        },
+
         _renderFixture: function () {
             var self = this;
             if (!this.state.structure) {
@@ -1276,8 +1444,9 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                 '<div class="pg-fx-guide-title">Quick guide</div>',
                 '<ul>',
                 '<li>Set <b>Matches per team</b>, <b>start time</b>, and <b>match duration</b>, then Generate.</li>',
+                '<li>Tournament dates are filled in automatically. Set <b>Matches per day</b> for multi-day events.</li>',
                 '<li>Turn on Quarter / Semi / Final only if you need knockouts after the league.</li>',
-                '<li>After generate, edit any match time — later matches shift automatically.</li>',
+                '<li>After generate, edit any match date or time. Time edits shift later matches on the same date.</li>',
                 '<li>Already saved fixtures stay unchanged until you Generate and Save again.</li>',
                 '</ul>',
                 '</div>',
@@ -1297,6 +1466,8 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                 '</div>',
                 '</div>',
             ].join('');
+
+            var dateConfigurer = this._dateConfigurerHtml();
 
             var koRow = [
                 '<div class="pg-ko-row" role="group" aria-label="Knockout stages">',
@@ -1336,13 +1507,8 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                     '<input class="pg-input pg-sched-qualifiers" type="number" min="1" inputmode="numeric" value="' +
                         esc(this.state.qualifiersPerPool || 2) + '"/>',
                     '</div>',
-                    '<div class="pg-outside-field">',
-                    '<label class="pg-field-label">Match day (optional)</label>',
-                    '<input class="pg-input pg-sched-date" type="date" value="' +
-                        esc(this.state.matchDate || '') + '"/>',
                     '</div>',
-                    '</div>',
-                    '<p class="pg-panel-hint" style="margin-top:6px">Past midnight rolls to the next day automatically. Knockout slots use placeholders (e.g. 1st Pool A) until results are known.</p>',
+                    '<p class="pg-panel-hint" style="margin-top:6px">Knockout slots use placeholders (e.g. 1st Pool A) until results are known.</p>',
                     '</div>',
                 ].join('');
             }
@@ -1350,7 +1516,7 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             var board = '';
             if (this.state.fixture && this.state.fixture.matches) {
                 var timeHint = this._fixtureHasTimes()
-                    ? 'Change any match time — later matches shift automatically. '
+                    ? 'Change any match date or time. Time edits shift later matches on the same date. '
                     : '';
                 board = [
                     '<div class="pg-toolbar" style="margin-top:8px">',
@@ -1383,6 +1549,7 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                 '<div class="pg-fixture-types">' + types + '</div>',
                 outside,
                 scheduleRow,
+                dateConfigurer,
                 '<div class="pg-field-label" style="margin-top:10px">Knockout stages</div>',
                 koRow,
                 more,
@@ -1814,9 +1981,57 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                 this.state.knockoutBreak = Math.max(0, parseInt(el.value, 10) || 0);
             } else if (el.classList.contains('pg-sched-date')) {
                 this.state.matchDate = el.value || '';
+            } else if (el.classList.contains('pg-sched-per-day')) {
+                this.state.matchesPerDay = Math.max(0, parseInt(el.value, 10) || 0);
             } else if (el.classList.contains('pg-sched-qualifiers')) {
                 this.state.qualifiersPerPool = Math.max(1, parseInt(el.value, 10) || 2);
             }
+        },
+        _onAddFixtureDate: function () {
+            var input = this.el.querySelector('.pg-date-new');
+            var iso = input && input.value ? String(input.value).slice(0, 10) : '';
+            if (!iso) {
+                this._toast('Pick a date to add');
+                return;
+            }
+            this.state.fixtureDates = this._normalizeDates((this.state.fixtureDates || []).concat([iso]));
+            this.state.matchDate = this.state.fixtureDates[0] || '';
+            this._render();
+        },
+        _onRemoveFixtureDate: function (ev) {
+            var iso = ev.currentTarget.getAttribute('data-date') || '';
+            this.state.fixtureDates = this._normalizeDates(this.state.fixtureDates).filter(function (d) {
+                return d !== iso;
+            });
+            this.state.matchDate = this.state.fixtureDates[0] || '';
+            this._render();
+        },
+        _onResetFixtureDates: function () {
+            this.state.fixtureDates = this._tournamentDates();
+            this.state.matchDate = this.state.fixtureDates[0] || '';
+            this._render();
+        },
+        _onMatchDateChange: function (ev) {
+            var idx = parseInt(ev.currentTarget.getAttribute('data-idx'), 10);
+            var matches = (this.state.fixture && this.state.fixture.matches) || [];
+            if (isNaN(idx) || idx < 0 || idx >= matches.length) return;
+            var value = ev.currentTarget.value || '';
+            var match = matches[idx];
+            var minutes = match.time_minutes != null
+                ? parseInt(match.time_minutes, 10)
+                : this._parseTimeToMinutes(match.time || this.state.matchStartTime || '08:00');
+            var day = parseInt(match.day_offset, 10) || 0;
+            if (value) {
+                match.match_date = value;
+            } else {
+                delete match.match_date;
+            }
+            this._stampMatchTime(match, minutes, day, value || undefined);
+            if (this.state.fixture) {
+                this.state.fixture.schedule = this._schedulePayload();
+            }
+            var board = this.el.querySelector('#pg-fixture-board');
+            if (board) this._paintFixtureBoard(board, {editable: true});
         },
         _onKnockoutToggle: function (ev) {
             var el = ev.currentTarget;
@@ -1844,6 +2059,11 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             if (this.state.revealing) return;
             if (!this.state.structure) {
                 this._toast('Generate pools first');
+                return;
+            }
+            var scheduleError = this._scheduleReadyError();
+            if (scheduleError) {
+                Dialog.alert(this, scheduleError);
                 return;
             }
             this._showRevealLoading('fixtures');
@@ -1966,6 +2186,145 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             var board = this.el.querySelector('#pg-fixture-board');
             if (!board || !this.state.fixture) return;
             this._paintFixtureBoard(board, {editable: true});
+        },
+
+        _posterWhenParts: function (match) {
+            match = match || {};
+            var date = match.match_date ? this._formatMatchDateLabel(match.match_date) : '';
+            var time = '';
+            if (match.time_minutes != null || match.time) {
+                var minutes = match.time_minutes != null
+                    ? parseInt(match.time_minutes, 10)
+                    : this._parseTimeToMinutes(match.time);
+                var t = ((minutes || 0) % (24 * 60) + (24 * 60)) % (24 * 60);
+                var h24 = Math.floor(t / 60);
+                var mi = t % 60;
+                time = (h24 % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (h24 < 12 ? 'AM' : 'PM');
+            }
+            if ((!date || !time) && match.time_label) {
+                var bits = String(match.time_label).split('·');
+                if (bits.length > 1) {
+                    if (!date) date = bits[0].replace(/^Day\s+\d+\s*$/i, '').trim();
+                    if (!time) time = bits[bits.length - 1].trim();
+                } else if (!time) {
+                    time = String(match.time_label).trim();
+                }
+            }
+            return {date: date, time: time};
+        },
+        _posterTeamHtml: function (team) {
+            team = team || {};
+            var logo;
+            if (team.logo_url) {
+                logo = '<img class="pg-fx-poster-logo" src="' + esc(team.logo_url) + '" alt=""/>';
+            } else if (team.logo) {
+                logo = '<img class="pg-fx-poster-logo" src="data:image/png;base64,' + team.logo + '" alt=""/>';
+            } else {
+                logo = '<span class="pg-fx-poster-logo-ph">' + esc(team.initials || '?') + '</span>';
+            }
+            return '<span class="pg-fx-poster-team">' + logo +
+                '<span class="pg-fx-poster-name">' + esc(team.name || 'TBD') + '</span></span>';
+        },
+        _posterMatchHtml: function (match, idx) {
+            var when = this._posterWhenParts(match);
+            var whenHtml = '';
+            if (when.date || when.time) {
+                whenHtml = '<span class="pg-fx-poster-when">' +
+                    '<span class="pg-fx-poster-cal" aria-hidden="true"></span>' +
+                    '<span>' +
+                    (when.date ? '<b>' + esc(when.date) + '</b>' : '') +
+                    (when.time ? '<i>' + esc(when.time) + '</i>' : '') +
+                    '</span></span>';
+            }
+            return '<div class="pg-fx-poster-match">' +
+                '<span class="pg-fx-poster-n">M' + (idx + 1) + '</span>' +
+                this._posterTeamHtml(match.team_a) +
+                '<span class="pg-fx-poster-vs">VS</span>' +
+                this._posterTeamHtml(match.team_b) +
+                whenHtml +
+                '</div>';
+        },
+        _fixturePosterGroups: function (matches) {
+            var league = [];
+            var leagueMap = {};
+            var knockouts = [];
+            var koMap = {};
+            (matches || []).forEach(function (match, idx) {
+                var stage = match.stage || 'league';
+                var item = {match: match, idx: idx};
+                if (stage && stage !== 'league') {
+                    var koKey = match.section || match.stage_label || stage;
+                    if (!koMap[koKey]) {
+                        koMap[koKey] = {
+                            key: koKey,
+                            stage: stage,
+                            label: match.stage_label || match.section || 'Knockouts',
+                            matches: [],
+                        };
+                        knockouts.push(koMap[koKey]);
+                    }
+                    koMap[koKey].matches.push(item);
+                    return;
+                }
+                var key = match.section || match.group || 'Matches';
+                if (!leagueMap[key]) {
+                    leagueMap[key] = {key: key, label: key, matches: []};
+                    league.push(leagueMap[key]);
+                }
+                leagueMap[key].matches.push(item);
+            });
+            return {league: league, knockouts: knockouts};
+        },
+        _fixturePosterCols: function (count) {
+            count = parseInt(count, 10) || 0;
+            if (count <= 1) return 1;
+            if (count <= 4) return count;
+            return 4;
+        },
+        _paintFixturePoster: function (board) {
+            var self = this;
+            var matches = (this.state.fixture && this.state.fixture.matches) || [];
+            board.innerHTML = '';
+            board.classList.add('pg-fx-poster');
+            if (!matches.length) return;
+            var groups = this._fixturePosterGroups(matches);
+            if (groups.league.length) {
+                var cols = this._fixturePosterCols(groups.league.length);
+                var grid = document.createElement('div');
+                grid.className = 'pg-fx-poster-pools pg-fx-poster-cols-' + cols;
+                groups.league.forEach(function (pool) {
+                    var card = document.createElement('section');
+                    card.className = 'pg-fx-poster-pool';
+                    card.innerHTML = '<header class="pg-fx-poster-pool-hd">' + esc(pool.label) + '</header>' +
+                        '<div class="pg-fx-poster-pool-body">' +
+                        pool.matches.map(function (item) {
+                            return self._posterMatchHtml(item.match, item.idx);
+                        }).join('') +
+                        '</div>';
+                    grid.appendChild(card);
+                });
+                board.appendChild(grid);
+            }
+            if (groups.knockouts.length) {
+                var koWrap = document.createElement('div');
+                koWrap.className = 'pg-fx-poster-ko';
+                koWrap.innerHTML = '<div class="pg-fx-poster-ko-title"><span>Knockouts</span></div>';
+                groups.knockouts.forEach(function (stage) {
+                    var block = document.createElement('section');
+                    block.className = 'pg-fx-poster-ko-stage is-' + (stage.stage || 'knockout');
+                    block.innerHTML =
+                        '<div class="pg-fx-poster-ko-label">' +
+                        '<span class="pg-fx-poster-trophy" aria-hidden="true"></span>' +
+                        '<span>' + esc(stage.label) + '</span></div>' +
+                        '<div class="pg-fx-poster-ko-matches">' +
+                        stage.matches.map(function (item) {
+                            return self._posterMatchHtml(item.match, item.idx);
+                        }).join('') +
+                        '</div>';
+                    koWrap.appendChild(block);
+                });
+                board.appendChild(koWrap);
+            }
         },
 
         _paintFixtureBoard: function (board, opts) {
@@ -2093,14 +2452,23 @@ odoo.define('auction_module.PoolGenerator', function (require) {
             var hasTime = !!(match.time || match.time_label || match.time_minutes != null);
             var timeSlot = document.createElement('div');
             timeSlot.className = 'pg-fx-time-slot';
-            if (hasTime) {
+            if (hasTime || match.match_date) {
                 if (editable) {
+                    var dateInput = document.createElement('input');
+                    dateInput.type = 'date';
+                    dateInput.className = 'pg-fx-date';
+                    dateInput.dataset.idx = String(idx);
+                    dateInput.value = match.match_date || '';
+                    dateInput.title = 'Edit match date';
+                    dateInput.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
+                    timeSlot.appendChild(dateInput);
                     var timeInput = document.createElement('input');
                     timeInput.type = 'time';
                     timeInput.className = 'pg-fx-time';
                     timeInput.dataset.idx = String(idx);
                     timeInput.value = match.time || self._formatHHMM(match.time_minutes || 0);
-                    timeInput.title = 'Edit time — later matches shift';
+                    timeInput.title = 'Edit time — later matches on this date shift';
+                    timeInput.addEventListener('mousedown', function (ev) { ev.stopPropagation(); });
                     timeSlot.appendChild(timeInput);
                 } else {
                     var timeLbl = document.createElement('span');
@@ -2108,7 +2476,7 @@ odoo.define('auction_module.PoolGenerator', function (require) {
                     timeLbl.textContent = match.time_label || match.time || '';
                     timeSlot.appendChild(timeLbl);
                 }
-                if (match.day_offset) {
+                if (!match.match_date && match.day_offset) {
                     var dayEl = document.createElement('span');
                     dayEl.className = 'pg-fx-day';
                     dayEl.textContent = 'Day ' + (parseInt(match.day_offset, 10) + 1);
@@ -2295,21 +2663,21 @@ odoo.define('auction_module.PoolGenerator', function (require) {
         _buildOffscreenFixtureStage: function () {
             if (!this.state.fixture || !this.state.fixture.matches) return null;
             var wrap = document.createElement('div');
-            wrap.className = 'pg-offscreen-capture';
+            wrap.className = 'pg-offscreen-capture is-fx-landscape';
             wrap.innerHTML =
-                '<div class="pg-stage pg-stage-portrait">' +
+                '<div class="pg-stage pg-stage-fixture-landscape">' +
                 this._stageBannerHtml({
                     kicker: 'Match Schedule',
                     title: this.state.fixture.tournament || this.state.tournamentName || 'Fixture',
                     subtitle: this.state.fixture.subtitle || '',
                 }) +
-                '<div class="pg-fixture-board pg-fixture-board-vertical"></div>' +
+                '<div class="pg-fixture-board pg-fx-poster"></div>' +
                 this._stageFootHtml() +
                 '</div>';
             document.body.appendChild(wrap);
             var stage = wrap.firstElementChild;
             var board = stage.querySelector('.pg-fixture-board');
-            this._paintFixtureBoard(board, {editable: false});
+            this._paintFixturePoster(board);
             return stage;
         },
         _captureStageDataUrl: function (selector, builder) {
