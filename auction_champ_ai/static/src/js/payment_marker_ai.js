@@ -65,6 +65,14 @@
     }
 
     var validateBtn = document.getElementById('pm-validate-proofs-btn');
+    function setValidateBtn(busyNow) {
+        if (!validateBtn) return;
+        var label = validateBtn.querySelector('.pm-validate-lbl');
+        validateBtn.disabled = !!busyNow;
+        validateBtn.title = busyNow ? 'Validating…' : 'Validate proofs';
+        validateBtn.setAttribute('aria-label', validateBtn.title);
+        if (label) label.textContent = busyNow ? 'Validating…' : 'Validate proofs';
+    }
     if (validateBtn) {
         validateBtn.addEventListener('click', function () {
             if (busy) return;
@@ -78,13 +86,11 @@
                 return;
             }
             busy = true;
-            validateBtn.disabled = true;
-            validateBtn.textContent = 'Validating…';
+            setValidateBtn(true);
             toast('Validating payment screenshots…', true);
             jsonrpc(validateUrl, {}).then(function (res) {
                 busy = false;
-                validateBtn.disabled = false;
-                validateBtn.textContent = '✦ Validate proofs';
+                setValidateBtn(false);
                 if (!res || res.error) {
                     toast((res && res.error) || 'Validation failed', false);
                     return;
@@ -118,8 +124,7 @@
                 api.render(true);
             }).catch(function () {
                 busy = false;
-                validateBtn.disabled = false;
-                validateBtn.textContent = '✦ Validate proofs';
+                setValidateBtn(false);
                 toast('Validation network error', false);
             });
         });

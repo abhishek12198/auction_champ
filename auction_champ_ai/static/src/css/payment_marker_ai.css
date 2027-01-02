@@ -46,3 +46,24 @@ tr.pm-row-fake td {
     font-weight: 700;
     cursor: pointer;
 }
+
+#pm-validate-proofs-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+#pm-validate-proofs-btn .pm-validate-ico {
+    line-height: 1;
+}
+
+@media (max-width: 767px) {
+    #pm-validate-proofs-btn {
+        min-width: 32px;
+        justify-content: center;
+        padding-left: 7px;
+        padding-right: 7px;
+    }
+    #pm-validate-proofs-btn .pm-validate-lbl {
+        display: none;
+    }
+}

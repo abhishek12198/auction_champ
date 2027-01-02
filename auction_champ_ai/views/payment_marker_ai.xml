@@ -7,8 +7,9 @@
         <xpath expr="//div[contains(@class,'pm-nav-actions')]/button[@id='pm-refresh-btn']" position="after">
             <t t-if="ai_payment_proof_check">
                 <button class="pm-theme-btn" id="pm-validate-proofs-btn"
-                        title="AI-check attached payment screenshots">
-                    ✦ Validate proofs
+                        title="Validate proofs" aria-label="Validate proofs">
+                    <span class="pm-validate-ico" aria-hidden="true">✦</span>
+                    <span class="pm-validate-lbl">Validate proofs</span>
                 </button>
             </t>
         </xpath>
@@ -46,7 +47,7 @@
                 </script>
                 <link rel="stylesheet" type="text/css"
                       href="/auction_champ_ai/static/src/css/payment_marker_ai.css"/>
-                <script src="/auction_champ_ai/static/src/js/payment_marker_ai.js?v=1.7.24"/>
+                <script src="/auction_champ_ai/static/src/js/payment_marker_ai.js?v=1.7.38"/>
             </t>
         </xpath>
     </template>
