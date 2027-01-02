@@ -614,6 +614,14 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             ].join('');
         },
 
+        _scrollListTop: function () {
+            var content = this.$('.o_pm_content')[0];
+            if (content) content.scrollTop = 0;
+            var app = this.$('.o_pm_app')[0];
+            if (app) app.scrollTop = 0;
+            if (this.el) this.el.scrollTop = 0;
+        },
+
         _render: function (resetPage) {
             if (resetPage) this.S.page = 1;
             var rows = this._getFiltered();
@@ -626,6 +634,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 $empty.show();
                 this.$('#o_pm_page_lbl').text('1 / 1');
                 this.$('#o_pm_page_info').text('');
+                if (resetPage) this._scrollListTop();
                 return;
             }
             $empty.hide();
@@ -684,6 +693,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             }
             $tb.html(html.join(''));
             $cards.html(cards.join(''));
+            if (resetPage) this._scrollListTop();
         },
 
         _fakePlayers: function () {
@@ -965,12 +975,20 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             this._render(true);
         },
         _onPrevPage: function () {
-            if (this.S.page > 1) { this.S.page -= 1; this._render(false); }
+            if (this.S.page > 1) {
+                this.S.page -= 1;
+                this._render(false);
+                this._scrollListTop();
+            }
         },
         _onNextPage: function () {
             var rows = this._getFiltered();
             var pages = Math.max(1, Math.ceil(rows.length / this.S.pageSize));
-            if (this.S.page < pages) { this.S.page += 1; this._render(false); }
+            if (this.S.page < pages) {
+                this.S.page += 1;
+                this._render(false);
+                this._scrollListTop();
+            }
         },
         _onExportToggle: function (ev) {
             ev.stopPropagation();
