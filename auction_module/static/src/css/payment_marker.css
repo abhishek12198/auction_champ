@@ -694,7 +694,7 @@ body.o_pm_sidebar_collapsed .o_action_manager {
     }
     .o_pm_app .o_pm_kicker { font-size: 0.62rem; }
     .o_pm_app .o_pm_title {
-        max-width: calc(100vw - 168px);
+        max-width: calc(100vw - 128px);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -706,10 +706,13 @@ body.o_pm_sidebar_collapsed .o_action_manager {
         flex-wrap: nowrap;
         gap: 4px;
     }
-    .o_pm_app .o_pm_header .o_pm_expand_lbl,
+    .o_pm_app .o_pm_header .o_pm_expand {
+        display: none !important;
+    }
     .o_pm_app .o_pm_header .o_pm_refresh_lbl,
     .o_pm_app .o_pm_header .o_pm_export_lbl,
     .o_pm_app .o_pm_header .o_pm_theme_lbl,
+    .o_pm_app .o_pm_header .o_pm_validate_lbl,
     .o_pm_app .o_pm_header .o_pm_btn_caret {
         display: none;
     }

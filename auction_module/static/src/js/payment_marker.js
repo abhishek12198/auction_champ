@@ -103,6 +103,8 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 this.$el.addClass('o_pm_dark');
                 this.$('.o_pm_app').addClass('o_pm_dark');
             }
+            this._onExpandResize = this._onExpandResize.bind(this);
+            window.addEventListener('resize', this._onExpandResize);
             this._syncExpandUi(this.expanded);
             return Promise.resolve(result).then(function () {
                 return self._loadData();
@@ -110,14 +112,28 @@ odoo.define('auction_module.PaymentMarker', function (require) {
         },
 
         destroy: function () {
+            if (this._onExpandResize) {
+                window.removeEventListener('resize', this._onExpandResize);
+            }
             document.body.classList.remove('o_pm_sidebar_collapsed');
             this._super.apply(this, arguments);
         },
 
+        _isSmallScreen: function () {
+            return !!(window.matchMedia && window.matchMedia('(max-width: 960px)').matches);
+        },
+
+        _onExpandResize: function () {
+            this._syncExpandUi(localStorage.getItem('pm-expanded') === '1');
+        },
+
         _syncExpandUi: function (on) {
-            this.expanded = !!on;
+            var small = this._isSmallScreen();
+            this.expanded = !!on && !small;
             document.body.classList.toggle('o_pm_sidebar_collapsed', this.expanded);
-            localStorage.setItem('pm-expanded', this.expanded ? '1' : '0');
+            if (!small) {
+                localStorage.setItem('pm-expanded', this.expanded ? '1' : '0');
+            }
             this.$el.toggleClass('o_pm_expanded', this.expanded);
             // Never replace button HTML — only update label/title.
             this.$('.o_pm_expand').attr(
@@ -127,8 +143,8 @@ odoo.define('auction_module.PaymentMarker', function (require) {
             this.$('.o_pm_expand_lbl').text(this.expanded ? 'Collapse' : 'Expand');
         },
 
-        _applyExpand: function (on) {
-            this._syncExpandUi(on);
+        _applyExpand: function () {
+            this._syncExpandUi(localStorage.getItem('pm-expanded') === '1');
         },
 
         _shellHtml: function () {
@@ -154,8 +170,8 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 '        <span class="o_pm_btn_ico">↻</span>',
                 '        <span class="o_pm_refresh_lbl">Refresh</span>',
                 '      </button>',
-                '      <button type="button" class="o_pm_btn o_pm_btn_warn o_pm_validate_proofs" title="AI-check attached payment screenshots" style="display:none">',
-                '        <span class="o_pm_btn_ico">✦</span>',
+                '      <button type="button" class="o_pm_btn o_pm_btn_warn o_pm_validate_proofs" title="Validate proofs" aria-label="Validate proofs" style="display:none">',
+                '        <span class="o_pm_btn_ico" aria-hidden="true">✦</span>',
                 '        <span class="o_pm_validate_lbl">Validate proofs</span>',
                 '      </button>',
                 '      <div class="o_pm_export_wrap">',
@@ -312,7 +328,7 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 self._paintTournamentFilter();
                 self._paintTeamChips();
                 self._paintAiValidateBtn();
-                self._applyExpand(self.expanded);
+                self._applyExpand();
                 self._render(true);
             }).guardedCatch(function () {
                 self.$el.html(
@@ -713,12 +729,14 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 return;
             }
             this._validatingProofs = true;
-            this.$('.o_pm_validate_proofs').prop('disabled', true).addClass('saving');
+            this.$('.o_pm_validate_proofs').prop('disabled', true).addClass('saving')
+                .attr('title', 'Validating…').attr('aria-label', 'Validating…');
             this.$('.o_pm_validate_lbl').text('Validating…');
             this._toast('Validating payment screenshots…', true);
             this._jsonrpc(this.urls.validate_proofs, {}).then(function (res) {
                 self._validatingProofs = false;
-                self.$('.o_pm_validate_proofs').prop('disabled', false).removeClass('saving');
+                self.$('.o_pm_validate_proofs').prop('disabled', false).removeClass('saving')
+                    .attr('title', 'Validate proofs').attr('aria-label', 'Validate proofs');
                 self.$('.o_pm_validate_lbl').text('Validate proofs');
                 if (!res || res.error) {
                     self._toast((res && res.error) || 'Validation failed', false);
@@ -758,7 +776,8 @@ odoo.define('auction_module.PaymentMarker', function (require) {
                 self._render(true);
             }).catch(function () {
                 self._validatingProofs = false;
-                self.$('.o_pm_validate_proofs').prop('disabled', false).removeClass('saving');
+                self.$('.o_pm_validate_proofs').prop('disabled', false).removeClass('saving')
+                    .attr('title', 'Validate proofs').attr('aria-label', 'Validate proofs');
                 self.$('.o_pm_validate_lbl').text('Validate proofs');
                 self._toast('Validation network error', false);
             });

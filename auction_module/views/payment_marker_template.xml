@@ -437,8 +437,9 @@ html.pm-embed .pm-sticky-header { flex-shrink: 0; position: relative; top: auto;
   .pm-nav { flex-wrap: nowrap; padding: 6px 10px; row-gap: 0; }
   .pm-app-logo-img, .pm-nav-divider { display: none !important; }
   .pm-nav-brand { flex: 1 1 auto; min-width: 0; }
+  .pm-nav-brand > div { min-width: 0; overflow: hidden; }
   .pm-nav-title { font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pm-nav-sub   { font-size: .64rem; }
+  .pm-nav-sub   { font-size: .64rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pm-nav-actions { gap: 4px; margin-left: auto; }
   .pm-back-btn  { padding: 4px 7px; font-size: .72rem; }
   .pm-theme-btn { padding: 4px 6px; font-size: .74rem; }
